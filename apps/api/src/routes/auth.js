@@ -666,8 +666,6 @@ router.get(
             }
 
 
-            const user =
-                result.rows[0];
 
 
             if (

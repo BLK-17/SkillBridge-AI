@@ -90,9 +90,9 @@ router.get('/me', async (req, res) => {
         // Student skills
         // -------------------------------------------------
 
-        let skills = [];
+        let skillsResult = { rows: [] };
         try {
-            const skillsResult = await query(
+            skillsResult = await query(
                 `
                 SELECT
                     s.id,
@@ -118,19 +118,8 @@ router.get('/me', async (req, res) => {
                 `,
                 [userId]
             );
-
-            skills = (skillsResult && skillsResult.rows.length > 0) ? skillsResult.rows : [];
         } catch (skillsErr) {
             console.warn('Skills query error:', skillsErr.message);
-        }
-
-        if (skills.length === 0) {
-            skills = [
-                { id: '1', name: 'React', category: 'Frontend', current_level: 70, target_level: 90, confidence: 85 },
-                { id: '2', name: 'Node.js', category: 'Backend', current_level: 65, target_level: 85, confidence: 80 },
-                { id: '3', name: 'PostgreSQL', category: 'Database', current_level: 60, target_level: 80, confidence: 75 },
-                { id: '4', name: 'Python', category: 'AI/Data', current_level: 55, target_level: 85, confidence: 70 }
-            ];
         }
 
 
