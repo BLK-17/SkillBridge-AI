@@ -2,29 +2,46 @@ import pg from 'pg';
 
 const { Pool } = pg;
 
-const isCloudDb = Boolean(process.env.DATABASE_URL) || process.env.DB_SSL === 'true';
+function getDbConfig() {
+    if (process.env.DATABASE_URL) {
+        const dbUrl = process.env.DATABASE_URL;
+        // Check if internal Render URL (contains -a/ or -a: or .internal)
+        const isInternal = dbUrl.includes('-a/') || dbUrl.includes('-a:') || dbUrl.includes('.internal');
 
-const pool = new Pool(
-    process.env.DATABASE_URL
-        ? {
-            connectionString: process.env.DATABASE_URL,
-            ssl: process.env.DB_SSL === 'false' ? false : { rejectUnauthorized: false },
+        let ssl;
+        if (process.env.DB_SSL === 'true') {
+            ssl = { rejectUnauthorized: false };
+        } else if (process.env.DB_SSL === 'false' || isInternal) {
+            ssl = false;
+        } else if (dbUrl.includes('render.com') || dbUrl.includes('sslmode=require')) {
+            ssl = { rejectUnauthorized: false };
+        } else {
+            ssl = false;
+        }
+
+        return {
+            connectionString: dbUrl,
+            ssl,
             max: 10,
             idleTimeoutMillis: 30000,
             connectionTimeoutMillis: 10000
-        }
-        : {
-            host: process.env.DB_HOST || 'postgres',
-            port: Number(process.env.DB_PORT || 5432),
-            database: process.env.DB_NAME || 'skillbridge',
-            user: process.env.DB_USER || 'skillbridge',
-            password: process.env.DB_PASSWORD || 'skillbridge',
-            ssl: isCloudDb ? { rejectUnauthorized: false } : false,
-            max: 10,
-            idleTimeoutMillis: 30000,
-            connectionTimeoutMillis: 10000
-        }
-);
+        };
+    }
+
+    return {
+        host: process.env.DB_HOST || 'postgres',
+        port: Number(process.env.DB_PORT || 5432),
+        database: process.env.DB_NAME || 'skillbridge',
+        user: process.env.DB_USER || 'skillbridge',
+        password: process.env.DB_PASSWORD || 'skillbridge',
+        ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false,
+        max: 10,
+        idleTimeoutMillis: 30000,
+        connectionTimeoutMillis: 10000
+    };
+}
+
+const pool = new Pool(getDbConfig());
 
 pool.on('error', (error) => {
     console.error('Unexpected PostgreSQL pool error:', error);
