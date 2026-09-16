@@ -4,11 +4,15 @@
     "private": true,
     "type": "module",
     "scripts": {
+        "start": "node src/server.js",
         "dev": "node --watch src/server.js",
         "build": "node -e \"console.log('api build ok')\"",
-        "lint": "node -e \"console.log('lint placeholder')\""
+        "db:init": "node src/initDb.js",
+        "lint": "node -e \"console.log('lint placeholder')\"",
+        "test": "node --test src/tests/api.test.js"
     },
     "dependencies": {
+        "@google/genai": "^2.21.0",
         "bcryptjs": "^3.0.2",
         "cors": "^2.8.5",
         "dotenv": "^16.4.7",
@@ -17,6 +21,8 @@
         "jsonwebtoken": "^9.0.2",
         "mongodb": "^6.19.0",
         "morgan": "^1.10.0",
+        "multer": "^2.3.0",
+        "pdf-parse": "^2.4.5",
         "pg": "^8.23.0"
     }
 }

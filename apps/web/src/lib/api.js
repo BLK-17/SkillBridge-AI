@@ -1,6 +1,119 @@
+const DEFAULT_API_URL =
+    typeof window !== 'undefined' && window.location
+        ? '/api'
+        : 'http://localhost:4000/api';
+
+export function resolveApiUrl() {
+    const configuredUrl =
+        String(
+            (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_URL) ||
+            ''
+        ).trim();
+
+    if (configuredUrl) {
+        const normalizedUrl = configuredUrl.replace(/\/+$/, '');
+        return /\/api$/i.test(normalizedUrl) ? normalizedUrl : `${normalizedUrl}/api`;
+    }
+
+    return DEFAULT_API_URL;
+}
+
 const API =
-    import.meta.env.VITE_API_URL ||
-    'http://localhost:4000/api';
+    resolveApiUrl();
+
+
+const AUTH_EVENT =
+    'skillbridge-auth-changed';
+
+
+const VALID_ROLES = new Set([
+    'student',
+    'college',
+    'industry'
+]);
+
+
+/*
+ * ============================================================
+ * AUTH EVENT
+ * ============================================================
+ */
+
+function notifyAuthChanged(
+    type = 'updated'
+) {
+
+    try {
+
+        window.dispatchEvent(
+            new CustomEvent(
+                AUTH_EVENT,
+                {
+                    detail: {
+                        type
+                    }
+                }
+            )
+        );
+
+    } catch (error) {
+
+        console.warn(
+            'Unable to dispatch auth event:',
+            error
+        );
+
+    }
+
+}
+
+
+/*
+ * ============================================================
+ * ROLE HELPERS
+ * ============================================================
+ */
+
+export function normalizeRole(role) {
+
+    return String(
+        role || ''
+    )
+        .trim()
+        .toLowerCase();
+
+}
+
+
+export function isValidRole(role) {
+
+    return VALID_ROLES.has(
+        normalizeRole(role)
+    );
+
+}
+
+
+export function getRoleHome(role) {
+
+    const normalizedRole =
+        normalizeRole(role);
+
+
+    if (
+        isValidRole(
+            normalizedRole
+        )
+    ) {
+
+        return `/${normalizedRole}`;
+
+    }
+
+
+    return '/login';
+
+}
 
 
 /*
@@ -10,19 +123,37 @@ const API =
  */
 
 export function getToken() {
-    return localStorage.getItem('skillbridge_token');
+
+    return localStorage.getItem(
+        'skillbridge_token'
+    );
+
 }
 
 
 export function setToken(token) {
-    if (token) {
-        localStorage.setItem('skillbridge_token', token);
+
+    if (!token) {
+
+        return;
+
     }
+
+
+    localStorage.setItem(
+        'skillbridge_token',
+        token
+    );
+
 }
 
 
 export function removeToken() {
-    localStorage.removeItem('skillbridge_token');
+
+    localStorage.removeItem(
+        'skillbridge_token'
+    );
+
 }
 
 
@@ -33,33 +164,117 @@ export function removeToken() {
  */
 
 export function getCurrentUser() {
-    const user = localStorage.getItem('skillbridge_user');
 
-    if (!user) {
+    const rawUser =
+        localStorage.getItem(
+            'skillbridge_user'
+        );
+
+
+    if (!rawUser) {
+
         return null;
+
     }
+
 
     try {
-        return JSON.parse(user);
+
+        const user =
+            JSON.parse(
+                rawUser
+            );
+
+
+        if (
+            !user ||
+            !user.id ||
+            !isValidRole(
+                user.role
+            )
+        ) {
+
+            localStorage.removeItem(
+                'skillbridge_user'
+            );
+
+            return null;
+
+        }
+
+
+        return {
+            ...user,
+
+            role:
+                normalizeRole(
+                    user.role
+                )
+        };
+
     } catch {
-        localStorage.removeItem('skillbridge_user');
+
+        localStorage.removeItem(
+            'skillbridge_user'
+        );
+
         return null;
+
     }
+
 }
 
 
 export function setCurrentUser(user) {
-    if (user) {
-        localStorage.setItem(
-            'skillbridge_user',
-            JSON.stringify(user)
-        );
+
+    if (
+        !user ||
+        !user.id ||
+        !isValidRole(
+            user.role
+        )
+    ) {
+
+        return false;
+
     }
+
+
+    const normalizedUser = {
+
+        ...user,
+
+        userId:
+            user.userId ||
+            user.id,
+
+        role:
+            normalizeRole(
+                user.role
+            )
+
+    };
+
+
+    localStorage.setItem(
+        'skillbridge_user',
+        JSON.stringify(
+            normalizedUser
+        )
+    );
+
+
+    return true;
+
 }
 
 
 export function removeCurrentUser() {
-    localStorage.removeItem('skillbridge_user');
+
+    localStorage.removeItem(
+        'skillbridge_user'
+    );
+
 }
 
 
@@ -70,19 +285,75 @@ export function removeCurrentUser() {
  */
 
 export function saveAuth(data) {
-    if (data?.token) {
-        setToken(data.token);
+
+    if (
+        !data?.token ||
+        !data?.user
+    ) {
+
+        throw new Error(
+            'Invalid authentication response'
+        );
+
     }
 
-    if (data?.user) {
-        setCurrentUser(data.user);
+
+    if (
+        !isValidRole(
+            data.user.role
+        )
+    ) {
+
+        throw new Error(
+            'Authentication response contains an invalid role'
+        );
+
     }
+
+
+    /*
+     * Always replace the previous session.
+     */
+
+    clearAuth(
+        false
+    );
+
+
+    setToken(
+        data.token
+    );
+
+
+    setCurrentUser(
+        data.user
+    );
+
+
+    notifyAuthChanged(
+        'login'
+    );
+
 }
 
 
-export function clearAuth() {
+export function clearAuth(
+    notify = true
+) {
+
     removeToken();
+
     removeCurrentUser();
+
+
+    if (notify) {
+
+        notifyAuthChanged(
+            'logout'
+        );
+
+    }
+
 }
 
 
@@ -92,66 +363,192 @@ export function clearAuth() {
  * ============================================================
  */
 
-export async function api(path, options = {}) {
-    const token = getToken();
+export async function api(
+    path,
+    options = {}
+) {
+
+    const token =
+        getToken();
+
+
+    /*
+     * Support both JSON and FormData.
+     *
+     * FormData must NOT receive a manually
+     * assigned Content-Type.
+     */
+
+    const isFormData =
+        typeof FormData !== 'undefined' &&
+        options.body instanceof FormData;
+
 
     const headers = {
-        'Content-Type': 'application/json',
+
+        ...(isFormData
+            ? {}
+            : {
+                'Content-Type':
+                    'application/json'
+            }),
+
         ...(options.headers || {})
+
     };
 
 
     /*
-     * Add JWT automatically to protected requests.
+     * ============================================================
+     * AUTHORIZATION
+     * ============================================================
      */
+
     if (token) {
-        headers.Authorization = `Bearer ${token}`;
+
+        headers.Authorization =
+            `Bearer ${token}`;
+
     }
 
 
-    const response = await fetch(
-        `${API}${path}`,
-        {
-            ...options,
-            headers
-        }
-    );
+    /*
+     * ============================================================
+     * CLEAN REQUEST PATH
+     * ============================================================
+     */
+
+    const cleanPath =
+        String(
+            path || ''
+        ).startsWith('/')
+            ? String(path)
+            : `/${String(path)}`;
 
 
     /*
-     * Try to parse JSON response.
+     * ============================================================
+     * FINAL URL
+     *
+     * Example:
+     *
+     * API:
+     * http://192.168.10.31:4000/api
+     *
+     * Path:
+     * /auth/login
+     *
+     * Result:
+     * http://192.168.10.31:4000/api/auth/login
+     * ============================================================
      */
+
+    const requestUrl =
+        `${API}${cleanPath}`;
+
+
+    let response;
+
+
+    try {
+
+        response =
+            await fetch(
+                requestUrl,
+                {
+                    ...options,
+                    headers
+                }
+            );
+
+    } catch (error) {
+
+        console.error(
+            'SkillBridge API connection error:',
+            error
+        );
+
+
+        throw new Error(
+            'Unable to connect to SkillBridge API. Make sure the API container is running.',
+            { cause: error }
+        );
+
+    }
+
+
+    /*
+     * ============================================================
+     * READ RESPONSE
+     * ============================================================
+     */
+
     let data;
 
     try {
-        data = await response.json();
+
+        data =
+            await response.json();
+
     } catch {
+
         data = null;
+
     }
 
 
     /*
-     * Handle authentication failure.
-     */
-    if (response.status === 401) {
+     * ============================================================
+     * EXPIRED / INVALID SESSION
+     * ============================================================
+ */
+
+    if (
+        response.status === 401
+    ) {
+
         clearAuth();
+
     }
 
 
     /*
-     * Handle API errors.
-     */
-    if (!response.ok) {
+     * ============================================================
+     * API ERROR
+     * ============================================================
+ */
+
+    if (
+        !response.ok
+    ) {
+
         const message =
             data?.error ||
             data?.message ||
-            'Request failed';
+            `Request failed (${response.status})`;
 
-        throw new Error(message);
+
+        const error =
+            new Error(
+                message
+            );
+
+
+        error.status =
+            response.status;
+
+
+        error.data =
+            data;
+
+
+        throw error;
+
     }
 
 
     return data;
+
 }
 
 
@@ -167,22 +564,52 @@ export async function register({
     password,
     role
 }) {
-    const data = await api(
-        '/auth/register',
-        {
-            method: 'POST',
-            body: JSON.stringify({
-                name,
-                email,
-                password,
-                role
-            })
-        }
+
+    clearAuth(
+        false
     );
 
-    saveAuth(data);
+
+    const data =
+        await api(
+            '/auth/register',
+            {
+                method: 'POST',
+
+                body:
+                    JSON.stringify({
+
+                        name:
+                            String(
+                                name || ''
+                            ).trim(),
+
+                        email:
+                            String(
+                                email || ''
+                            ).trim()
+                            .toLowerCase(),
+
+                        password,
+
+                        role:
+                            normalizeRole(
+                                role
+                            )
+
+                    })
+
+            }
+        );
+
+
+    saveAuth(
+        data
+    );
+
 
     return data;
+
 }
 
 
@@ -190,25 +617,42 @@ export async function login({
     email,
     password
 }) {
-    const data = await api(
-        '/auth/login',
-        {
-            method: 'POST',
-            body: JSON.stringify({
-                email,
-                password
-            })
-        }
+
+    clearAuth(
+        false
     );
 
-    saveAuth(data);
+
+    const data =
+        await api(
+            '/auth/login',
+            {
+                method: 'POST',
+
+                body:
+                    JSON.stringify({
+
+                        email:
+                            String(
+                                email || ''
+                            ).trim()
+                            .toLowerCase(),
+
+                        password
+
+                    })
+
+            }
+        );
+
+
+    saveAuth(
+        data
+    );
+
 
     return data;
-}
 
-
-export function logout() {
-    clearAuth();
 }
 
 
@@ -219,14 +663,71 @@ export function logout() {
  */
 
 export async function getMe() {
-    return api('/auth/me');
+
+    return api(
+        '/auth/me'
+    );
+
 }
 
 
 /*
  * ============================================================
- * API URL
+ * LOGOUT
  * ============================================================
  */
 
-export { API };
+export function logout() {
+
+    clearAuth();
+
+}
+
+
+/*
+ * ============================================================
+ * AUTH EVENT HELPERS
+ * ============================================================
+ */
+
+export function onAuthChanged(
+    callback
+) {
+
+    if (
+        typeof window ===
+        'undefined'
+    ) {
+
+        return () => {};
+
+    }
+
+
+    const handler =
+        event => {
+
+            callback(
+                event?.detail ||
+                {}
+            );
+
+        };
+
+
+    window.addEventListener(
+        AUTH_EVENT,
+        handler
+    );
+
+
+    return () => {
+
+        window.removeEventListener(
+            AUTH_EVENT,
+            handler
+        );
+
+    };
+
+}

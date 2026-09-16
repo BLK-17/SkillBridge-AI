@@ -1,0 +1,1243 @@
+.maha-dashboard {
+    width: 100%;
+    min-height: 100%;
+    padding: 18px 20px 28px;
+    box-sizing: border-box;
+    color: #10244d;
+    background:
+        linear-gradient(
+            180deg,
+            #f7faff 0%,
+            #f4f7fc 100%
+        );
+}
+
+/* -------------------------------- */
+/* BREADCRUMB */
+/* -------------------------------- */
+
+.maha-breadcrumb {
+    min-height: 34px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    color: #60759a;
+}
+
+.maha-breadcrumb strong {
+    color: #152957;
+}
+
+.maha-breadcrumb-spacer {
+    flex: 1;
+}
+
+.maha-live-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: #ecfdf5;
+    border: 1px solid #c9f5dd;
+    color: #07864a;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.maha-live-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #16a66a;
+    box-shadow: 0 0 0 4px rgba(22, 166, 106, 0.1);
+}
+
+/* -------------------------------- */
+/* HERO */
+/* -------------------------------- */
+
+.maha-hero {
+    margin-top: 8px;
+    padding: 18px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    border: 1px solid #e2e9f4;
+    border-radius: 15px;
+    background: rgba(255, 255, 255, 0.96);
+    box-shadow: 0 5px 20px rgba(25, 54, 95, 0.05);
+}
+
+.maha-hero-title {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    min-width: 0;
+}
+
+.maha-hero-icon {
+    width: 54px;
+    height: 54px;
+    flex: 0 0 54px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 14px;
+    color: #2167ed;
+    background: linear-gradient(
+        145deg,
+        #e8f0ff,
+        #dce8ff
+    );
+}
+
+.maha-hero h1 {
+    margin: 0;
+    color: #142654;
+    font-family: var(--font-display, 'Fraunces', serif);
+    font-size: clamp(22px, 2.5vw, 26px);
+    line-height: 1.2;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+
+.maha-hero p {
+    margin: 5px 0 0;
+    color: #60759a;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.maha-hero-actions {
+    display: flex;
+    align-items: flex-end;
+    gap: 14px;
+}
+
+.maha-skill-picker {
+    min-width: 190px;
+}
+
+.maha-skill-picker label {
+    display: block;
+    margin-bottom: 6px;
+    color: #47638d;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.maha-select-wrap {
+    height: 42px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 0 11px;
+    border: 1px solid #dce5f2;
+    border-radius: 10px;
+    background: #fff;
+    color: #17346d;
+    box-shadow: 0 2px 8px rgba(28, 62, 109, 0.04);
+}
+
+.maha-select-wrap select {
+    width: 145px;
+    border: 0;
+    outline: 0;
+    appearance: none;
+    background: transparent;
+    color: #162c58;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.maha-select-wrap svg:last-child {
+    margin-left: auto;
+}
+
+.maha-updated {
+    min-width: 105px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-bottom: 2px;
+}
+
+.maha-updated span {
+    color: #7890b2;
+    font-size: 11px;
+}
+
+.maha-updated strong {
+    color: #233b68;
+    font-size: 12px;
+}
+
+.maha-refresh-btn {
+    height: 42px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 0 15px;
+    border: 1px solid #d9e5f7;
+    border-radius: 10px;
+    background: #fff;
+    color: #1260e7;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.18s ease;
+}
+
+.maha-refresh-btn:hover {
+    border-color: #aac8f7;
+    background: #f5f9ff;
+    transform: translateY(-1px);
+}
+
+.maha-refresh-btn:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+/* -------------------------------- */
+/* ERROR */
+/* -------------------------------- */
+
+.maha-error-banner {
+    margin-top: 10px;
+    padding: 11px 14px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    border: 1px solid #fecaca;
+    border-radius: 10px;
+    background: #fff5f5;
+    color: #b42318;
+    font-size: 12px;
+}
+
+.maha-error-banner span {
+    flex: 1;
+}
+
+.maha-error-banner button {
+    border: 0;
+    background: transparent;
+    color: #b42318;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+/* -------------------------------- */
+/* KPI */
+/* -------------------------------- */
+
+.maha-kpi-grid {
+    margin-top: 14px;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.maha-kpi {
+    min-height: 96px;
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 14px;
+    border: 1px solid #e0e8f3;
+    border-radius: 13px;
+    background: #fff;
+    box-shadow: 0 4px 15px rgba(22, 53, 94, 0.045);
+}
+
+.maha-kpi-icon {
+    width: 43px;
+    height: 43px;
+    flex: 0 0 43px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 11px;
+}
+
+.maha-kpi span {
+    display: block;
+    color: #466287;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.maha-kpi strong {
+    display: block;
+    margin-top: 3px;
+    color: #13295a;
+    font-size: 24px;
+    line-height: 1;
+    font-weight: 800;
+}
+
+.maha-kpi small {
+    display: block;
+    margin-top: 5px;
+    color: #7990ae;
+    font-size: 11px;
+}
+
+.maha-kpi.purple {
+    background: linear-gradient(
+        135deg,
+        #fff,
+        #faf8ff
+    );
+}
+
+.maha-kpi.purple .maha-kpi-icon {
+    color: #7041d8;
+    background: #eee5ff;
+}
+
+.maha-kpi.green {
+    background: linear-gradient(
+        135deg,
+        #fff,
+        #f6fff9
+    );
+}
+
+.maha-kpi.green .maha-kpi-icon {
+    color: #0a9a55;
+    background: #dff9eb;
+}
+
+.maha-kpi.blue {
+    background: linear-gradient(
+        135deg,
+        #fff,
+        #f5f9ff
+    );
+}
+
+.maha-kpi.blue .maha-kpi-icon {
+    color: #1769ed;
+    background: #dfebff;
+}
+
+.maha-kpi.orange {
+    background: linear-gradient(
+        135deg,
+        #fff,
+        #fffaf3
+    );
+}
+
+.maha-kpi.orange .maha-kpi-icon {
+    color: #ed8a0b;
+    background: #ffedcf;
+}
+
+.maha-kpi.red {
+    background: linear-gradient(
+        135deg,
+        #fff,
+        #fff7f8
+    );
+}
+
+.maha-kpi.red .maha-kpi-icon {
+    color: #e72735;
+    background: #ffe0e4;
+}
+
+.maha-kpi.red strong {
+    color: #df202e;
+}
+
+/* -------------------------------- */
+/* MAIN GRID */
+/* -------------------------------- */
+
+.maha-main-grid {
+    margin-top: 14px;
+    display: grid;
+    grid-template-columns: minmax(0, 2.05fr) minmax(300px, 0.95fr);
+    gap: 14px;
+    align-items: start;
+}
+
+.maha-map-card,
+.maha-side-card,
+.maha-insights-card {
+    border: 1px solid #e1e8f2;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 5px 20px rgba(22, 54, 96, 0.045);
+}
+
+.maha-map-card {
+    min-width: 0;
+    overflow: hidden;
+}
+
+.maha-card-header {
+    padding: 14px 15px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    border-bottom: 1px solid #edf1f6;
+}
+
+.maha-card-title,
+.maha-side-heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.maha-card-title h2,
+.maha-side-heading h2 {
+    margin: 0;
+    color: #14285a;
+    font-size: 16px;
+    font-weight: 800;
+}
+
+.maha-card-title p {
+    margin: 3px 0 0;
+    color: #6e85a6;
+    font-size: 11px;
+}
+
+.maha-small-icon {
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 36px;
+    border-radius: 10px;
+}
+
+.maha-small-icon.blue {
+    color: #1767ea;
+    background: #e8f0ff;
+}
+
+.maha-view-toggle {
+    padding: 3px;
+    display: flex;
+    gap: 2px;
+    border: 1px solid #dfe7f1;
+    border-radius: 9px;
+    background: #f8faff;
+}
+
+.maha-view-toggle button {
+    height: 30px;
+    padding: 0 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: #667d9e;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.maha-view-toggle button.active {
+    color: #fff;
+    background: #2c72e8;
+    box-shadow: 0 3px 7px rgba(44, 114, 232, 0.25);
+}
+
+/* -------------------------------- */
+/* MAP */
+/* -------------------------------- */
+
+.maha-map-area {
+    position: relative;
+    min-height: 560px;
+    padding: 16px;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background:
+        radial-gradient(
+            circle at 50% 50%,
+            #ffffff 0%,
+            #f8fafc 100%
+        );
+    border-radius: 0 0 14px 14px;
+}
+
+.maha-svg {
+    width: 100%;
+    max-width: 820px;
+    height: auto;
+    max-height: 580px;
+    display: block;
+    margin: 0 auto;
+    overflow: visible;
+}
+
+.maha-map-district {
+    cursor: pointer;
+}
+
+.maha-map-district path {
+    transition:
+        fill 0.18s ease,
+        stroke 0.18s ease,
+        stroke-width 0.18s ease,
+        filter 0.18s ease;
+}
+
+.maha-map-district:hover path {
+    filter:
+        brightness(0.93)
+        drop-shadow(
+            0 4px 8px
+            rgba(15, 23, 42, 0.16)
+        );
+}
+
+.maha-map-district.selected path {
+    filter:
+        drop-shadow(
+            0 0 8px
+            rgba(220, 38, 38, 0.5)
+        );
+}
+
+.maha-callout-badge text,
+.maha-pill-badge text {
+    user-select: none;
+}
+
+.maha-callout-badge rect,
+.maha-pill-badge rect {
+    transition: transform 0.15s ease;
+}
+
+/* -------------------------------- */
+/* TOOLTIP HUD */
+/* -------------------------------- */
+
+.maha-map-tooltip {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    min-width: 210px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    background: rgba(15, 23, 42, 0.94);
+    backdrop-filter: blur(8px);
+    color: #fff;
+    box-shadow:
+        0 10px 25px -5px rgba(0, 0, 0, 0.28),
+        0 8px 10px -6px rgba(0, 0, 0, 0.18);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    pointer-events: none;
+    z-index: 20;
+    animation: mahaTooltipIn 0.15s ease-out;
+}
+
+@keyframes mahaTooltipIn {
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.maha-map-tooltip strong {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #f8fafc;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    padding-bottom: 5px;
+}
+
+.maha-map-tooltip div {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    margin-top: 4px;
+    color: #cbd5e1;
+    font-size: 11px;
+}
+
+.maha-map-tooltip b {
+    color: #ffffff;
+    font-weight: 700;
+}
+
+/* -------------------------------- */
+/* MAP CONTROLS */
+/* -------------------------------- */
+
+.maha-map-controls {
+    position: absolute;
+    right: 16px;
+    top: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    z-index: 10;
+}
+
+.maha-map-controls button {
+    width: 34px;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #dce5f0;
+    border-radius: 9px;
+    background: #fff;
+    color: #24436f;
+    box-shadow: 0 4px 12px rgba(26, 54, 93, 0.08);
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.maha-map-controls button:hover {
+    background: #f5f9ff;
+    color: #1665e9;
+    border-color: #2563eb;
+    transform: scale(1.05);
+}
+
+/* -------------------------------- */
+/* LEGEND */
+/* -------------------------------- */
+
+.maha-legend {
+    position: absolute;
+    right: 16px;
+    bottom: 16px;
+    width: 230px;
+    padding: 12px 15px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(6px);
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+    z-index: 10;
+}
+
+.maha-legend strong {
+    display: block;
+    margin-bottom: 8px;
+    color: #1e293b;
+    font-size: 11.5px;
+    font-weight: 700;
+}
+
+.maha-gradient {
+    height: 10px;
+    border-radius: 999px;
+    background: linear-gradient(
+        90deg,
+        #f1f5f9 0%,
+        #fca5a5 20%,
+        #f87171 40%,
+        #ef4444 60%,
+        #dc2626 80%,
+        #991b1b 100%
+    );
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+.maha-legend-values {
+    margin-top: 6px;
+    display: flex;
+    justify-content: space-between;
+    color: #64748b;
+    font-size: 10.5px;
+    font-weight: 600;
+}
+
+/* -------------------------------- */
+/* TABLE */
+/* -------------------------------- */
+
+.maha-table-wrap {
+    min-height: 540px;
+    max-height: 540px;
+    overflow: auto;
+}
+
+.maha-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.maha-table th,
+.maha-table td {
+    padding: 13px 16px;
+    border-bottom: 1px solid #edf1f5;
+    text-align: left;
+    font-size: 12px;
+}
+
+.maha-table th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #f8faff;
+    color: #60789e;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.maha-table tbody tr {
+    cursor: pointer;
+}
+
+.maha-table tbody tr:hover {
+    background: #f7faff;
+}
+
+.maha-demand-pill {
+    display: inline-flex;
+    min-width: 45px;
+    padding: 4px 7px;
+    justify-content: center;
+    border-radius: 999px;
+    color: #26344f;
+    font-size: 11px;
+    font-weight: 800;
+}
+
+/* -------------------------------- */
+/* RIGHT COLUMN */
+/* -------------------------------- */
+
+.maha-right-column {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.maha-side-card {
+    padding: 14px 15px;
+}
+
+.maha-side-heading {
+    margin-bottom: 13px;
+}
+
+.maha-selected-name {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #edf1f6;
+}
+
+.maha-location-icon {
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ef4444;
+    border-radius: 50%;
+    background: #fff0f1;
+}
+
+.maha-selected-name strong {
+    flex: 1;
+    color: #182c5c;
+    font-size: 18px;
+}
+
+.maha-selected-name > span {
+    padding: 6px 9px;
+    border-radius: 999px;
+    background: #fff0f1;
+    color: #e32d39;
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.maha-metric-list {
+    padding-top: 4px;
+}
+
+.maha-metric-list > div {
+    min-height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #edf1f6;
+}
+
+.maha-metric-list span {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: #516b91;
+    font-size: 12px;
+}
+
+.maha-metric-list span svg {
+    color: #6e86a7;
+}
+
+.maha-metric-list strong {
+    color: #10265a;
+    font-size: 15px;
+}
+
+.red-text {
+    color: #df2734 !important;
+}
+
+.maha-key-insight {
+    margin-top: 11px;
+    padding: 11px 12px;
+    border-radius: 10px;
+    background: linear-gradient(
+        135deg,
+        #eef6ff,
+        #f4f8ff
+    );
+}
+
+.maha-key-insight > div {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: #1767e7;
+    font-size: 11px;
+}
+
+.maha-key-insight p {
+    margin: 6px 0 0;
+    color: #47638a;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.maha-empty-selected {
+    min-height: 165px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 7px;
+    text-align: center;
+    color: #7890ad;
+}
+
+.maha-empty-selected svg {
+    color: #91a7c3;
+}
+
+.maha-empty-selected strong {
+    color: #314b73;
+    font-size: 13px;
+}
+
+.maha-empty-selected span {
+    max-width: 230px;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+/* -------------------------------- */
+/* RANKING */
+/* -------------------------------- */
+
+.maha-ranking-list {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.maha-ranking-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 0;
+    border: 0;
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+}
+
+.maha-rank-number {
+    width: 25px;
+    height: 25px;
+    flex: 0 0 25px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #f0f4f9;
+    color: #50698e;
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.maha-ranking-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.maha-ranking-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.maha-ranking-top span {
+    overflow: hidden;
+    color: #243c65;
+    font-size: 11px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.maha-ranking-top strong {
+    color: #14295a;
+    font-size: 11px;
+}
+
+.maha-ranking-bar {
+    height: 6px;
+    margin-top: 4px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: #e9edf1;
+}
+
+.maha-ranking-bar span {
+    height: 100%;
+    display: block;
+    border-radius: inherit;
+    transition: width 0.25s ease;
+}
+
+.maha-ranking-row:first-child
+.maha-rank-number {
+    background: #fff0f1;
+    color: #e52d3a;
+}
+
+.maha-no-data {
+    padding: 18px;
+    text-align: center;
+    color: #8194ad;
+    font-size: 11px;
+}
+
+/* -------------------------------- */
+/* BOTTOM */
+/* -------------------------------- */
+
+.maha-bottom-grid {
+    margin-top: 14px;
+    display: grid;
+    grid-template-columns: minmax(0, 2.05fr) minmax(300px, 0.95fr);
+    gap: 14px;
+    align-items: stretch;
+}
+
+.maha-insights-card {
+    padding: 14px 15px;
+}
+
+.maha-insight-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.maha-insight {
+    min-height: 92px;
+    display: flex;
+    gap: 10px;
+    padding: 11px;
+    border-radius: 11px;
+}
+
+.maha-insight > div:first-child {
+    width: 32px;
+    height: 32px;
+    flex: 0 0 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9px;
+}
+
+.maha-insight strong {
+    display: block;
+    font-size: 11px;
+}
+
+.maha-insight p {
+    margin: 5px 0 0;
+    color: #536d91;
+    font-size: 11px;
+    line-height: 1.45;
+}
+
+.maha-insight.green {
+    background: #ecfbf3;
+}
+
+.maha-insight.green > div:first-child {
+    color: #0a9b51;
+    background: #d5f5e4;
+}
+
+.maha-insight.green strong {
+    color: #09884a;
+}
+
+.maha-insight.blue {
+    background: #eef6ff;
+}
+
+.maha-insight.blue > div:first-child {
+    color: #1769e9;
+    background: #dceaff;
+}
+
+.maha-insight.blue strong {
+    color: #1762d8;
+}
+
+.maha-insight.purple {
+    background: #f5efff;
+}
+
+.maha-insight.purple > div:first-child {
+    color: #7044db;
+    background: #e9ddff;
+}
+
+.maha-insight.purple strong {
+    color: #6540ca;
+}
+
+.maha-skill-card {
+    min-height: 150px;
+}
+
+.maha-skill-metrics {
+    display: flex;
+    flex-direction: column;
+}
+
+.maha-skill-metrics > div {
+    min-height: 39px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #edf1f6;
+}
+
+.maha-skill-metrics span {
+    color: #50698d;
+    font-size: 12px;
+}
+
+.maha-skill-metrics strong {
+    color: #10265a;
+    font-size: 14px;
+}
+
+/* -------------------------------- */
+/* STATE */
+/* -------------------------------- */
+
+.maha-page-state {
+    min-height: 420px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 30px;
+}
+
+.maha-state-card {
+    min-width: 320px;
+    padding: 35px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 10px;
+    border: 1px solid #e0e8f3;
+    border-radius: 15px;
+    background: #fff;
+    color: #617997;
+    box-shadow: 0 10px 30px rgba(30, 58, 96, 0.07);
+    text-align: center;
+}
+
+.maha-state-card strong {
+    color: #172d5c;
+    font-size: 15px;
+}
+
+.maha-state-card span {
+    max-width: 340px;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.maha-state-card.error {
+    color: #b42318;
+}
+
+.maha-state-card button {
+    margin-top: 6px;
+    padding: 9px 16px;
+    border: 0;
+    border-radius: 8px;
+    background: #1768e9;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.maha-state-spinner {
+    animation: maha-spin 1s linear infinite;
+}
+
+.spin {
+    animation: maha-spin 0.8s linear infinite;
+}
+
+@keyframes maha-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* -------------------------------- */
+/* RESPONSIVE */
+/* -------------------------------- */
+
+@media (max-width: 1250px) {
+    .maha-kpi-grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    .maha-main-grid,
+    .maha-bottom-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .maha-right-column {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 900px) {
+    .maha-hero {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .maha-hero-actions {
+        width: 100%;
+        flex-wrap: wrap;
+    }
+
+    .maha-kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .maha-right-column {
+        grid-template-columns: 1fr;
+    }
+
+    .maha-insight-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 620px) {
+    .maha-dashboard {
+        padding: 12px;
+    }
+
+    .maha-breadcrumb {
+        display: none;
+    }
+
+    .maha-hero {
+        padding: 14px;
+    }
+
+    .maha-hero h1 {
+        font-size: 20px;
+    }
+
+    .maha-hero-actions {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .maha-skill-picker,
+    .maha-select-wrap,
+    .maha-select-wrap select {
+        width: 100%;
+    }
+
+    .maha-updated {
+        min-width: 0;
+    }
+
+    .maha-kpi-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .maha-card-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .maha-map-area,
+    .maha-table-wrap {
+        min-height: 430px;
+    }
+
+    .maha-svg {
+        height: 430px;
+    }
+
+    .maha-legend {
+        right: 8px;
+        bottom: 8px;
+        width: 190px;
+    }
+}

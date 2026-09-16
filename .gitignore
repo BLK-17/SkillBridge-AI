@@ -6,3 +6,23 @@ dist/
 build/
 .next/
 *.log
+
+# Python
+venv/
+**/venv/
+__pycache__/
+**/__pycache__/
+*.pyc
+
+# IDE / Tooling
+.claude/
+.vscode/
+.idea/
+
+# Backups
+backup_codes*/
+backup_*/
+*.backup*
+*.bak
+*.ui-backup
+

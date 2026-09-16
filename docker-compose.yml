@@ -1,5 +1,4 @@
 services:
-
   postgres:
     image: postgres:17
     environment:
@@ -7,32 +6,54 @@ services:
       POSTGRES_USER: skillbridge
       POSTGRES_PASSWORD: skillbridge
     ports:
-      - '5432:5432'
+      - "5432:5432"
     volumes:
-      - './infra/postgres/schema.sql:/docker-entrypoint-initdb.d/schema.sql'
+      - "postgres_data:/var/lib/postgresql/data"
+      - "./infra/postgres/schema.sql:/docker-entrypoint-initdb.d/schema.sql"
+      - "./infra/postgres/002_lmi_foundation.sql:/docker-entrypoint-initdb.d/002_lmi_foundation.sql"
+      - "./infra/postgres/003_lmi_seed_data.sql:/docker-entrypoint-initdb.d/003_lmi_seed_data.sql"
+      - "./infra/postgres/004_lmi_demand_data.sql:/docker-entrypoint-initdb.d/004_lmi_demand_data.sql"
+      - "./infra/postgres/006_demo_users.sql:/docker-entrypoint-initdb.d/006_demo_users.sql"
 
   mongo:
-    image: mongo:8
+    image: mongo:7
     ports:
-      - '27017:27017'
+      - "27017:27017"
     volumes:
-      - 'mongo_data:/data/db'
+      - "mongo_data:/data/db"
 
   qdrant:
     image: qdrant/qdrant:v1.15.0
     ports:
-      - '6333:6333'
-      - '6334:6334'
+      - "6333:6333"
+      - "6334:6334"
     volumes:
-      - 'qdrant_data:/qdrant/storage'
+      - "qdrant_data:/qdrant/storage"
 
   api:
     build: ./apps/api
+
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
+
     environment:
       PORT: 4000
       JWT_SECRET: skillbridge-super-secret-key-2026
+
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: skillbridge
+      DB_USER: skillbridge
+      DB_PASSWORD: skillbridge
+
+      GROQ_API_KEY: ${GROQ_API_KEY}
+      GROQ_MODEL: ${GROQ_MODEL:-qwen/qwen3.8-27b}
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+
     ports:
-      - '4000:4000'
+      - "4000:4000"
+
     depends_on:
       - postgres
       - mongo
@@ -41,15 +62,16 @@ services:
   ai:
     build: ./services/ai
     ports:
-      - '8000:8000'
+      - "8000:8000"
 
   web:
     build: ./apps/web
     ports:
-      - '5173:80'
+      - "5173:80"
     depends_on:
       - api
 
 volumes:
+  postgres_data:
   mongo_data:
   qdrant_data:

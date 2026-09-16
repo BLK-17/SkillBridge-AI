@@ -1,34 +1,52 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
+    Link,
     useLocation,
     useNavigate
 } from 'react-router-dom';
 
-import {
-    getCurrentUser,
-    getToken,
-    login
-} from '../lib/api';
+import { login } from '../lib/api';
 
 
 function getRolePath(role) {
-    switch (role) {
-        case 'student':
-            return '/student';
+    const normalizedRole =
+        String(role || '').trim().toLowerCase();
 
-        case 'college':
-            return '/college';
-
-        case 'industry':
-            return '/industry';
-
-        default:
-            return '/login';
+    if (normalizedRole === 'student') {
+        return '/student';
     }
+
+    if (normalizedRole === 'college') {
+        return '/college';
+    }
+
+    if (normalizedRole === 'industry') {
+        return '/industry';
+    }
+
+    return '/login';
+}
+
+
+function getSafeDestination(role, requestedPath) {
+    const rolePath = getRolePath(role);
+
+    if (
+        requestedPath &&
+        (
+            requestedPath === rolePath ||
+            requestedPath.startsWith(`${rolePath}/`)
+        )
+    ) {
+        return requestedPath;
+    }
+
+    return rolePath;
 }
 
 
 export default function Login() {
+
     const navigate = useNavigate();
     const location = useLocation();
 
@@ -36,45 +54,17 @@ export default function Login() {
     const [password, setPassword] = useState('');
 
     const [loading, setLoading] = useState(false);
-    const [checkingSession, setCheckingSession] = useState(true);
     const [error, setError] = useState('');
 
 
     /*
-     * --------------------------------------------------
-     * CHECK EXISTING SESSION
-     * --------------------------------------------------
-     *
-     * If the user is already authenticated, send them
-     * directly to their own role dashboard.
-     *
-     * If there is no session, stay on /login.
-     */
-
-    useEffect(() => {
-        const token = getToken();
-        const user = getCurrentUser();
-
-        if (token && user?.role) {
-            navigate(
-                getRolePath(user.role),
-                { replace: true }
-            );
-
-            return;
-        }
-
-        setCheckingSession(false);
-    }, [navigate]);
-
-
-    /*
-     * --------------------------------------------------
+     * ============================================================
      * LOGIN
-     * --------------------------------------------------
+     * ============================================================
      */
 
-    async function handleSubmit(event) {
+    const handleSubmit = async (event) => {
+
         event.preventDefault();
 
         if (loading) {
@@ -83,124 +73,151 @@ export default function Login() {
 
         setError('');
 
+
         const normalizedEmail =
             email.trim().toLowerCase();
 
+
         if (!normalizedEmail) {
-            setError('Please enter your email.');
+            setError('Email is required.');
             return;
         }
+
 
         if (!password) {
-            setError('Please enter your password.');
+            setError('Password is required.');
             return;
         }
 
-        setLoading(true);
 
         try {
-            const data = await login({
-                email: normalizedEmail,
-                password
-            });
 
-            console.log(
-                'Login successful:',
-                data
-            );
+            setLoading(true);
 
-            if (!data?.user?.role) {
+
+            /*
+             * login() is responsible for:
+             *
+             * 1. Calling backend
+             * 2. Saving token
+             * 3. Saving user
+             * 4. Dispatching auth change event
+             */
+            const result =
+                await login({
+                    email: normalizedEmail,
+                    password
+                });
+
+
+            const user =
+                result?.user;
+
+
+            if (!user) {
                 throw new Error(
-                    'Login succeeded but no user role was returned.'
+                    'Login succeeded but user information was not returned.'
                 );
             }
 
-            /*
-             * If the user originally tried to access
-             * a protected page, return there.
-             *
-             * Otherwise use their role dashboard.
-             */
 
-            const previousPath =
+            const role =
+                String(
+                    user.role || ''
+                )
+                    .trim()
+                    .toLowerCase();
+
+
+            /*
+             * Make sure backend returned a valid application role.
+             */
+            if (
+                ![
+                    'student',
+                    'college',
+                    'industry'
+                ].includes(role)
+            ) {
+
+                throw new Error(
+                    'Your account has an invalid role. Please contact the administrator.'
+                );
+            }
+
+
+            /*
+             * If the user originally requested a protected
+             * page belonging to their role, return there.
+             *
+             * Otherwise use the role dashboard.
+             */
+            const requestedPath =
                 location.state?.from?.pathname;
 
-            const rolePath =
-                getRolePath(data.user.role);
 
             const destination =
-                previousPath || rolePath;
+                getSafeDestination(
+                    role,
+                    requestedPath
+                );
 
-            navigate(destination, {
-                replace: true
-            });
 
-        } catch (err) {
-            console.error(
-                'Login failed:',
-                err
+            /*
+             * Navigate only AFTER authentication has
+             * successfully completed.
+             */
+            navigate(
+                destination,
+                {
+                    replace: true
+                }
             );
 
+        } catch (requestError) {
+
+            console.error(
+                'Login error:',
+                requestError
+            );
+
+
             setError(
-                err?.message ||
-                'Invalid email or password.'
+                requestError?.message ||
+                'Unable to sign in. Please check your credentials.'
             );
 
         } finally {
+
             setLoading(false);
         }
-    }
+    };
 
 
     /*
-     * --------------------------------------------------
-     * SESSION CHECK SCREEN
-     * --------------------------------------------------
-     */
-
-    if (checkingSession) {
-        return (
-            <div className="min-h-screen flex items-center justify-center bg-paper">
-                <div className="text-center">
-
-                    <div className="text-xl font-semibold text-ink">
-                        SkillBridge AI
-                    </div>
-
-                    <div className="text-sm text-gray-500 mt-2">
-                        Checking your session...
-                    </div>
-
-                </div>
-            </div>
-        );
-    }
-
-
-    /*
-     * --------------------------------------------------
-     * LOGIN UI
-     * --------------------------------------------------
+     * ============================================================
+     * UI
+     * ============================================================
      */
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-paper px-4">
+        <main className="min-h-screen bg-paper flex items-center justify-center px-4 py-10">
 
             <div className="w-full max-w-md">
 
                 {/* Brand */}
 
-                <div className="text-center mb-6">
+                <div className="text-center mb-8">
 
-                    <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-slate-900 text-white font-bold text-lg mb-4">
+                    <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-ink text-white font-bold text-xl mb-4 shadow-sm">
                         SB
                     </div>
 
-                    <h1 className="text-3xl font-bold text-ink">
+                    <h1 className="display text-3xl font-semibold text-ink tracking-tight">
                         SkillBridge AI
                     </h1>
 
-                    <p className="text-gray-500 mt-2">
+                    <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">
                         Intelligent career growth,
                         powered by your skills.
                     </p>
@@ -210,32 +227,39 @@ export default function Login() {
 
                 {/* Login Card */}
 
-                <div className="w-full bg-white rounded-2xl shadow-lg p-8">
+                <div className="bg-white border border-border rounded-2xl shadow-sm p-6 sm:p-8">
 
-                    <h2 className="text-2xl font-bold text-ink mb-2">
-                        Welcome back
-                    </h2>
+                    <div className="mb-6">
 
-                    <p className="text-gray-500 mb-6">
-                        Login to your SkillBridge account
-                    </p>
+                        <h2 className="display text-xl font-semibold text-ink tracking-tight">
+                            Welcome back
+                        </h2>
+
+                        <p className="text-sm text-slate-600 mt-1 leading-relaxed">
+                            Sign in to continue to your
+                            SkillBridge workspace.
+                        </p>
+
+                    </div>
 
 
                     {/* Error */}
 
                     {error && (
+
                         <div
                             role="alert"
-                            className="mb-4 p-3 rounded-lg bg-red-50 border border-red-100 text-red-600 text-sm"
+                            className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 leading-normal"
                         >
                             {error}
                         </div>
+
                     )}
 
 
                     <form
                         onSubmit={handleSubmit}
-                        className="space-y-4"
+                        className="space-y-5"
                     >
 
                         {/* Email */}
@@ -244,7 +268,7 @@ export default function Login() {
 
                             <label
                                 htmlFor="email"
-                                className="block text-sm font-medium mb-1"
+                                className="block text-sm font-semibold text-slate-700 mb-1.5"
                             >
                                 Email
                             </label>
@@ -253,17 +277,16 @@ export default function Login() {
                                 id="email"
                                 name="email"
                                 type="email"
+                                autoComplete="email"
                                 value={email}
                                 onChange={(event) =>
                                     setEmail(
                                         event.target.value
                                     )
                                 }
-                                placeholder="student@test.com"
-                                autoComplete="email"
+                                placeholder="you@example.com"
                                 disabled={loading}
-                                required
-                                className="w-full border border-gray-300 rounded-lg px-3 py-2.5 outline-none focus:border-teal focus:ring-2 focus:ring-teal/20 disabled:bg-gray-100"
+                                className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-teal focus:ring-2 focus:ring-teal/20 disabled:bg-slate-100 transition-colors"
                             />
 
                         </div>
@@ -275,7 +298,7 @@ export default function Login() {
 
                             <label
                                 htmlFor="password"
-                                className="block text-sm font-medium mb-1"
+                                className="block text-sm font-semibold text-slate-700 mb-1.5"
                             >
                                 Password
                             </label>
@@ -284,47 +307,115 @@ export default function Login() {
                                 id="password"
                                 name="password"
                                 type="password"
+                                autoComplete="current-password"
                                 value={password}
                                 onChange={(event) =>
                                     setPassword(
                                         event.target.value
                                     )
                                 }
-                                placeholder="Password123"
-                                autoComplete="current-password"
+                                placeholder="Enter your password"
                                 disabled={loading}
-                                required
-                                className="w-full border border-gray-300 rounded-lg px-3 py-2.5 outline-none focus:border-teal focus:ring-2 focus:ring-teal/20 disabled:bg-gray-100"
+                                className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-teal focus:ring-2 focus:ring-teal/20 disabled:bg-slate-100 transition-colors"
                             />
 
                         </div>
 
 
-                        {/* Login Button */}
+                        {/* Submit */}
 
                         <button
                             type="submit"
                             disabled={loading}
-                            className="w-full bg-teal text-white rounded-lg py-3 font-medium transition hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="w-full btn btn-primary min-h-[42px] disabled:opacity-60 disabled:cursor-not-allowed"
                         >
+
                             {loading
-                                ? 'Logging in...'
-                                : 'Login'}
+                                ? 'Signing in...'
+                                : 'Sign in'}
+
                         </button>
 
                     </form>
 
+
+                    {/* Quick Demo Accounts Helper */}
+                    <div className="mt-6 pt-5 border-t border-slate-100">
+                        <p className="text-xs font-semibold text-slate-600 mb-2.5 uppercase tracking-wide">
+                            Quick Demo Accounts (Click to fill):
+                        </p>
+                        <div className="grid grid-cols-2 gap-2">
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setEmail('collegedemo@skillbridge.com');
+                                    setPassword('College@123');
+                                    setError('');
+                                }}
+                                className="px-3 py-2 text-xs font-semibold text-teal bg-tealLight hover:bg-teal/20 border border-teal/30 rounded-xl text-left transition-colors"
+                            >
+                                🏫 College Demo
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setEmail('studentdemo@skillbridge.com');
+                                    setPassword('Student@123');
+                                    setError('');
+                                }}
+                                className="px-3 py-2 text-xs font-semibold text-teal bg-tealLight hover:bg-teal/20 border border-teal/30 rounded-xl text-left transition-colors"
+                            >
+                                🎓 Student Demo
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setEmail('industrydemo@skillbridge.com');
+                                    setPassword('Industry@123');
+                                    setError('');
+                                }}
+                                className="px-3 py-2 text-xs font-semibold text-teal bg-tealLight hover:bg-teal/20 border border-teal/30 rounded-xl text-left transition-colors"
+                            >
+                                🏢 Industry Demo
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setEmail('logintest@skillbridge.test');
+                                    setPassword('SkillBridge123!');
+                                    setError('');
+                                }}
+                                className="px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-xl text-left transition-colors"
+                            >
+                                ⚙️ Dev Account
+                            </button>
+                        </div>
+                    </div>
+
                 </div>
 
 
-                {/* Footer */}
+                {/* Registration */}
 
-                <p className="text-center text-xs text-gray-400 mt-6">
-                    SkillBridge AI · Secure role-based access
-                </p>
+                <div className="text-center mt-6">
+
+                    <p className="text-sm text-slate-600">
+
+                        Don't have an account?{' '}
+
+                        <Link
+                            to="/register"
+                            className="font-semibold text-teal hover:underline"
+                        >
+                            Create one
+                        </Link>
+
+                    </p>
+
+                </div>
 
             </div>
 
-        </div>
+        </main>
     );
 }

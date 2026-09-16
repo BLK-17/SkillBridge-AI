@@ -15,6 +15,8 @@ import {
     authenticateToken,
     requireRole
 } from './middleware/authMiddleware.js';
+import { closeDatabase } from './services/db.js';
+import { initDatabase } from './initDb.js';
 
 
 const app = express();
@@ -33,33 +35,41 @@ const port = Number(process.env.PORT) || 4000;
  * ============================================================
  * GLOBAL MIDDLEWARE
  * ============================================================
- *
- * These middleware functions apply to the complete API.
- *
- * helmet
- * -------
- * Adds security-related HTTP headers.
- *
- * cors
- * ----
- * Allows the frontend application to communicate with the API.
- *
- * express.json
- * ------------
- * Parses JSON request bodies.
- *
- * morgan
- * ------
- * Logs incoming HTTP requests during development.
- * ============================================================
  */
 
 app.use(
-    helmet()
+    helmet({
+        crossOriginResourcePolicy: { policy: 'cross-origin' }
+    })
 );
 
+const allowedOrigins = [
+    'http://localhost:5173',
+    'http://localhost:4000',
+    'http://localhost:3000',
+    'http://127.0.0.1:5173',
+    'http://127.0.0.1:4000',
+    process.env.CLIENT_ORIGIN
+].filter(Boolean);
+
 app.use(
-    cors()
+    cors({
+        origin: (origin, callback) => {
+            // Allow requests with no origin (mobile apps, curl, docker health checks) or matching origins
+            if (
+                !origin ||
+                allowedOrigins.includes(origin) ||
+                origin.endsWith('.netlify.app') ||
+                process.env.NODE_ENV !== 'production'
+            ) {
+                return callback(null, true);
+            }
+            return callback(new Error('Blocked by CORS policy'));
+        },
+        credentials: true,
+        methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+        allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With']
+    })
 );
 
 app.use(
@@ -67,6 +77,17 @@ app.use(
         limit: '2mb'
     })
 );
+
+app.use((err, req, res, next) => {
+    if (err instanceof SyntaxError && (err.status === 400 || err.statusCode === 400) && 'body' in err) {
+        return res.status(400).json({
+            error: 'Malformed JSON payload syntax',
+            type: 'entity.parse.failed',
+            message: err.message
+        });
+    }
+    next(err);
+});
 
 app.use(
     morgan('dev')
@@ -229,6 +250,13 @@ app.use(
 
 app.use(
     '/api/students',
+    authenticateToken,
+    requireRole('student'),
+    studentRouter
+);
+
+app.use(
+    '/api/student',
     authenticateToken,
     requireRole('student'),
     studentRouter
@@ -478,6 +506,13 @@ app.use(
 
 app.use(
     (err, req, res, next) => {
+        if (err instanceof SyntaxError && (err.status === 400 || err.statusCode === 400) && 'body' in err) {
+            return res.status(400).json({
+                error: 'Malformed JSON payload syntax',
+                type: 'entity.parse.failed',
+                message: err.message
+            });
+        }
 
         console.error(
             'Unhandled error:',
@@ -502,13 +537,43 @@ app.use(
  * ============================================================
  */
 
-app.listen(
+const server = app.listen(
     port,
-    () => {
+    async () => {
 
         console.log(
             `SkillBridge API running on port ${port}`
         );
 
+        if (process.env.AUTO_INIT_DB !== 'false') {
+            try {
+                await initDatabase();
+            } catch (initErr) {
+                console.warn('Auto DB init non-fatal error:', initErr.message);
+            }
+        }
+
     }
 );
+
+function gracefulShutdown(signal) {
+    console.log(`Received ${signal}. Gracefully shutting down SkillBridge API...`);
+    server.close(async () => {
+        try {
+            await closeDatabase();
+            console.log('Database pool closed. Process terminating cleanly.');
+            process.exit(0);
+        } catch (err) {
+            console.error('Error during database pool closure:', err);
+            process.exit(1);
+        }
+    });
+
+    setTimeout(() => {
+        console.error('Forceful shutdown timeout reached.');
+        process.exit(1);
+    }, 10000);
+}
+
+process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+process.on('SIGINT', () => gracefulShutdown('SIGINT'));

@@ -1,308 +1,686 @@
-import { useEffect, useState } from 'react';
 import {
-    Link,
-    useLocation,
-    useNavigate
+    BrowserRouter,
+    Routes,
+    Route,
+    Navigate,
+    useParams,
+    useLocation
 } from 'react-router-dom';
+
+import { useEffect, useState } from 'react';
+
+import Layout from './components/Layout';
+import ErrorBoundary from './components/ErrorBoundary';
+
+import Student from './pages/Student';
+import College from './pages/College';
+import Industry from './pages/Industry';
+import Login from './pages/Login';
+import Register from './pages/Register';
 
 import {
     getCurrentUser,
+    getMe,
     getToken,
-    login
-} from '../lib/api';
+    clearAuth,
+    onAuthChanged
+} from './lib/api';
+
+import './index.css';
 
 
-function getRolePath(role) {
-    if (role === 'student') {
-        return '/student';
-    }
+/*
+ * ============================================================
+ * AUTH STATE
+ * ============================================================
+ */
 
-    if (role === 'college') {
-        return '/college';
-    }
+function useAuth() {
 
-    if (role === 'industry') {
-        return '/industry';
-    }
+    const [user, setUser] = useState(
+        () => getCurrentUser()
+    );
 
-    return '/';
+    const [loading, setLoading] = useState(
+        () => Boolean(getToken())
+    );
+
+
+    useEffect(() => {
+
+        let mounted = true;
+
+
+        /*
+         * Validate the currently stored session
+         */
+        async function validateSession() {
+
+            const token = getToken();
+
+
+            if (!token) {
+
+                if (mounted) {
+                    setUser(null);
+                    setLoading(false);
+                }
+
+                return;
+            }
+
+
+            /*
+             * While validating, keep the current user if one
+             * already exists. This prevents unnecessary redirects.
+             */
+            if (mounted) {
+                setLoading(true);
+            }
+
+
+            try {
+
+                const result = await getMe();
+
+
+                if (!mounted) {
+                    return;
+                }
+
+
+                const authenticatedUser =
+                    result?.user ||
+                    result;
+
+
+                if (
+                    authenticatedUser &&
+                    authenticatedUser.role
+                ) {
+
+                    setUser(
+                        authenticatedUser
+                    );
+
+                } else {
+
+                    clearAuth();
+                    setUser(null);
+                }
+
+
+            } catch (error) {
+
+                console.warn(
+                    'Session validation failed:',
+                    error
+                );
+
+
+                if (mounted) {
+                    clearAuth();
+                    setUser(null);
+                }
+
+
+            } finally {
+
+                if (mounted) {
+                    setLoading(false);
+                }
+            }
+        }
+
+
+        /*
+         * Initial session check
+         */
+        validateSession();
+
+
+        /*
+         * ======================================================
+         * AUTH CHANGE LISTENER
+         * ======================================================
+         *
+         * login/register calls saveAuth().
+         *
+         * api.js dispatches:
+         *
+         *     skillbridge-auth-changed
+         *
+         * This listener immediately updates App.jsx.
+         */
+
+        const handleAuthChanged = async () => {
+
+            if (!mounted) {
+                return;
+            }
+
+
+            const token = getToken();
+
+
+            /*
+             * User logged out
+             */
+            if (!token) {
+
+                setUser(null);
+                setLoading(false);
+
+                return;
+            }
+
+
+            /*
+             * New login / registration detected
+             */
+            setLoading(true);
+
+
+            try {
+
+                const result =
+                    await getMe();
+
+
+                if (!mounted) {
+                    return;
+                }
+
+
+                const authenticatedUser =
+                    result?.user ||
+                    result;
+
+
+                if (
+                    authenticatedUser &&
+                    authenticatedUser.role
+                ) {
+
+                    setUser(
+                        authenticatedUser
+                    );
+
+                } else {
+
+                    clearAuth();
+                    setUser(null);
+                }
+
+
+            } catch (error) {
+
+                console.warn(
+                    'Authentication refresh failed:',
+                    error
+                );
+
+
+                if (mounted) {
+                    clearAuth();
+                    setUser(null);
+                }
+
+
+            } finally {
+
+                if (mounted) {
+                    setLoading(false);
+                }
+            }
+        };
+
+
+        /*
+         * Subscribe to authentication changes
+         */
+        const unsubscribe =
+            onAuthChanged(
+                handleAuthChanged
+            );
+
+
+        /*
+         * Cleanup
+         */
+        return () => {
+
+            mounted = false;
+
+            if (
+                typeof unsubscribe ===
+                'function'
+            ) {
+                unsubscribe();
+            }
+        };
+
+    }, []);
+
+
+    return {
+        user,
+        loading,
+        setUser
+    };
 }
 
 
-export default function Login() {
-    const navigate = useNavigate();
-    const location = useLocation();
+/*
+ * ============================================================
+ * AUTH LOADING
+ * ============================================================
+ */
 
-    const [email, setEmail] = useState('');
-    const [password, setPassword] = useState('');
-
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState('');
-
-    /*
-     * -----------------------------------------
-     * ALREADY AUTHENTICATED
-     * -----------------------------------------
-     *
-     * If a valid local session already exists,
-     * don't show the login form again.
-     */
-
-    useEffect(() => {
-        const token = getToken();
-        const user = getCurrentUser();
-
-        if (!token || !user) {
-            return;
-        }
-
-        const destination =
-            location.state?.from?.pathname ||
-            getRolePath(user.role);
-
-        navigate(destination, {
-            replace: true
-        });
-    }, [navigate, location.state]);
-
-
-    /*
-     * -----------------------------------------
-     * LOGIN
-     * -----------------------------------------
-     */
-
-    const handleSubmit = async (event) => {
-        event.preventDefault();
-
-        if (loading) {
-            return;
-        }
-
-        setError('');
-
-        const normalizedEmail =
-            email.trim().toLowerCase();
-
-        if (!normalizedEmail) {
-            setError('Email is required.');
-            return;
-        }
-
-        if (!password) {
-            setError('Password is required.');
-            return;
-        }
-
-        try {
-            setLoading(true);
-
-            const result = await login({
-                email: normalizedEmail,
-                password
-            });
-
-            const user = result?.user;
-
-            if (!user) {
-                throw new Error(
-                    'Login succeeded but user information was not returned.'
-                );
-            }
-
-            const destination =
-                location.state?.from?.pathname ||
-                getRolePath(user.role);
-
-            navigate(destination, {
-                replace: true
-            });
-
-        } catch (requestError) {
-            console.error(
-                'Login error:',
-                requestError
-            );
-
-            setError(
-                requestError?.message ||
-                    'Unable to sign in. Please check your credentials.'
-            );
-        } finally {
-            setLoading(false);
-        }
-    };
-
-
-    /*
-     * -----------------------------------------
-     * UI
-     * -----------------------------------------
-     */
+function AuthLoading() {
 
     return (
-        <main className="min-h-screen bg-slate-50 flex items-center justify-center px-4 py-10">
+        <main className="min-h-screen bg-paper flex items-center justify-center">
 
-            <div className="w-full max-w-md">
+            <div className="text-center">
 
-                {/* Brand */}
-                <div className="text-center mb-8">
-
-                    <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-slate-900 text-white font-bold text-xl mb-4">
-                        SB
-                    </div>
-
-                    <h1 className="text-3xl font-bold text-slate-900">
-                        SkillBridge AI
-                    </h1>
-
-                    <p className="text-sm text-slate-500 mt-2">
-                        Intelligent career growth,
-                        powered by your skills.
-                    </p>
-
+                <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-ink text-white font-bold text-xl mb-4">
+                    SB
                 </div>
 
+                <h1 className="text-xl font-semibold text-ink">
+                    SkillBridge AI
+                </h1>
 
-                {/* Login Card */}
-                <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-6 sm:p-8">
-
-                    <div className="mb-6">
-
-                        <h2 className="text-xl font-semibold text-slate-900">
-                            Welcome back
-                        </h2>
-
-                        <p className="text-sm text-slate-500 mt-1">
-                            Sign in to continue to your
-                            SkillBridge workspace.
-                        </p>
-
-                    </div>
-
-
-                    {/* Error */}
-                    {error && (
-                        <div
-                            role="alert"
-                            className="mb-5 rounded-lg border border-red-200 bg-red-50 px-3 py-3 text-sm text-red-700"
-                        >
-                            {error}
-                        </div>
-                    )}
-
-
-                    <form
-                        onSubmit={handleSubmit}
-                        className="space-y-5"
-                    >
-
-                        {/* Email */}
-                        <div>
-
-                            <label
-                                htmlFor="email"
-                                className="block text-sm font-medium text-slate-700 mb-2"
-                            >
-                                Email
-                            </label>
-
-                            <input
-                                id="email"
-                                name="email"
-                                type="email"
-                                autoComplete="email"
-                                value={email}
-                                onChange={(event) =>
-                                    setEmail(
-                                        event.target.value
-                                    )
-                                }
-                                placeholder="you@example.com"
-                                disabled={loading}
-                                className="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200 disabled:bg-slate-100"
-                            />
-
-                        </div>
-
-
-                        {/* Password */}
-                        <div>
-
-                            <label
-                                htmlFor="password"
-                                className="block text-sm font-medium text-slate-700 mb-2"
-                            >
-                                Password
-                            </label>
-
-                            <input
-                                id="password"
-                                name="password"
-                                type="password"
-                                autoComplete="current-password"
-                                value={password}
-                                onChange={(event) =>
-                                    setPassword(
-                                        event.target.value
-                                    )
-                                }
-                                placeholder="Enter your password"
-                                disabled={loading}
-                                className="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200 disabled:bg-slate-100"
-                            />
-
-                        </div>
-
-
-                        {/* Submit */}
-                        <button
-                            type="submit"
-                            disabled={loading}
-                            className="w-full btn btn-primary disabled:opacity-60 disabled:cursor-not-allowed"
-                        >
-                            {loading
-                                ? 'Signing in...'
-                                : 'Sign in'}
-                        </button>
-
-                    </form>
-
-
-                    {/* Test account helper */}
-                    <div className="mt-6 pt-5 border-t border-slate-100">
-
-                        <p className="text-xs text-slate-500">
-                            Development account
-                        </p>
-
-                        <p className="text-xs text-slate-400 mt-1">
-                            student@skillbridge.test
-                        </p>
-
-                    </div>
-
-                </div>
-
-
-                {/* Registration */}
-                <div className="text-center mt-6">
-
-                    <p className="text-sm text-slate-500">
-                        Don't have an account?{' '}
-
-                        <Link
-                            to="/register"
-                            className="font-medium text-slate-900 hover:underline"
-                        >
-                            Create one
-                        </Link>
-                    </p>
-
-                </div>
+                <p className="text-sm text-slate-500 mt-2">
+                    Checking your session...
+                </p>
 
             </div>
 
         </main>
+    );
+}
+
+
+/*
+ * ============================================================
+ * PROTECTED ROUTE
+ * ============================================================
+ */
+
+function ProtectedRoute({
+    user,
+    loading,
+    children
+}) {
+
+    const location =
+        useLocation();
+
+
+    if (loading) {
+        return <AuthLoading />;
+    }
+
+
+    if (!user) {
+
+        return (
+            <Navigate
+                to="/login"
+                state={{
+                    from: location
+                }}
+                replace
+            />
+        );
+    }
+
+
+    return children;
+}
+
+
+/*
+ * ============================================================
+ * LOGIN ROUTE
+ * ============================================================
+ */
+
+function LoginRoute() {
+
+    return <Login />;
+}
+
+
+/*
+ * ============================================================
+ * REGISTER ROUTE
+ * ============================================================
+ */
+
+function RegisterRoute() {
+
+    return <Register />;
+}
+
+
+/*
+ * ============================================================
+ * ROLE ROUTE
+ * ============================================================
+ */
+
+function RoleRoute({
+    role,
+    user,
+    children
+}) {
+
+    if (!user) {
+
+        return (
+            <Navigate
+                to="/login"
+                replace
+            />
+        );
+    }
+
+
+    /*
+     * Prevent a student from opening /industry
+     * and prevent an industry account from opening /student.
+     */
+    if (
+        String(user.role)
+            .toLowerCase() !==
+        String(role)
+            .toLowerCase()
+    ) {
+
+        return (
+            <Navigate
+                to={`/${user.role}`}
+                replace
+            />
+        );
+    }
+
+
+    return children;
+}
+
+
+/*
+ * ============================================================
+ * HOME
+ * ============================================================
+ */
+
+function HomeRedirect() {
+
+    return (
+        <Navigate
+            to="/login"
+            replace
+        />
+    );
+}
+
+
+/*
+ * ============================================================
+ * STUDENT
+ * ============================================================
+ */
+
+function StudentRoute({ user }) {
+
+    const { section } =
+        useParams();
+
+
+    return (
+        <RoleRoute
+            role="student"
+            user={user}
+        >
+
+            <Student
+                section={
+                    section ||
+                    'dashboard'
+                }
+            />
+
+        </RoleRoute>
+    );
+}
+
+
+/*
+ * ============================================================
+ * COLLEGE
+ * ============================================================
+ */
+
+function CollegeRoute({ user }) {
+
+    const { section } =
+        useParams();
+
+
+    return (
+        <RoleRoute
+            role="college"
+            user={user}
+        >
+
+            <College
+                section={
+                    section ||
+                    'curriculum'
+                }
+            />
+
+        </RoleRoute>
+    );
+}
+
+
+/*
+ * ============================================================
+ * INDUSTRY
+ * ============================================================
+ */
+
+function IndustryRoute({ user }) {
+
+    const { section } =
+        useParams();
+
+
+    return (
+        <RoleRoute
+            role="industry"
+            user={user}
+        >
+
+            <Industry
+                section={
+                    section ||
+                    'talent'
+                }
+            />
+
+        </RoleRoute>
+    );
+}
+
+
+/*
+ * ============================================================
+ * APP
+ * ============================================================
+ */
+
+export default function App() {
+
+    const {
+        user,
+        loading,
+        setUser
+    } = useAuth();
+
+
+    return (
+        <ErrorBoundary>
+            <BrowserRouter>
+
+                <Routes>
+
+                    {/* ==================================================
+                        PUBLIC ROUTES
+                    ================================================== */}
+
+                    <Route
+                        path="/login"
+                        element={
+                            <LoginRoute />
+                        }
+                    />
+
+                    <Route
+                        path="/register"
+                        element={
+                            <RegisterRoute />
+                        }
+                    />
+
+
+                    {/* ==================================================
+                        PROTECTED APPLICATION
+                    ================================================== */}
+
+                    <Route
+                        element={
+                            <ProtectedRoute
+                                user={user}
+                                loading={loading}
+                            >
+
+                                <Layout
+                                    onLogout={() => {
+
+                                        clearAuth();
+
+                                        setUser(null);
+                                    }}
+                                />
+
+                            </ProtectedRoute>
+                        }
+                    >
+
+                        {/* ==================================================
+                            ROOT
+                        ================================================== */}
+
+                        <Route
+                            path="/"
+                            element={
+                                <HomeRedirect />
+                            }
+                        />
+
+
+                        {/* ==================================================
+                            STUDENT
+                        ================================================== */}
+
+                        <Route
+                            path="/student"
+                            element={
+                                <StudentRoute
+                                    user={user}
+                                />
+                            }
+                        />
+
+                        <Route
+                            path="/student/:section"
+                            element={
+                                <StudentRoute
+                                    user={user}
+                                />
+                            }
+                        />
+
+
+                        {/* ==================================================
+                            COLLEGE
+                        ================================================== */}
+
+                        <Route
+                            path="/college"
+                            element={
+                                <CollegeRoute
+                                    user={user}
+                                />
+                            }
+                        />
+
+                        <Route
+                            path="/college/:section"
+                            element={
+                                <CollegeRoute
+                                    user={user}
+                                />
+                            }
+                        />
+
+
+                        {/* ==================================================
+                            INDUSTRY
+                        ================================================== */}
+
+                        <Route
+                            path="/industry"
+                            element={
+                                <IndustryRoute
+                                    user={user}
+                                />
+                            }
+                        />
+
+                        <Route
+                            path="/industry/:section"
+                            element={
+                                <IndustryRoute
+                                    user={user}
+                                />
+                            }
+                        />
+
+                    </Route>
+
+
+                    {/* ==================================================
+                        UNKNOWN ROUTES
+                    ================================================== */}
+
+                    <Route
+                        path="*"
+                        element={
+                            <HomeRedirect />
+                        }
+                    />
+
+                </Routes>
+
+            </BrowserRouter>
+        </ErrorBoundary>
     );
 }
