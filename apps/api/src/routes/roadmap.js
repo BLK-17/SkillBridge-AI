@@ -427,6 +427,18 @@ function normalize(value) {
         .replace(/\s+/g, ' ');
 }
 
+function extractInterviewSkillNames(value) {
+    if (!Array.isArray(value)) return [];
+
+    return value.flatMap(item => {
+        if (typeof item === 'string') return [normalize(item)];
+        if (item && typeof item === 'object') {
+            return [normalize(item.skill || item.name || item.title)].filter(Boolean);
+        }
+        return [];
+    });
+}
+
 
 function clamp(value, min = 0, max = 100) {
     const number = Number(value);
@@ -655,6 +667,69 @@ async function getStudentContext(
             [userId]
         );
 
+    const [jobResult, interviewsResult, roadmapProgressResult] =
+        await Promise.all([
+            client.query(
+                `
+                SELECT
+                    jp.id,
+                    jp.title,
+                    jr.name AS role_name,
+                    COUNT(jps.skill_id)::int AS required_skill_count
+                FROM job_postings jp
+                LEFT JOIN job_roles jr ON jr.id = jp.job_role_id
+                INNER JOIN job_posting_skills jps
+                    ON jps.job_posting_id = jp.id
+                     WHERE LOWER(COALESCE(jr.name, jp.title)) = LOWER($1)
+                         OR LOWER(jp.title) = LOWER($1)
+                GROUP BY jp.id, jp.title, jr.name, jp.posted_at, jp.created_at
+                ORDER BY jp.posted_at DESC NULLS LAST, jp.created_at DESC
+                LIMIT 1
+                `,
+                [profileResult.rows[0]?.target_role || 'Backend Developer']
+            ),
+            client.query(
+                `
+                SELECT weak_skills, created_at
+                FROM interview_sessions
+                WHERE user_id = $1
+                  AND weak_skills IS NOT NULL
+                  AND weak_skills <> '[]'::jsonb
+                ORDER BY created_at DESC
+                `,
+                [userId]
+            ),
+            client.query(
+                `
+                SELECT
+                    rn.skill_id,
+                    rn.title,
+                    rn.status,
+                    rn.progress,
+                    r.version
+                FROM roadmap_nodes rn
+                INNER JOIN roadmaps r ON r.id = rn.roadmap_id
+                WHERE r.user_id = $1
+                  AND r.status <> 'archived'
+                  AND rn.skill_id IS NOT NULL
+                ORDER BY r.version DESC, rn.updated_at DESC
+                `,
+                [userId]
+            )
+        ]);
+
+    const jobMatch = jobResult.rows[0]
+        ? await (async () => {
+            try {
+                const { getJobSkillMatch } = await import('../services/skillIntelligenceService.js');
+                return getJobSkillMatch(userId, jobResult.rows[0].id);
+            } catch (error) {
+                console.warn('Adaptive roadmap job match unavailable:', error.message);
+                return null;
+            }
+        })()
+        : null;
+
 
     return {
         profile:
@@ -664,7 +739,14 @@ async function getStudentContext(
             skillsResult.rows,
 
         assessments:
-            assessmentsResult.rows
+            assessmentsResult.rows,
+
+        adaptive: {
+            job: jobResult.rows[0] || null,
+            jobMatch,
+            interviewWeaknesses: interviewsResult.rows,
+            roadmapProgress: roadmapProgressResult.rows
+        }
     };
 }
 
@@ -743,6 +825,38 @@ function calculateTimeline(
     };
 }
 
+function summarizeAdaptiveContext(context, nextFocus = null) {
+    const jobMatch = context.adaptive?.jobMatch;
+    const interviewWeaknesses = new Set(
+        (context.adaptive?.interviewWeaknesses || [])
+            .flatMap(row => extractInterviewSkillNames(row.weak_skills))
+    );
+    const roadmapProgress = context.adaptive?.roadmapProgress || [];
+
+    return {
+        source: 'PostgreSQL',
+        job: context.adaptive?.job || null,
+        jobMatch: jobMatch
+            ? {
+                matchScore: jobMatch.matchScore,
+                requiredSkillCount: jobMatch.skills.length,
+                matchedCount: jobMatch.matchedSkills.length,
+                weakCount: jobMatch.weakSkills.length,
+                missingCount: jobMatch.missingSkills.length,
+                unverifiedCount: jobMatch.unverifiedSkills.length,
+                blockersCount: jobMatch.blockers.length
+            }
+            : null,
+        evidenceSkillCount: jobMatch?.skills
+            ?.filter(skill => skill.evidenceSources?.length > 0).length || 0,
+        assessmentCount: context.assessments.length,
+        interviewWeaknessCount: interviewWeaknesses.size,
+        roadmapProgressCount: roadmapProgress.length,
+        availableStudyHours: Number(context.profile?.hours_per_week) || 10,
+        nextFocus
+    };
+}
+
 
 /*
 |--------------------------------------------------------------------------
@@ -811,6 +925,25 @@ async function buildDynamicPlan(
             }
         );
     }
+
+    const jobSkillMap = new Map(
+        (context.adaptive?.jobMatch?.skills || []).map(skill => [
+            normalize(skill.skillName),
+            skill
+        ])
+    );
+
+    const interviewWeaknesses = new Set(
+        (context.adaptive?.interviewWeaknesses || [])
+            .flatMap(row => extractInterviewSkillNames(row.weak_skills))
+    );
+
+    const roadmapProgressMap = new Map();
+    (context.adaptive?.roadmapProgress || []).forEach(row => {
+        if (!roadmapProgressMap.has(row.skill_id)) {
+            roadmapProgressMap.set(row.skill_id, clamp(row.progress));
+        }
+    });
 
 
     /*
@@ -1052,6 +1185,12 @@ async function buildDynamicPlan(
 
         let tracked = false;
 
+        let jobStatus = null;
+        let jobRequiredLevel = null;
+        let evidenceConfidence = 0;
+        let interviewWeakness = false;
+        let priorRoadmapProgress = 0;
+
 
         for (
             const skillName
@@ -1071,6 +1210,8 @@ async function buildDynamicPlan(
                 demandMap.get(
                     key
                 );
+
+            const jobSkill = jobSkillMap.get(key);
 
 
             if (student) {
@@ -1096,6 +1237,32 @@ async function buildDynamicPlan(
                 }
             }
 
+            if (jobSkill) {
+                const statusWeight = {
+                    matched: 1,
+                    weak: 2,
+                    unverified: 3,
+                    missing: 4
+                };
+                if (
+                    !jobStatus ||
+                    statusWeight[jobSkill.status] > statusWeight[jobStatus]
+                ) {
+                    jobStatus = jobSkill.status;
+                }
+                jobRequiredLevel = Math.max(
+                    jobRequiredLevel || 0,
+                    normalizeLevel(jobSkill.requiredLevel)
+                );
+                evidenceConfidence = Math.max(
+                    evidenceConfidence,
+                    Number(jobSkill.confidence) || 0
+                );
+            }
+
+            if (interviewWeaknesses.has(key)) {
+                interviewWeakness = true;
+            }
 
             if (market) {
                 demand =
@@ -1143,6 +1310,14 @@ async function buildDynamicPlan(
             target = 80;
         }
 
+        if (jobRequiredLevel !== null) {
+            target = Math.max(target, jobRequiredLevel);
+        }
+
+        if (skillId && roadmapProgressMap.has(skillId)) {
+            priorRoadmapProgress = roadmapProgressMap.get(skillId);
+        }
+
 
         const gap =
             Math.max(
@@ -1152,20 +1327,38 @@ async function buildDynamicPlan(
             );
 
 
-        /*
-         * Dynamic priority:
-         *
-         * Skill gap    = 55%
-         * Market       = 45%
-         */
+        const jobUrgency =
+            jobStatus === 'missing'
+                ? 100
+                : jobStatus === 'unverified'
+                    ? 85
+                    : jobStatus === 'weak'
+                        ? 70
+                        : jobStatus === 'matched'
+                            ? 10
+                            : 0;
+
+        const progressPenalty =
+            Math.min(20, priorRoadmapProgress * 0.2);
+
         const priorityScore =
             Math.round(
                 (
-                    gap * 0.55
+                    gap * 0.35
                 ) +
                 (
-                    demand * 0.45
-                )
+                    demand * 0.25
+                ) +
+                (
+                    jobUrgency * 0.25
+                ) +
+                (
+                    (interviewWeakness ? 100 : 0) * 0.1
+                ) +
+                (
+                    (100 - evidenceConfidence) * 0.05
+                ) -
+                progressPenalty
             );
 
 
@@ -1201,7 +1394,17 @@ async function buildDynamicPlan(
 
                     priority,
 
-                    tracked
+                    tracked,
+
+                    jobStatus,
+
+                    jobRequiredLevel,
+
+                    evidenceConfidence,
+
+                    interviewWeakness,
+
+                    priorRoadmapProgress
                 }
             }
         );
@@ -1495,6 +1698,21 @@ async function buildDynamicPlan(
                     priorityScore:
                         market.priorityScore,
 
+                    jobMatchStatus:
+                        market.jobStatus,
+
+                    jobRequiredLevel:
+                        market.jobRequiredLevel,
+
+                    evidenceConfidence:
+                        market.evidenceConfidence,
+
+                    interviewWeakness:
+                        market.interviewWeakness,
+
+                    priorRoadmapProgress:
+                        market.priorRoadmapProgress,
+
                     currentLevel:
                         market.current,
 
@@ -1597,7 +1815,15 @@ async function buildDynamicPlan(
             demandResult.rows.length,
 
         assessments:
-            context.assessments.length
+            context.assessments.length,
+
+        adaptive:
+            summarizeAdaptiveContext(
+                context,
+                nextRecommendation
+                    ? nextRecommendation.node.title
+                    : null
+            )
     };
 }
 
@@ -1770,7 +1996,22 @@ async function createRoadmap(
                     node.tracked,
 
                 recommended:
-                    node.isRecommended
+                    node.isRecommended,
+
+                jobMatchStatus:
+                    node.jobMatchStatus,
+
+                jobRequiredLevel:
+                    node.jobRequiredLevel,
+
+                evidenceConfidence:
+                    node.evidenceConfidence,
+
+                interviewWeakness:
+                    node.interviewWeakness,
+
+                priorRoadmapProgress:
+                    node.priorRoadmapProgress
             };
 
 
@@ -2242,8 +2483,8 @@ async function getRoadmap(
         nodes
             .filter(
                 node =>
-                    node.data
-                        .isRecommended
+                    node.data.isRecommended ||
+                    node.data.recommended
             )
             .sort(
                 (
@@ -2261,6 +2502,12 @@ async function getRoadmap(
                         0
                     )
             )[0] || null;
+
+    const adaptiveContext =
+        await getStudentContext(
+            userId,
+            pool
+        );
 
 
     return {
@@ -2299,7 +2546,24 @@ async function getRoadmap(
                             0
                         )
                 }
-                : null
+                : null,
+
+        analysis: {
+            careerReadiness: readiness,
+            totalHours,
+            recommendation: recommended
+                ? {
+                    title: recommended.data.title,
+                    reason: recommended.data.reason,
+                    gap: Number(recommended.data.skillGap || 0),
+                    marketDemand: Number(recommended.data.marketDemand || 0)
+                }
+                : null,
+            adaptive: summarizeAdaptiveContext(
+                adaptiveContext,
+                recommended?.data?.title || null
+            )
+        }
     };
 }
 
@@ -2532,6 +2796,10 @@ router.post(
 
                         recommendation:
                             plan.nextRecommendation
+                        ,
+
+                        adaptive:
+                            plan.adaptive
                     }
                 });
 
@@ -2549,6 +2817,25 @@ router.post(
         }
     }
 );
+
+export async function refreshAdaptiveRoadmapForStudent(userId, source = 'mock_interview') {
+    const client = await pool.connect();
+    try {
+        const context = await getStudentContext(userId, client);
+        const plan = await buildDynamicPlan(context, client);
+        const roadmap = await createRoadmap(userId, context, plan, source);
+        return {
+            id: roadmap.id,
+            version: roadmap.version,
+            targetRole: roadmap.target_role,
+            nextFocus: plan.nextRecommendation?.node?.title || null,
+            nextReason: plan.nextRecommendation?.reason || null,
+            adaptive: plan.adaptive
+        };
+    } finally {
+        client.release();
+    }
+}
 
 
 /*
@@ -2643,7 +2930,10 @@ router.post(
                             plan.nextRecommendation,
 
                         optimization:
-                            'Roadmap regenerated using the latest student skill state, live industry demand and prerequisite dependencies.'
+                            'Roadmap regenerated using the latest student skill state, live industry demand and prerequisite dependencies.',
+
+                        adaptive:
+                            plan.adaptive
                     }
                 });
 

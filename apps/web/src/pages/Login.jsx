@@ -1,3 +1,5 @@
+import { ArrowRight, Check, Eye, EyeOff, Layers3, GraduationCap, Building2, BriefcaseBusiness } from 'lucide-react';
+import './login-product.css';
 import { useState } from 'react';
 import {
     Link,
@@ -55,6 +57,7 @@ export default function Login() {
 
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
 
 
     /*
@@ -201,221 +204,40 @@ export default function Login() {
      */
 
     return (
-        <main className="min-h-screen bg-paper flex items-center justify-center px-4 py-10">
-
-            <div className="w-full max-w-md">
-
-                {/* Brand */}
-
-                <div className="text-center mb-8">
-
-                    <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-ink text-white font-bold text-xl mb-4 shadow-sm">
-                        SB
+        <main className="product-login">
+            <section className="login-story" aria-label="About SkillBridge">
+                <Link to="/login" className="product-wordmark"><span><Layers3 size={21}/></span>SkillBridge<span className="wordmark-dot">.</span></Link>
+                <div className="login-story-content">
+                    <span className="login-kicker">LEARN WITH DIRECTION. GROW WITH PROOF.</span>
+                    <h1>Your potential.<br/>A clearer path<br/><em>forward.</em></h1>
+                    <p>Bring your skills, learning and project evidence together. Build a career story you can stand behind.</p>
+                    <div className="login-path" aria-label="How SkillBridge works">
+                        {[['01','Understand your skills','Start with an assessment and a target role.'],['02','Build something meaningful','Practise through guided learning and projects.'],['03','Show what you can do','Collect feedback and reviewed skill evidence.']].map(([step,title,detail])=><div key={step}><span>{step==='03'?<Check size={15}/>:step}</span><div><strong>{title}</strong><p>{detail}</p></div></div>)}
                     </div>
-
-                    <h1 className="display text-3xl font-semibold text-ink tracking-tight">
-                        SkillBridge AI
-                    </h1>
-
-                    <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">
-                        Intelligent career growth,
-                        powered by your skills.
-                    </p>
-
                 </div>
-
-
-                {/* Login Card */}
-
-                <div className="bg-white border border-border rounded-2xl shadow-sm p-6 sm:p-8">
-
-                    <div className="mb-6">
-
-                        <h2 className="display text-xl font-semibold text-ink tracking-tight">
-                            Welcome back
-                        </h2>
-
-                        <p className="text-sm text-slate-600 mt-1 leading-relaxed">
-                            Sign in to continue to your
-                            SkillBridge workspace.
-                        </p>
-
-                    </div>
-
-
-                    {/* Error */}
-
-                    {error && (
-
-                        <div
-                            role="alert"
-                            className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 leading-normal"
-                        >
-                            {error}
-                        </div>
-
-                    )}
-
-
-                    <form
-                        onSubmit={handleSubmit}
-                        className="space-y-5"
-                    >
-
-                        {/* Email */}
-
-                        <div>
-
-                            <label
-                                htmlFor="email"
-                                className="block text-sm font-semibold text-slate-700 mb-1.5"
-                            >
-                                Email
-                            </label>
-
-                            <input
-                                id="email"
-                                name="email"
-                                type="email"
-                                autoComplete="email"
-                                value={email}
-                                onChange={(event) =>
-                                    setEmail(
-                                        event.target.value
-                                    )
-                                }
-                                placeholder="you@example.com"
-                                disabled={loading}
-                                className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-teal focus:ring-2 focus:ring-teal/20 disabled:bg-slate-100 transition-colors"
-                            />
-
-                        </div>
-
-
-                        {/* Password */}
-
-                        <div>
-
-                            <label
-                                htmlFor="password"
-                                className="block text-sm font-semibold text-slate-700 mb-1.5"
-                            >
-                                Password
-                            </label>
-
-                            <input
-                                id="password"
-                                name="password"
-                                type="password"
-                                autoComplete="current-password"
-                                value={password}
-                                onChange={(event) =>
-                                    setPassword(
-                                        event.target.value
-                                    )
-                                }
-                                placeholder="Enter your password"
-                                disabled={loading}
-                                className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-teal focus:ring-2 focus:ring-teal/20 disabled:bg-slate-100 transition-colors"
-                            />
-
-                        </div>
-
-
-                        {/* Submit */}
-
-                        <button
-                            type="submit"
-                            disabled={loading}
-                            className="w-full btn btn-primary min-h-[42px] disabled:opacity-60 disabled:cursor-not-allowed"
-                        >
-
-                            {loading
-                                ? 'Signing in...'
-                                : 'Sign in'}
-
-                        </button>
-
+                <footer>One shared space for students, colleges and industry.</footer>
+                <div className="login-orbit" aria-hidden="true"/>
+            </section>
+            <section className="login-form-side">
+                <div className="login-topline">New to SkillBridge? <Link to="/register">Create an account <ArrowRight size={13}/></Link></div>
+                <div className="login-form-wrap">
+                    <span className="login-kicker">YOUR WORKSPACE IS WAITING</span>
+                    <h2>Good to see you.</h2>
+                    <p className="login-intro">Sign in to pick up where you left off.</p>
+                    {error&&<div className="login-error" role="alert">{error}</div>}
+                    <form onSubmit={handleSubmit}>
+                        <label htmlFor="email">Email address</label>
+                        <input id="email" name="email" type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@college.edu" disabled={loading}/>
+                        <label htmlFor="password">Password</label>
+                        <div className="login-password"><input id="password" name="password" type={showPassword?'text':'password'} autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Enter your password" disabled={loading}/><button type="button" aria-label={showPassword?'Hide password':'Show password'} aria-pressed={showPassword} onClick={()=>setShowPassword(!showPassword)}>{showPassword?<EyeOff size={18}/>:<Eye size={18}/>}</button></div>
+                        <button className="login-submit" type="submit" disabled={loading}>{loading?'Signing in…':'Sign in to workspace'}<ArrowRight size={18}/></button>
                     </form>
-
-
-                    {/* Quick Demo Accounts Helper */}
-                    <div className="mt-6 pt-5 border-t border-slate-100">
-                        <p className="text-xs font-semibold text-slate-600 mb-2.5 uppercase tracking-wide">
-                            Quick Demo Accounts (Click to fill):
-                        </p>
-                        <div className="grid grid-cols-2 gap-2">
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setEmail('collegedemo@skillbridge.com');
-                                    setPassword('College@123');
-                                    setError('');
-                                }}
-                                className="px-3 py-2 text-xs font-semibold text-teal bg-tealLight hover:bg-teal/20 border border-teal/30 rounded-xl text-left transition-colors"
-                            >
-                                🏫 College Demo
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setEmail('studentdemo@skillbridge.com');
-                                    setPassword('Student@123');
-                                    setError('');
-                                }}
-                                className="px-3 py-2 text-xs font-semibold text-teal bg-tealLight hover:bg-teal/20 border border-teal/30 rounded-xl text-left transition-colors"
-                            >
-                                🎓 Student Demo
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setEmail('industrydemo@skillbridge.com');
-                                    setPassword('Industry@123');
-                                    setError('');
-                                }}
-                                className="px-3 py-2 text-xs font-semibold text-teal bg-tealLight hover:bg-teal/20 border border-teal/30 rounded-xl text-left transition-colors"
-                            >
-                                🏢 Industry Demo
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setEmail('logintest@skillbridge.test');
-                                    setPassword('SkillBridge123!');
-                                    setError('');
-                                }}
-                                className="px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-xl text-left transition-colors"
-                            >
-                                ⚙️ Dev Account
-                            </button>
-                        </div>
-                    </div>
-
+                    <div className="login-divider"><span>JUST EXPLORING?</span></div>
+                    <details className="login-demo"><summary>Explore a demonstration account <span>+</span></summary><p>Sample accounts for exploring the product. Their records are demonstration data, not real pilot results. Choose an account, then sign in.</p><div>{[['Student','studentdemo@skillbridge.com','Student@123',GraduationCap],['College','collegedemo@skillbridge.com','College@123',Building2],['Industry','industrydemo@skillbridge.com','Industry@123',BriefcaseBusiness]].map(([role,demoEmail,demoPassword,Icon])=><button key={role} type="button" disabled={loading} onClick={()=>{setEmail(demoEmail);setPassword(demoPassword);setError('');}}><Icon size={18}/>{role}</button>)}</div></details>
+                    <p className="login-footer-note">Your account opens the workspace for your role.</p>
                 </div>
-
-
-                {/* Registration */}
-
-                <div className="text-center mt-6">
-
-                    <p className="text-sm text-slate-600">
-
-                        Don't have an account?{' '}
-
-                        <Link
-                            to="/register"
-                            className="font-semibold text-teal hover:underline"
-                        >
-                            Create one
-                        </Link>
-
-                    </p>
-
-                </div>
-
-            </div>
-
+                <footer className="login-bottom">SkillBridge AI <span>Skills. Practice. Evidence.</span></footer>
+            </section>
         </main>
     );
 }

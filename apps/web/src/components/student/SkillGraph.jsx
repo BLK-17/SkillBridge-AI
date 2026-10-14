@@ -14,96 +14,6 @@ import './SkillGraph.css';
 
 
 /* =========================================================
-   SKILL DEPENDENCY MODEL
-   ========================================================= */
-
-const SKILL_GRAPH = {
-    'Programming Fundamentals': {
-        category: 'Foundation',
-        prerequisites: []
-    },
-
-    Python: {
-        category: 'Programming',
-        prerequisites: ['Programming Fundamentals']
-    },
-
-    JavaScript: {
-        category: 'Programming',
-        prerequisites: ['Programming Fundamentals']
-    },
-
-    SQL: {
-        category: 'Database',
-        prerequisites: ['Programming Fundamentals']
-    },
-
-    Git: {
-        category: 'Tools',
-        prerequisites: ['Programming Fundamentals']
-    },
-
-    'Data Structures': {
-        category: 'Core CS',
-        prerequisites: [
-            'Programming Fundamentals',
-            'Python'
-        ]
-    },
-
-    'REST APIs': {
-        category: 'Backend',
-        prerequisites: [
-            'Python',
-            'SQL'
-        ]
-    },
-
-    FastAPI: {
-        category: 'Backend',
-        prerequisites: [
-            'Python',
-            'REST APIs'
-        ]
-    },
-
-    'Database Design': {
-        category: 'Database',
-        prerequisites: [
-            'SQL'
-        ]
-    },
-
-    Docker: {
-        category: 'DevOps',
-        prerequisites: [
-            'Git',
-            'REST APIs'
-        ]
-    },
-
-    Testing: {
-        category: 'Engineering',
-        prerequisites: [
-            'Python',
-            'REST APIs'
-        ]
-    },
-
-    'Backend Development': {
-        category: 'Target Role',
-        prerequisites: [
-            'Data Structures',
-            'FastAPI',
-            'Database Design',
-            'Docker',
-            'Testing'
-        ]
-    }
-};
-
-
-/* =========================================================
    GRAPH POSITIONS
    ========================================================= */
 
@@ -219,7 +129,8 @@ function getSkillState(skill) {
 
 export default function SkillGraph({
     skills = [],
-    targetRole = 'Software Engineer'
+    targetRole = 'Software Engineer',
+    dependencies = []
 }) {
 
     const [selectedSkill, setSelectedSkill] =
@@ -273,50 +184,49 @@ export default function SkillGraph({
 
     const graphNodes = useMemo(() => {
 
-        return Object.entries(
-            SKILL_GRAPH
-        ).map(
-            ([name, definition]) => {
+        const nodes = Array.isArray(skills) ? skills.map((skill) => {
+            const name = String(skill?.name || skill?.skillName || '').trim();
+            const userSkill = userSkills.get(normalizeSkillName(name));
+            return {
+                id: skill?.id || skill?.skillId || name,
+                name,
+                category: skill?.category || 'Skill',
+                prerequisites: [],
+                score: userSkill?.score ?? 0,
+                state: userSkill?.state ?? 'gap',
+                tracked: Boolean(userSkill),
+                isTarget: false,
+                position: DEFAULT_POSITIONS[name] || { x: 40, y: 80 }
+            };
+        }).filter(node => node.name) : [];
 
-                const userSkill =
-                    userSkills.get(
-                        normalizeSkillName(name)
-                    );
-
-                const isTarget =
-                    definition.category ===
-                    'Target Role';
-
-                return {
-                    name,
-
-                    category:
-                        definition.category,
-
-                    prerequisites:
-                        definition.prerequisites,
-
-                    score:
-                        userSkill?.score ?? 0,
-
-                    state:
-                        userSkill?.state ?? 'gap',
-
-                    tracked:
-                        Boolean(userSkill),
-
-                    isTarget,
-
-                    position:
-                        DEFAULT_POSITIONS[name] || {
-                            x: 0,
-                            y: 0
-                        }
-                };
+        const graphNodes = [
+            ...nodes,
+            {
+                id: 'target-role',
+                name: targetRole,
+                category: 'Target Role',
+                prerequisites: [],
+                score: 0,
+                state: 'gap',
+                tracked: false,
+                isTarget: true,
+                position: DEFAULT_POSITIONS[targetRole] || { x: 970, y: 300 }
             }
-        );
+        ];
 
-    }, [userSkills]);
+        return graphNodes.map(node => ({
+            ...node,
+            prerequisites: (Array.isArray(dependencies) ? dependencies : [])
+                .filter(dependency =>
+                    dependency.targetSkillId === node.id ||
+                    normalizeSkillName(dependency.targetSkillName) === normalizeSkillName(node.name)
+                )
+                .map(dependency => dependency.sourceSkillName)
+                .filter(Boolean)
+        }));
+
+    }, [dependencies, skills, targetRole, userSkills]);
 
 
     /* =====================================================
@@ -325,33 +235,19 @@ export default function SkillGraph({
 
     const edges = useMemo(() => {
 
-        return graphNodes.flatMap(
-            (node) => {
+        return (Array.isArray(dependencies) ? dependencies : []).map((dependency) => {
+            const from = graphNodes.find(node =>
+                node.id === dependency.sourceSkillId ||
+                normalizeSkillName(node.name) === normalizeSkillName(dependency.sourceSkillName)
+            );
+            const to = graphNodes.find(node =>
+                node.id === dependency.targetSkillId ||
+                normalizeSkillName(node.name) === normalizeSkillName(dependency.targetSkillName)
+            );
+            return from && to ? { from, to, relationshipType: dependency.relationshipType } : null;
+        }).filter(Boolean);
 
-                return node.prerequisites
-                    .map((prerequisite) => {
-
-                        const from =
-                            graphNodes.find(
-                                (candidate) =>
-                                    candidate.name ===
-                                    prerequisite
-                            );
-
-                        if (!from) {
-                            return null;
-                        }
-
-                        return {
-                            from,
-                            to: node
-                        };
-                    })
-                    .filter(Boolean);
-            }
-        );
-
-    }, [graphNodes]);
+    }, [dependencies, graphNodes]);
 
 
     /* =====================================================

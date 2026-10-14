@@ -4,6 +4,7 @@ import {
     useMemo,
     useState
 } from 'react';
+import { createPortal } from 'react-dom';
 
 import {
     useEdgesState,
@@ -26,8 +27,10 @@ import {
 import { api } from '../../lib/api';
 import { getDefaultRoadmap } from '../../data/roadmap';
 import RoadmapSelector from './RoadmapSelector';
+import { getCuratedProblems, getLearningResource, getPracticalLesson } from './learningResources';
 
 import './roadmap.css';
+import './roadmap-polish.css';
 
 
 /* ============================================================
@@ -669,6 +672,8 @@ function normalizeTitle(value) {
 
 
 function getProblemsForNode(node) {
+    const curated = getCuratedProblems(node);
+    if (curated) return curated;
     if (
         Array.isArray(
             node?.data?.problems
@@ -755,340 +760,6 @@ function getProblemsForNode(node) {
         }
     ];
 
-}
-
-
-/* Every practice row opens a coding challenge matching that exact topic. */
-function getCodingPracticeResource(problemTitle, nodeTitle = '') {
-
-    const topic =
-        `${problemTitle} ${nodeTitle}`
-            .toLowerCase();
-
-    const directChallenges = [
-        {
-            match: /two sum/,
-            url: 'https://leetcode.com/problems/two-sum/'
-        },
-        {
-            match: /variables.*data types|data types.*variables/,
-            url: 'https://www.hackerrank.com/challenges/js10-data-types/problem'
-        },
-        {
-            match: /conditional|logic/,
-            url: 'https://www.hackerrank.com/challenges/js10-if-else/problem'
-        },
-        {
-            match: /loops|iteration/,
-            url: 'https://www.hackerrank.com/challenges/js10-loops/problem'
-        },
-        {
-            match: /functions?/,
-            url: 'https://www.hackerrank.com/challenges/js10-function-factorial/problem'
-        },
-        {
-            match: /recursion/,
-            url: 'https://www.hackerrank.com/challenges/recursive-digit-sum/problem'
-        },
-        {
-            match: /programming foundation|core computer science|problem solving|algorithms?/,
-            url: 'https://www.hackerrank.com/domains/algorithms'
-        },
-        {
-            match: /data structures?/,
-            url: 'https://www.hackerrank.com/domains/data-structures'
-        },
-        {
-            match: /web fundamentals?/,
-            url: 'https://www.frontendmentor.io/challenges'
-        },
-        {
-            match: /arrays?/,
-            url: 'https://www.hackerrank.com/challenges/2d-array/problem'
-        },
-        {
-            match: /linked lists?/,
-            url: 'https://www.hackerrank.com/challenges/print-the-elements-of-a-linked-list/problem'
-        },
-        {
-            match: /stacks?/,
-            url: 'https://www.hackerrank.com/challenges/balanced-brackets/problem'
-        },
-        {
-            match: /queues?/,
-            url: 'https://www.hackerrank.com/challenges/queue-using-two-stacks/problem'
-        },
-        {
-            match: /trees?/,
-            url: 'https://www.hackerrank.com/challenges/tree-height-of-a-binary-tree/problem'
-        },
-        {
-            match: /graphs?/,
-            url: 'https://www.hackerrank.com/challenges/bfsshortreach/problem'
-        },
-        {
-            match: /sql|select|joins?|aggregation|database/,
-            url: 'https://www.hackerrank.com/domains/sql'
-        },
-        {
-            match: /python/,
-            url: 'https://www.hackerrank.com/domains/python'
-        },
-        {
-            match: /javascript|dom|async|promises?|event loop/,
-            url: 'https://www.hackerrank.com/domains/tutorials/10-days-of-javascript'
-        },
-        {
-            match: /html|css|react|responsive|accessibility|performance/,
-            url: 'https://www.frontendmentor.io/challenges'
-        },
-        {
-            match: /node|express|authentication|jwt|api|fastapi/,
-            url: 'https://www.hackerrank.com/domains/tutorials/10-days-of-javascript'
-        },
-        {
-            match: /mongodb|mongoose/,
-            url: 'https://learn.mongodb.com/'
-        },
-        {
-            match: /data cleaning|pandas|numpy/,
-            url: 'https://www.kaggle.com/learn/pandas'
-        },
-        {
-            match: /machine learning|scikit|feature engineering|model evaluation/,
-            url: 'https://www.kaggle.com/learn/intro-to-machine-learning'
-        },
-        {
-            match: /neural|pytorch|deep learning|computer vision/,
-            url: 'https://www.kaggle.com/learn/intro-to-deep-learning'
-        },
-        {
-            match: /llm|vector database|ai engineering/,
-            url: 'https://www.kaggle.com/learn/intro-to-machine-learning'
-        },
-        {
-            match: /api|fastapi|express|node|authentication|deployment|docker|testing/,
-            url: 'https://www.hackerrank.com/domains/algorithms'
-        },
-    ];
-
-    const directChallenge = directChallenges.find(
-        resource => resource.match.test(topic)
-    );
-
-    if (directChallenge) {
-        return directChallenge;
-    }
-
-    return null;
-}
-
-
-/* Every practice row also has a topic-first learning resource. */
-function getTopicLearningResource(problemTitle, nodeTitle = '') {
-
-    const topic =
-        `${problemTitle} ${nodeTitle}`
-            .toLowerCase();
-
-    const directTopics = [
-        {
-            match: /variables.*data types|data types.*variables/,
-            url: 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Grammar_and_types'
-        },
-        {
-            match: /conditional|logic/,
-            url: 'https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Scripting/Conditionals'
-        },
-        {
-            match: /loops|iteration/,
-            url: 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Loops_and_iteration'
-        },
-        {
-            match: /functions?|recursion/,
-            url: 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Functions'
-        },
-        {
-            match: /arrays?/,
-            url: 'https://www.geeksforgeeks.org/dsa/array-data-structure/'
-        },
-        {
-            match: /linked lists?/,
-            url: 'https://www.geeksforgeeks.org/dsa/linked-list-data-structure/'
-        },
-        {
-            match: /stacks?/,
-            url: 'https://www.geeksforgeeks.org/dsa/stack-data-structure/'
-        },
-        {
-            match: /queues?/,
-            url: 'https://www.geeksforgeeks.org/dsa/queue-data-structure/'
-        },
-        {
-            match: /trees?/,
-            url: 'https://www.geeksforgeeks.org/dsa/tree-data-structure/'
-        },
-        {
-            match: /graphs?/,
-            url: 'https://www.geeksforgeeks.org/dsa/graph-data-structure-and-algorithms/'
-        },
-        {
-            match: /python/,
-            url: 'https://docs.python.org/3/tutorial/introduction.html'
-        },
-        {
-            match: /fastapi/,
-            url: 'https://fastapi.tiangolo.com/tutorial/'
-        },
-        {
-            match: /rest|api\b/,
-            url: 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Overview'
-        },
-        {
-            match: /react|hooks|state management/,
-            url: 'https://react.dev/learn'
-        },
-        {
-            match: /sql|database|postgres/,
-            url: 'https://www.postgresql.org/docs/current/tutorial.html'
-        },
-        {
-            match: /docker|deployment/,
-            url: 'https://docs.docker.com/get-started/'
-        },
-        {
-            match: /git|version control/,
-            url: 'https://git-scm.com/docs/gittutorial'
-        },
-        {
-            match: /html|css|responsive|accessibility/,
-            url: 'https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Styling_basics'
-        },
-        {
-            match: /web.*programming foundation|programming foundation/,
-            url: 'https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Scripting'
-        },
-        {
-            match: /core computer science|data fundamentals/,
-            url: 'https://www.geeksforgeeks.org/fundamentals-of-algorithms/'
-        },
-        {
-            match: /api development|api integration/,
-            url: 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Overview'
-        },
-        {
-            match: /database engineering/,
-            url: 'https://www.postgresql.org/docs/current/tutorial.html'
-        },
-        {
-            match: /production engineering|full stack production|production.*portfolio/,
-            url: 'https://docs.docker.com/get-started/'
-        },
-        {
-            match: /data foundations|analytics portfolio/,
-            url: 'https://www.kaggle.com/learn/intro-to-programming'
-        },
-        {
-            match: /algorithms?|problem solving/,
-            url: 'https://www.geeksforgeeks.org/fundamentals-of-algorithms/'
-        },
-        {
-            match: /git|version control/,
-            url: 'https://git-scm.com/docs/gittutorial'
-        },
-        {
-            match: /node|express/,
-            url: 'https://nodejs.org/en/learn/getting-started/introduction-to-nodejs'
-        },
-        {
-            match: /authentication|jwt/,
-            url: 'https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html'
-        },
-        {
-            match: /mongodb|mongoose/,
-            url: 'https://www.mongodb.com/docs/manual/tutorial/getting-started/'
-        },
-        {
-            match: /testing/,
-            url: 'https://jestjs.io/docs/getting-started'
-        },
-        {
-            match: /ci\/cd/,
-            url: 'https://docs.github.com/en/actions/get-started/understand-github-actions'
-        },
-        {
-            match: /system design/,
-            url: 'https://github.com/donnemartin/system-design-primer'
-        },
-        {
-            match: /excel/,
-            url: 'https://support.microsoft.com/en-us/excel'
-        },
-        {
-            match: /statistics/,
-            url: 'https://www.khanacademy.org/math/statistics-probability'
-        },
-        {
-            match: /linear algebra/,
-            url: 'https://www.khanacademy.org/math/linear-algebra'
-        },
-        {
-            match: /pandas/,
-            url: 'https://pandas.pydata.org/docs/getting_started/intro_tutorials/index.html'
-        },
-        {
-            match: /numpy/,
-            url: 'https://numpy.org/doc/stable/user/absolute_beginners.html'
-        },
-        {
-            match: /data cleaning/,
-            url: 'https://www.kaggle.com/learn/data-cleaning'
-        },
-        {
-            match: /power bi/,
-            url: 'https://learn.microsoft.com/en-us/training/powerplatform/power-bi/'
-        },
-        {
-            match: /data visualization|dashboards?/,
-            url: 'https://www.kaggle.com/learn/data-visualization'
-        },
-        {
-            match: /business analysis|storytelling|presentation/,
-            url: 'https://www.coursera.org/learn/wharton-communication-skills'
-        },
-        {
-            match: /machine learning|scikit|feature engineering|model evaluation/,
-            url: 'https://scikit-learn.org/stable/getting_started.html'
-        },
-        {
-            match: /neural networks?|deep learning|computer vision/,
-            url: 'https://www.deeplearning.ai/courses/deep-learning-specialization/'
-        },
-        {
-            match: /pytorch/,
-            url: 'https://docs.pytorch.org/tutorials/'
-        },
-        {
-            match: /llm applications?|vector databases?|ai engineering/,
-            url: 'https://python.langchain.com/docs/tutorials/'
-        },
-        {
-            match: /model deployment|monitoring|cloud/,
-            url: 'https://cloud.google.com/learn/what-is-machine-learning-operations'
-        }
-    ];
-
-    const directTopic = directTopics.find(
-        resource => resource.match.test(topic)
-    );
-
-    if (directTopic) {
-        return directTopic;
-    }
-
-    return {
-        url: 'https://developer.mozilla.org/en-US/docs/Learn_web_development'
-    };
 }
 
 
@@ -1777,10 +1448,9 @@ function RoadmapDrawer({
                                         onClick={() => {
                                             setActiveLesson(
                                                 {
-                                                    ...getTopicLesson(
-                                                        problem.title,
-                                                        node.data?.title
-                                                    ),
+                                                    ...(getPracticalLesson(problem, node.data?.title) || getTopicLesson(problem.title, node.data?.title)),
+                                                    practical: false,
+                                                    resource: getLearningResource(node.data?.title),
                                                     problemId: problem.id
                                                 }
                                             );
@@ -1790,33 +1460,11 @@ function RoadmapDrawer({
                                         Learn
                                     </button>
 
-                                    {getCodingPracticeResource(
-                                        problem.title,
-                                        node.data?.title
-                                    ) && (
-                                        <button
-                                            type="button"
-                                            className="roadmap-problem-code"
-                                            title={`Open coding question for ${problem.title}`}
-                                            aria-label={`Open coding question for ${problem.title}`}
-                                            onClick={() => {
-                                                const resource =
-                                                    getCodingPracticeResource(
-                                                        problem.title,
-                                                        node.data?.title
-                                                    );
-
-                                                if (resource) {
-                                                    window.open(
-                                                        resource.url,
-                                                        '_blank',
-                                                        'noopener,noreferrer'
-                                                    );
-                                                }
-                                            }}
-                                        >
-                                            <Code2 size={13} />
-                                            Code
+                                    {getLearningResource(node.data?.title) && (
+                                        <button type="button" className="roadmap-problem-code"
+                                            aria-label={`Open practical task for ${problem.title}`}
+                                            onClick={() => setActiveLesson(getPracticalLesson(problem, node.data?.title))}>
+                                            <Code2 size={13} /> Practice
                                         </button>
                                     )}
 
@@ -1918,7 +1566,7 @@ function RoadmapDrawer({
                             <CheckCircle2 size={20} className="status-badge-icon" />
                             <div>
                                 <strong>Step Completed! (100%)</strong>
-                                <p>Great job! You mastered all practice requirements for {node.data?.title}.</p>
+                                <p>You recorded completion of the practice for {node.data?.title}. Use assessments and reviewed projects to demonstrate proficiency.</p>
                             </div>
                         </div>
 
@@ -1958,13 +1606,13 @@ function RoadmapDrawer({
                         <p className="roadmap-btn-hint">
                             {nextNode 
                                 ? `Clicking will complete this step and immediately unlock Step ${currentIndex + 2}: ${nextNode.data?.title}.`
-                                : 'Completing this step will update your career readiness to 100%.'}
+                                : 'Completing this step records completion of your learning path.'}
                         </p>
                     </div>
                 )}
             </div>
 
-            {activeLesson && (
+            {activeLesson && createPortal(
                 <div
                     className="roadmap-lesson-backdrop"
                     role="presentation"
@@ -1976,10 +1624,22 @@ function RoadmapDrawer({
                         aria-modal="true"
                         aria-label={`${activeLesson.title} study material`}
                         onClick={event => event.stopPropagation()}
+                        onKeyDown={event => {
+                            if (event.key === 'Escape') setActiveLesson(null);
+                            if (event.key !== 'Tab') return;
+                            const controls = [...event.currentTarget.querySelectorAll('button, a[href]')];
+                            const first = controls[0];
+                            const last = controls[controls.length - 1];
+                            if (event.shiftKey && document.activeElement === first) {
+                                event.preventDefault(); last?.focus();
+                            } else if (!event.shiftKey && document.activeElement === last) {
+                                event.preventDefault(); first?.focus();
+                            }
+                        }}
                     >
                         <div className="roadmap-lesson-header">
                             <div>
-                                <span>STUDY MATERIAL</span>
+                                <span>{activeLesson.practical ? 'HANDS-ON PRACTICE' : 'LEARN & RESOURCES'}</span>
                                 <h2>{activeLesson.title}</h2>
                             </div>
 
@@ -1987,17 +1647,26 @@ function RoadmapDrawer({
                                 type="button"
                                 onClick={() => setActiveLesson(null)}
                                 aria-label="Close study material"
+                                autoFocus
                             >
                                 <X size={19} />
                             </button>
                         </div>
 
+                        {activeLesson.resource && <section className="roadmap-source-card">
+                            <strong>Original learning resource</strong>
+                            <a href={activeLesson.resource.url} target="_blank" rel="noopener noreferrer">
+                                Read on {activeLesson.resource.provider} <ExternalLink size={14} />
+                            </a>
+                            <p>Opens the original documentation in a new tab. The task below is a SkillBridge practice brief.</p>
+                        </section>}
+                        {activeLesson.practical && <p className="roadmap-practice-notice">Complete this task in your local editor or the tool described in the brief. This page does not run or automatically grade your work.</p>}
                         <p className="roadmap-lesson-overview">
                             {activeLesson.overview}
                         </p>
 
                         <section>
-                            <h3>Key points</h3>
+                            <h3>{activeLesson.practical ? 'Acceptance checks' : 'What you will practise'}</h3>
                             <ul>
                                 {activeLesson.points.map(point => (
                                     <li key={point}>{point}</li>
@@ -2013,7 +1682,7 @@ function RoadmapDrawer({
                         )}
 
                         <section>
-                            <h3>How to study</h3>
+                            <h3>{activeLesson.practical ? 'Your workflow' : 'Learning workflow'}</h3>
                             <ol>
                                 {activeLesson.plan.map(step => (
                                     <li key={step}>{step}</li>
@@ -2025,17 +1694,17 @@ function RoadmapDrawer({
                             type="button"
                             className="roadmap-lesson-done"
                             onClick={() => {
-                                markProblemUnderstood(
+                                if (activeLesson.practical) markProblemUnderstood(
                                     activeLesson.problemId
                                 );
 
                                 setActiveLesson(null);
                             }}
                         >
-                            I understand
+                            {activeLesson.practical ? 'Mark practice as done (self-reported)' : 'Back to practice'}
                         </button>
                     </article>
-                </div>
+                </div>, document.body
             )}
 
         </aside>
@@ -3187,7 +2856,7 @@ export default function Roadmap() {
                 <div className="roadmap-metric-card">
 
                     <div className="metric-label">
-                        Career readiness
+                        Roadmap progress
                     </div>
 
                     <div className="metric-value">
@@ -3211,7 +2880,7 @@ export default function Roadmap() {
                 <div className="roadmap-metric-card">
 
                     <div className="metric-label">
-                        Skills completed
+                        Steps completed
                     </div>
 
                     <div className="metric-value">
@@ -3295,6 +2964,8 @@ export default function Roadmap() {
                 FILTERS
             ================================================= */}
 
+            {nextNode && <section className="roadmap-next-focus"><div><small>YOUR NEXT STEP</small><h2>{nextNode.data?.title}</h2><p>Open the lesson, work through the activities, and record your progress.</p></div><button type="button" onClick={() => setSelectedNode(nextNode)}>Continue learning <ArrowRight size={16}/></button></section>}
+            <p className="roadmap-progress-note">Completion tracks learning activity. Use assessments and reviewed projects to demonstrate proficiency.</p>
             <div className="roadmap-toolbar">
 
                 <div className="roadmap-filters">
@@ -3390,7 +3061,7 @@ export default function Roadmap() {
                     <div className="roadmap-sequence-heading">
                         <div>
                             <strong>Learning path</strong>
-                            <span>Click any step to see its practice plan.</span>
+                            <span>Open a step to see its practice plan. Scroll to explore the full path.</span>
                         </div>
 
                         <span>{nodesWithActions.length} steps</span>
@@ -3398,7 +3069,7 @@ export default function Roadmap() {
 
                     <div className="roadmap-sequence">
 
-                        {nodesWithActions.map((node, index) => {
+                        {nodesWithActions.map((node) => {
 
                             const status =
                                 node.data?.status ||
@@ -3428,18 +3099,19 @@ export default function Roadmap() {
                                 >
 
                                     <div className="roadmap-sequence-card-top">
-                                        <span>STEP {index + 1}</span>
+                                        <span>STEP {nodes.findIndex(item => item.id === node.id) + 1}</span>
 
                                         <span className="roadmap-sequence-status">
                                             {status.replace('-', ' ')}
                                         </span>
                                     </div>
 
-                                    <h3>{node.data?.title}</h3>
+                                    <h3><button type="button" className="roadmap-step-title" onClick={event => { event.stopPropagation(); setSelectedNode(node); }}>{node.data?.title}</button></h3>
 
                                     <p>
                                         {node.data?.description ||
-                                            'Build this capability for your target role.'}
+                                            getLearningResource(node.data?.title)?.brief ||
+                                            `Practise: ${getProblemsForNode(node).slice(0, 3).map(problem => problem.title).join(', ')}.`}
                                     </p>
 
                                     <div className="roadmap-sequence-card-footer">
@@ -3547,7 +3219,7 @@ export default function Roadmap() {
                             <div>
 
                                 <strong>
-                                    Career readiness
+                                    Roadmap progress
                                 </strong>
 
                                 <p>
@@ -3567,6 +3239,20 @@ export default function Roadmap() {
 
                     </div>
 
+
+                    {analysis?.adaptive && <div className="insight-section">
+                        <div className="insight-label">ADAPTIVE ROADMAP</div>
+                        <div className="roadmap-source-card">
+                            <strong>{analysis.adaptive.job?.title || roadmap?.target_role}</strong>
+                            {analysis.adaptive.jobMatch && <>
+                                <span>{analysis.adaptive.jobMatch.matchScore}% job match</span>
+                                <span>{analysis.adaptive.jobMatch.matchedCount}/{analysis.adaptive.jobMatch.requiredSkillCount} skills matched · {analysis.adaptive.jobMatch.blockersCount} blockers</span>
+                            </>}
+                            <span>Evidence {analysis.adaptive.evidenceSkillCount} · Assessments {analysis.adaptive.assessmentCount}</span>
+                            <span>Interview weaknesses {analysis.adaptive.interviewWeaknessCount} · {analysis.adaptive.availableStudyHours} hrs/week</span>
+                            <p>Next focus: {analysis.adaptive.nextFocus || nextNode?.data?.title}</p>
+                        </div>
+                    </div>}
 
                     {/* =================================================
     WHAT NEXT

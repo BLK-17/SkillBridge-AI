@@ -116,7 +116,7 @@ export default function Register() {
     };
 
     return (
-        <main className="min-h-screen bg-paper flex items-center justify-center px-4 py-10">
+        <main className="min-h-screen bg-paper auth-page-bg flex items-center justify-center px-4 py-10">
 
             <div className="w-full max-w-md">
 
@@ -131,7 +131,7 @@ export default function Register() {
                         Create your account
                     </h1>
 
-                    <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">
+                    <p className="text-sm text-muted mt-1.5 leading-relaxed">
                         Join SkillBridge AI
                     </p>
 
@@ -140,7 +140,7 @@ export default function Register() {
                 {/* Form */}
                 <form
                     onSubmit={handleSubmit}
-                    className="bg-white rounded-2xl border border-border shadow-sm p-6 sm:p-8 space-y-5"
+                    className="card shadow-sm p-6 sm:p-8 space-y-5"
                 >
 
                     {/* Error */}
@@ -165,7 +165,7 @@ export default function Register() {
                             placeholder="Enter your name"
                             autoComplete="name"
                             disabled={loading}
-                            className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-teal focus:ring-2 focus:ring-teal/20 disabled:bg-slate-100 transition-colors"
+                            className="w-full rounded-xl border border-border px-3.5 py-2.5 text-sm outline-none focus:border-teal focus:ring-2 focus:ring-teal/20 disabled:bg-slate-100 transition-colors"
                         />
 
                     </div>
@@ -185,7 +185,7 @@ export default function Register() {
                             placeholder="you@example.com"
                             autoComplete="email"
                             disabled={loading}
-                            className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-teal focus:ring-2 focus:ring-teal/20 disabled:bg-slate-100 transition-colors"
+                            className="w-full rounded-xl border border-border px-3.5 py-2.5 text-sm outline-none focus:border-teal focus:ring-2 focus:ring-teal/20 disabled:bg-slate-100 transition-colors"
                         />
 
                     </div>
@@ -205,7 +205,7 @@ export default function Register() {
                             placeholder="At least 6 characters"
                             autoComplete="new-password"
                             disabled={loading}
-                            className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-teal focus:ring-2 focus:ring-teal/20 disabled:bg-slate-100 transition-colors"
+                            className="w-full rounded-xl border border-border px-3.5 py-2.5 text-sm outline-none focus:border-teal focus:ring-2 focus:ring-teal/20 disabled:bg-slate-100 transition-colors"
                         />
 
                     </div>
@@ -222,7 +222,7 @@ export default function Register() {
                             value={form.role}
                             onChange={handleChange}
                             disabled={loading}
-                            className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white outline-none focus:border-teal focus:ring-2 focus:ring-teal/20 disabled:bg-slate-100 transition-colors"
+                            className="w-full rounded-xl border border-border px-3.5 py-2.5 text-sm bg-white outline-none focus:border-teal focus:ring-2 focus:ring-teal/20 disabled:bg-slate-100 transition-colors"
                         >
 
                             <option value="college">
@@ -245,7 +245,7 @@ export default function Register() {
                     <button
                         type="submit"
                         disabled={loading}
-                        className="w-full btn btn-primary min-h-[42px] disabled:opacity-60 disabled:cursor-not-allowed"
+                        className="w-full btn btn-primary min-h-[40px] disabled:opacity-60 disabled:cursor-not-allowed"
                     >
                         {loading
                             ? 'Creating account...'
@@ -253,7 +253,7 @@ export default function Register() {
                     </button>
 
                     {/* Login */}
-                    <div className="text-center text-sm text-slate-600">
+                    <div className="text-center text-sm text-muted">
 
                         Already have an account?{' '}
 

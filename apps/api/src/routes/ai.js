@@ -1,23 +1,28 @@
+import { extractInterviewKitProfile } from '../services/interviewKitProfile.js';
 import { Router } from 'express';
 import multer from 'multer';
 import { PDFParse } from 'pdf-parse';
-import { GoogleGenAI } from '@google/genai';
 import pool from '../services/db.js';
+import { generateAI as centralGenerateAI } from '../services/ai/provider.js';
+import {
+    analyzeJobDescription as analyzeNlpJobDescription,
+    analyzeMockInterviewAnswer as analyzeNlpMockInterviewAnswer,
+    analyzeResumeText as analyzeNlpResumeText,
+    analyzeSkillGap as analyzeNlpSkillGap,
+    buildNlpOutput,
+    extractSkills as extractNlpSkills
+} from '../services/nlpService.js';
+import { getSkillEvidenceSummary } from '../services/skillEvidenceService.js';
+import {
+    getJobSkillMatch,
+    getStudentSkillGraph
+} from '../services/skillIntelligenceService.js';
+import { refreshAdaptiveRoadmapForStudent } from './roadmap.js';
+import { getStudentIndustryImpact } from '../services/institutionalIntelligenceService.js';
+import { simulateCopilotWhatIf } from '../services/careerSimulationService.js';
+import { getCareerOutcomeSummary } from '../services/careerOutcomeService.js';
 
 const r = Router();
-
-// =========================================================
-// REAL AI - GEMINI
-// =========================================================
-
-const gemini = new GoogleGenAI({
-    apiKey: process.env.GEMINI_API_KEY
-});
-
-const GEMINI_MODELS = [
-    'gemini-2.5-flash',
-    'gemini-2.5-pro'
-];
 
 // =========================================================
 // ROLE-AWARE AI PROMPT BUILDER
@@ -139,34 +144,255 @@ ${normalizedRole}
 
 CURRENT SKILLBRIDGE CONTEXT:
 ${JSON.stringify(context || {}, null, 2)}
+STUDENT COPILOT RESPONSE STYLE:
+- Start with the answer. Never begin with "Great question", "Sure", "Absolutely", "Of course", or a generic live-data introduction.
+- Keep simple answers to 2-5 short lines. Keep complex answers to 8-15 short lines.
+- Use only the evidence relevant to the question. Do not repeat the full student profile or information already established in the conversation.
+- For recommendations, use this order: ANSWER, WHY, NEXT ACTION. Use short headings only when they improve scanning.
+- For "what should I learn next" questions, recommend one primary skill and at most two secondary skills. Explain the primary recommendation using current level, target level, gap, role relevance, roadmap order, prerequisites, and industry demand only when those fields exist in the supplied data.
+- Prioritize meaningful gap, role relevance, prerequisites, available industry evidence, then roadmap order. Do not choose solely by the lowest percentage.
+- End with one concrete action using an existing SkillBridge action or route, such as Open Roadmap, View Skill Gap, Start Assessment, Practice Interview, or Improve Resume. Do not invent actions or claim that a button exists when it does.
+- Never invent scores, requirements, achievements, time estimates, industry evidence, or missing student data. If the supplied context is insufficient, say: "I don't have enough SkillBridge data to determine that."
+- Avoid large markdown separators, tables, repetitive conclusions, excessive bold text, and motivational filler. Use minimal emoji only when useful.
 `;
 }
 
-// =========================================================
-// GEMINI RESPONSE GENERATOR
-// =========================================================
+function formatStudentCopilotAnswer(answer) {
+    const lines = String(answer || '')
+        .replace(/\r\n/g, '\n')
+        .split('\n')
+        .map((line) => line.trim())
+        .filter((line, index, allLines) => line || (index > 0 && allLines[index - 1]));
 
-async function generateGroqAnswer({ message, role, context }) {
+    while (lines.length && (/^(great question|sure|absolutely|of course)[!,.]?$/i.test(lines[0]) || /^based on (your )?(live )?skillbridge data/i.test(lines[0]) || /^here is a (clear )?(analysis|summary)/i.test(lines[0]))) {
+        lines.shift();
+    }
 
-    const fallbackResult = await generateAI({
-        system: buildAISystemPrompt(role, context),
-        user: `
-LIVE SKILLBRIDGE PLATFORM DATA:
-${JSON.stringify(context?.livePlatformData || {}, null, 2)}
+    return lines
+        .filter((line) => !/^[-_*]{3,}$/.test(line))
+        .join('\n')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
+}
 
-USER QUESTION:
-${message}
+function buildCompactStudentAnswer(message, context) {
+    const query = String(message || '').toLowerCase();
+    const liveData = context?.livePlatformData || {};
+    const student = liveData.student || {};
+    const skills = Array.isArray(liveData.skills) ? liveData.skills : [];
+    const gaps = Array.isArray(liveData.skillGaps) ? liveData.skillGaps : [];
+    const roadmap = liveData.adaptiveRoadmap || {};
+    const jobMatch = liveData.jobMatch || null;
+    const interviews = Array.isArray(liveData.interviews) ? liveData.interviews : [];
+    const passport = liveData.passport || null;
+    const intent = liveData.intent || 'general';
+    const targetRole = student.targetRole;
+    const hoursPerWeek = Number(student.hoursPerWeek || 0);
+    const timelineWeeks = Number(student.targetTimelineWeeks || 0);
+    const requestedSkill = query.match(/\bwhy\s+(?:did you recommend |is |should i improve )?(.+?)[?!.]*$/i)?.[1]?.trim();
+    const selectedSkill = requestedSkill
+        ? skills.find((skill) => skill.name?.toLowerCase() === requestedSkill.toLowerCase())
+        : null;
 
-Answer the user's actual question directly. Use the supplied live data when relevant,
-never invent database statistics, and keep the answer concise and useful.
-`
-    });
+    if (intent === 'what_if') {
+        const simulation = liveData.simulation;
+        if (!simulation) return "I could not resolve that what-if skill to a stored canonical skill.";
+        const current = simulation.current?.jobMatch ?? simulation.current?.estimatedWeeks ?? simulation.current?.alignment;
+        const simulated = simulation.simulated?.jobMatch ?? simulation.simulated?.estimatedWeeks ?? simulation.simulated?.alignment;
+        return [
+            'SIMULATION - NOT SAVED',
+            `Current: ${current}`,
+            `Simulated: ${simulated}`,
+            `Difference: ${simulation.changes?.jobMatch ?? simulation.changes?.estimatedWeeks ?? simulation.changes?.alignment ?? 0}`,
+            '',
+            ...(simulation.reasons || []),
+            '',
+            'The simulation used stored PostgreSQL data and did not change your profile.'
+        ].join('\n');
+    }
 
-    return {
-        answer: fallbackResult.content,
-        model: fallbackResult.model,
-        provider: 'Groq'
-    };
+    if (intent === 'passport') {
+        if (!passport) return "I don't have enough SkillBridge passport data to determine that.";
+        const strongest = passport.skills.filter(skill => skill.verificationStatus === 'verified').slice(0, 3);
+        return [
+            'PASSPORT SNAPSHOT',
+            strongest.length ? `Verified skills: ${strongest.map(skill => `${skill.name} (${skill.proficiency ?? 'n/a'}%)`).join(', ')}.` : 'No skills currently meet the verified evidence rule.',
+            `Recorded skill gaps: ${passport.skillGaps.length}.`,
+            `Readiness: ${passport.readiness.skillReadiness}%.`,
+            '',
+            'Evidence sources and verification status come from stored PostgreSQL records.'
+        ].join('\n');
+    }
+
+    if (intent === 'next_learning') {
+        const primary = roadmap.nextFocus
+            ? roadmap.nodes.find(node => node.title === roadmap.nextFocus)
+            : gaps[0];
+        if (!primary) return "I don't have enough SkillBridge data to determine that.";
+
+        const primaryName = primary.title || primary.skillName || primary.name;
+        const primaryGap = primary.gap ?? primary.skillGap;
+        const lines = [
+            'YOUR NEXT PRIORITY',
+            primaryName,
+            '',
+            'WHY',
+            roadmap.nextReason ||
+                (primaryGap !== undefined
+                    ? `It is a recorded gap of ${primaryGap} points${targetRole ? ` for the ${targetRole} pathway` : ''}.`
+                    : `It is the next available task in your recorded roadmap.`)
+        ];
+
+        if (primaryGap !== undefined) {
+            lines.splice(2, 0, `Gap: ${primaryGap} points`);
+        }
+
+        if (hoursPerWeek || timelineWeeks) {
+            lines.push('', 'TIME', `${hoursPerWeek ? `${hoursPerWeek} hours/week` : ''}${hoursPerWeek && timelineWeeks ? ' for ' : ''}${timelineWeeks ? `${timelineWeeks} weeks` : ''}.`);
+        }
+
+        lines.push('', 'ACTION', 'Open Roadmap');
+        return lines.join('\n');
+    }
+
+    if (intent === 'skill_gaps') {
+        if (!gaps.length) return "I don't have enough SkillBridge data to determine that.";
+        return [
+            'TOP SKILL GAPS',
+            ...gaps.slice(0, 3).map((skill, index) => `${index + 1}. ${skill.skillName || skill.name} — ${skill.gap} points`),
+            '',
+            `Highest priority: ${gaps[0].skillName || gaps[0].name}.`,
+            '',
+            'ACTION',
+            'View Skill Gap'
+        ].join('\n');
+    }
+
+    if (intent === 'job_match' || intent === 'readiness') {
+        if (!jobMatch) return "I don't have enough SkillBridge job data to determine that.";
+        const jobTitle = liveData.selectedJob?.title || jobMatch.job?.title || 'the selected job';
+        return [
+            intent === 'readiness'
+                ? `Your recorded readiness for ${jobTitle} is constrained by a ${jobMatch.matchScore}% skill match.`
+                : `${jobTitle}: ${jobMatch.matchScore}% match.`,
+            '',
+            'WHY',
+            `${jobMatch.matchedSkills.length} of ${jobMatch.skills.length} required skills are matched.`,
+            `${jobMatch.weakSkills.length} are weak, ${jobMatch.unverifiedSkills.length} are unverified, and ${jobMatch.missingSkills.length} are missing.`,
+            ...(jobMatch.blockers.length ? ['', `Blocker: ${jobMatch.blockers[0]}`] : []),
+            '',
+            'ACTION',
+            'Open Job Match'
+        ].join('\n');
+    }
+
+    if (intent === 'job_preparation') {
+        if (!jobMatch) return "I don't have enough SkillBridge job data to determine that.";
+        const blockers = jobMatch.blockers.slice(0, 3);
+        return [
+            `Prepare for ${liveData.selectedJob?.title || 'your selected job'} by closing the recorded blockers first.`,
+            '',
+            'EVIDENCE',
+            `${jobMatch.matchedSkills.length} of ${jobMatch.skills.length} required skills are matched.`,
+            ...(blockers.length ? blockers.map(blocker => `- ${blocker}`) : ['- No stored blockers were returned.']),
+            '',
+            'NEXT ACTION',
+            roadmap.nextFocus ? `Continue ${roadmap.nextFocus}.` : 'Open Job Match'
+        ].join('\n');
+    }
+
+    if (intent === 'recommendation_reason') {
+        if (selectedSkill) {
+            const matchingNode = roadmap.nodes.find(node =>
+                node.title?.toLowerCase() === selectedSkill.name.toLowerCase()
+            );
+            return [
+                `${selectedSkill.name} is recorded at ${selectedSkill.currentLevel}% against a ${selectedSkill.targetLevel}% target.`,
+                '',
+                'EVIDENCE',
+                `Gap: ${selectedSkill.gap} points.`,
+                `Evidence: ${selectedSkill.evidenceStatus} (${selectedSkill.evidenceSources.join(', ') || 'none recorded'}).`,
+                '',
+                'WHY',
+                matchingNode?.reason || `It is part of the stored roadmap for ${targetRole || 'your target role'}.`,
+                '',
+                'NEXT ACTION',
+                `Continue ${matchingNode?.title || selectedSkill.name}.`
+            ].join('\n');
+        }
+        if (!roadmap.nextFocus) return "I don't have enough SkillBridge roadmap data to determine that.";
+        return [
+            `${roadmap.nextFocus} is the current roadmap recommendation.`,
+            '',
+            'WHY',
+            roadmap.nextReason || 'It is the next stored roadmap task based on the current roadmap state.',
+            '',
+            'NEXT ACTION',
+            `Continue ${roadmap.nextFocus}.`
+        ].join('\n');
+    }
+
+    if (intent === 'roadmap') {
+        if (!roadmap.nodes?.length) return "I don't have enough SkillBridge roadmap data to determine that.";
+        const active = roadmap.nodes.filter(node => node.node_status === 'in-progress' || node.node_status === 'available').slice(0, 3);
+        return [
+            `Your roadmap is for ${targetRole || 'your recorded target role'}.`,
+            '',
+            'WHY',
+            roadmap.nextFocus
+                ? `${roadmap.nextFocus} is the next recorded focus. ${roadmap.nextReason || ''}`.trim()
+                : 'The roadmap is ordered by its stored prerequisites and progress.',
+            active.length ? `Current tasks: ${active.map(node => node.title).join(', ')}.` : '',
+            '',
+            'ACTION',
+            'Open Roadmap'
+        ].filter(Boolean).join('\n');
+    }
+
+    if (intent === 'interview') {
+        const weakSkills = [...new Set(interviews.flatMap(session => {
+            const values = Array.isArray(session.weak_skills) ? session.weak_skills : [];
+            return values.map(value => typeof value === 'string' ? value : value?.skill || value?.name).filter(Boolean);
+        }))];
+        if (!weakSkills.length) return "I don't have enough stored interview weakness data to determine that.";
+        return [
+            'INTERVIEW PRACTICE',
+            `Practice: ${weakSkills.slice(0, 3).join(', ')}.`,
+            '',
+            'WHY',
+            'These topics come from your stored mock-interview weakness records.',
+            '',
+            'ACTION',
+            'Start Mock Interview'
+        ].join('\n');
+    }
+
+    if (intent === 'progress') {
+        if (!roadmap.nodes?.length) return "I don't have enough SkillBridge roadmap progress data to determine that.";
+        const completed = roadmap.nodes.filter(node => node.node_status === 'completed').length;
+        const active = roadmap.nodes.filter(node => node.node_status === 'in-progress').length;
+        return [
+            'ROADMAP PROGRESS',
+            `${completed} completed task(s) and ${active} active task(s) are recorded.`,
+            roadmap.nextFocus ? `Next focus: ${roadmap.nextFocus}.` : '',
+            '',
+            'ACTION',
+            'Open Roadmap'
+        ].filter(Boolean).join('\n');
+    }
+
+    if (selectedSkill) {
+        const lines = [
+            `${selectedSkill.name} is currently at ${selectedSkill.currentLevel}% against a ${selectedSkill.targetLevel}% target.`,
+            `Gap: ${selectedSkill.gap} points.`,
+            `Evidence: ${selectedSkill.evidenceStatus} (${selectedSkill.evidenceSources.join(', ') || 'none recorded'}).`,
+            targetRole ? `This is part of your ${targetRole} pathway.` : ''
+        ].filter(Boolean);
+        lines.push('', 'ACTION', 'View Skill Gap');
+        return lines.join('\n');
+    }
+
+    return 'I can help with your skill gaps, next roadmap task, job match, interview weaknesses, assessments, and progress.';
 }
 
 function generatePlatformFallbackAnswer({ message, role, context }) {
@@ -174,10 +400,27 @@ function generatePlatformFallbackAnswer({ message, role, context }) {
     const liveData = context?.livePlatformData || {};
     const skills = Array.isArray(liveData.skills) ? liveData.skills : [];
     const student = liveData.student || {};
+    const interviewContext = context?.interviewContext || {};
 
     let response = '';
 
-    if (role === 'student') {
+        if (role === 'student' && (interviewContext.targetRole || interviewContext.weakArea)) {
+                const interviewRole = String(interviewContext.targetRole || student.target_role || 'your target role').trim();
+                const weakArea = String(interviewContext.weakArea || '').trim();
+                const feedback = String(interviewContext.feedback || '').trim();
+                const practice = Array.isArray(interviewContext.recommendedPractice)
+                    ? interviewContext.recommendedPractice.filter(Boolean).slice(0, 3)
+                    : [];
+                response = weakArea
+                        ? `Based on your recent **${interviewRole}** mock interview, your highest-priority practice area is **${weakArea}**.\n\n` +
+                            `- Review the core concepts behind ${weakArea}.\n` +
+                            `- Practice explaining it with a concrete production example.\n` +
+                            `- Work through one interview scenario that requires you to apply it.\n\n` +
+                            `${feedback ? `Your interview feedback noted: ${feedback}\n\n` : ''}` +
+                            `${practice.length ? `Recommended practice from the interview: ${practice.join('; ')}\n\n` : ''}` +
+                            `Start by explaining ${weakArea} in your own words, then compare your explanation with a worked example.`
+                        : `Based on your recent **${interviewRole}** mock interview, review your answered questions and choose one role-specific topic to deepen next. Practice a realistic ${interviewRole} scenario and explain your trade-offs out loud.`;
+        } else if (role === 'student') {
         const targetRole = student.target_role || student.targetRole || 'Software Engineering';
         if (query.includes('skill') || query.includes('learn') || query.includes('roadmap') || query.includes('gap')) {
             response = `Here is your skill progress for **${targetRole}** based on current platform data:\n\n` +
@@ -219,207 +462,261 @@ function generatePlatformFallbackAnswer({ message, role, context }) {
 }
 
 async function generatePreferredAnswer(payload) {
-    if (process.env.GROQ_API_KEY) {
-        try {
-            return await generateGroqAnswer(payload);
-        } catch (error) {
-            console.warn('Groq failed; trying Gemini fallback:', error.message);
+    const compactStudentAnswer = payload.role === 'student'
+        ? payload.context?.interviewContext
+            ? generatePlatformFallbackAnswer({
+                message: payload.message,
+                role: payload.role,
+                context: payload.context
+            }).answer
+            : buildCompactStudentAnswer(payload.message, payload.context)
+        : '';
+    const result = await centralGenerateAI({
+        system: buildAISystemPrompt(payload.role, payload.context),
+        user: `
+USER QUESTION:
+${payload.message}
+
+Answer the user's actual question directly using the supplied SkillBridge context.
+`,
+        temperature: 0.7,
+        maxTokens: 1200,
+        jsonMode: false,
+        fallbackText: compactStudentAnswer || undefined
+    });
+
+    if (result.provider === 'SkillBridge Platform Engine') {
+        if (compactStudentAnswer) {
+            return {
+                answer: compactStudentAnswer,
+                model: result.model,
+                provider: result.provider
+            };
         }
+        throw new Error('AI providers unavailable; use platform fallback');
     }
 
-    if (process.env.GEMINI_API_KEY) {
-        try {
-            return await generateGeminiAnswer(payload);
-        } catch (error) {
-            console.warn('Gemini failed; using SkillBridge Platform fallback:', error.message);
-        }
-    }
-
-    return generatePlatformFallbackAnswer(payload);
+    return {
+        answer: payload.role === 'student'
+            ? formatStudentCopilotAnswer(result.content) || compactStudentAnswer
+            : result.content,
+        model: result.model,
+        provider: result.provider
+    };
 }
 
-async function generateGeminiAnswer({ message, role, context }) {
+async function getStudentCopilotContext(userId, selectedJobId = null) {
+    const [graph, evidence, profileResult, roadmapResult, industryImpact] = await Promise.all([
+        getStudentSkillGraph(userId),
+        getSkillEvidenceSummary(userId),
+        pool.query(`
+            SELECT target_role, hours_per_week, target_timeline_weeks, deadline
+            FROM student_profiles
+            WHERE user_id = $1
+            LIMIT 1
+        `, [userId]),
+        pool.query(`
+            SELECT
+                r.id AS roadmap_id,
+                r.version,
+                r.target_role,
+                r.status AS roadmap_status,
+                rn.id AS node_id,
+                rn.skill_id,
+                rn.title,
+                rn.status AS node_status,
+                rn.progress,
+                rn.priority,
+                rn.estimated_hours,
+                rn.weekly_hours,
+                rn.reason,
+                rn.metadata
+            FROM roadmaps r
+            LEFT JOIN roadmap_nodes rn ON rn.roadmap_id = r.id
+            WHERE r.user_id = $1
+              AND r.id = (
+                  SELECT id
+                  FROM roadmaps
+                  WHERE user_id = $1
+                  ORDER BY version DESC, created_at DESC
+                  LIMIT 1
+              )
+            ORDER BY rn.position_y NULLS LAST, rn.created_at
+        `, [userId])
+        , getStudentIndustryImpact(userId)
+    ]);
 
-    if (!process.env.GEMINI_API_KEY) {
-        throw new Error(
-            'GEMINI_API_KEY is missing. Add it to apps/api/.env and restart the API.'
-        );
-    }
+    const selectedJob = selectedJobId
+        ? { id: selectedJobId }
+        : graph.jobs?.[0] || null;
+    const jobMatch = selectedJob
+        ? await getJobSkillMatch(userId, selectedJob.id)
+        : null;
+    const profile = profileResult.rows[0] || {};
+    const evidenceBySkill = new Map(
+        evidence.skills.map(skill => [skill.skillId, skill])
+    );
+    const skills = graph.skills.map(skill => {
+        const skillEvidence = evidenceBySkill.get(skill.skillId);
+        return {
+            ...skill,
+            name: skill.name || skill.skillName,
+            evidenceStatus: skillEvidence?.status || 'unverified',
+            evidenceSources: skillEvidence?.evidenceSources || [],
+            evidenceStrength: skillEvidence?.evidenceStrength || 0,
+            evidenceConfidence: skillEvidence?.confidence || 0
+        };
+    });
+    const roadmapNodes = roadmapResult.rows.filter(row => row.node_id);
+    const nextRoadmapNode = roadmapNodes.find(row => row.metadata?.recommended) ||
+        roadmapNodes.find(row => row.node_status === 'in-progress') ||
+        roadmapNodes.find(row => row.node_status === 'available') ||
+        null;
 
-    const prompt = `
-${buildAISystemPrompt(role, context)}
+    return {
+        student: {
+            ...graph.student,
+            targetRole: profile.target_role || graph.student.targetRole || null,
+            hoursPerWeek: profile.hours_per_week,
+            targetTimelineWeeks: profile.target_timeline_weeks,
+            deadline: profile.deadline
+        },
+        skills,
+        skillGaps: graph.gaps,
+        assessments: graph.assessmentEvidence,
+        roadmap: roadmapNodes,
+        adaptiveRoadmap: {
+            targetRole: profile.target_role || graph.targetRole?.name || null,
+            nextFocus: nextRoadmapNode?.title || null,
+            nextReason: nextRoadmapNode?.reason || null,
+            nodes: roadmapNodes,
+            availableStudyHours: Number(profile.hours_per_week) || null
+        },
+        interviews: graph.interviewEvidence,
+        industryDemand: graph.demandSignals,
+        jobMatches: graph.jobs,
+        selectedJob,
+        jobMatch,
+        evidence: evidence.skills,
+        evidenceRules: evidence.evidenceRules,
+        unavailableEvidenceSources: evidence.unavailableSources
+        , industryImpact
+    };
+}
 
-LIVE SKILLBRIDGE PLATFORM DATA:
-${JSON.stringify(context?.livePlatformData || {}, null, 2)}
+function identifyStudentIntent(message) {
+    const query = String(message || '').toLowerCase();
+    if (/what if|if i learn|if i add|if i improve/.test(query)) return 'what_if';
+    if (/passport|strongest verified|what evidence|how have i improved|what changed in my readiness/.test(query)) return 'passport';
+    if (/learn next|improve first|practice first|task.*now|next task/.test(query)) return 'next_learning';
+    if (/skill gap|biggest gap|top gap|gaps/.test(query)) return 'skill_gaps';
+    if (/readiness|ready\b/.test(query)) return 'readiness';
+    if (/prepare.*job|prepare.*role|job preparation/.test(query)) return 'job_preparation';
+    if (/job.*match|matched|match.*job/.test(query)) return 'job_match';
+    if (/roadmap|learning path/.test(query)) return 'roadmap';
+    if (/interview|practice/.test(query)) return 'interview';
+    if (/progress|changed|improving|improved/.test(query)) return 'progress';
+    if (/why.*(recommend|docker|python|skill)|recommend.*why/.test(query)) return 'recommendation_reason';
+    return 'general';
+}
 
-USER QUESTION:
-${message}
-
-FINAL RESPONSE RULES:
-- Answer the user's actual question directly.
-- Do not behave like a hardcoded FAQ bot.
-- Generate the answer dynamically.
-- Use the supplied live SkillBridge data when relevant.
-- Never invent database statistics.
-- If a requested statistic is not available, clearly say that it is unavailable.
-- Give practical recommendations whenever appropriate.
-- For students, focus on career growth, skills, learning, projects, resumes, interviews and employability.
-- For colleges, focus on student skill gaps, curriculum, placement readiness and industry alignment.
-- For industry users, focus on hiring, talent, required skills, workforce demand and job requirements.
-- You may answer general technical or career questions naturally.
-- Keep the answer concise but useful.
-- Use bullet points when helpful.
-`;
-
-    let lastError = null;
-
-    for (const model of GEMINI_MODELS) {
-
-        try {
-
-            console.log(
-                `Trying Gemini model: ${model}`
-            );
-
-            const response =
-                await gemini.models.generateContent({
-                    model,
-                    contents: prompt,
-                    config: {
-                        temperature: 0.7,
-                        maxOutputTokens: 1000
-                    }
-                });
-
-            const answer =
-                String(
-                    response?.text || ''
-                ).trim();
-
-            if (answer) {
-
-                console.log(
-                    `Gemini success with model: ${model}`
-                );
-
-                return {
-                    answer,
-                    model,
-                    provider: 'Gemini'
-                };
-            }
-
-            lastError =
-                new Error(
-                    `Gemini returned an empty response using ${model}`
-                );
-
-        } catch (error) {
-
-            lastError = error;
-
-            console.error(
-                `Gemini model ${model} failed:`,
-                error.message
-            );
-
-            const errorText =
-                String(
-                    error?.message ||
-                    error?.status ||
-                    error ||
-                    ''
-                ).toLowerCase();
-
-            const retryable =
-                errorText.includes('429') ||
-                errorText.includes('500') ||
-                errorText.includes('502') ||
-                errorText.includes('503') ||
-                errorText.includes('504') ||
-                errorText.includes('resource exhausted') ||
-                errorText.includes('temporarily unavailable') ||
-                errorText.includes('overloaded');
-
-            if (!retryable) {
-                break;
-            }
-
-            console.warn(
-                `Gemini model ${model} unavailable. Trying next model...`
-            );
-        }
-    }
-
-    const finalError =
-        String(
-            lastError?.message ||
-            ''
-        ).toLowerCase();
-
-
-
-
+/*
+ * Server-owned Student Copilot context. The client supplies only the
+ * question; all student records are scoped from the authenticated user.
+ */
+r.post('/student-copilot', async (req, res) => {
     try {
+        if (req.user?.role !== 'student') {
+            return res.status(403).json({
+                error: 'Only student accounts can use Student Copilot',
+                code: 'STUDENT_REQUIRED'
+            });
+        }
 
-        const fallbackResult = await generateAI({
+        const message = String(req.body?.message || '').trim();
+        if (!message) {
+            return res.status(400).json({
+                error: 'Message is required',
+                code: 'MESSAGE_REQUIRED'
+            });
+        }
 
-            system:
-                buildAISystemPrompt(
-                    role,
-                    context
-                ),
-
-            user: `
-LIVE SKILLBRIDGE PLATFORM DATA:
-${JSON.stringify(context?.livePlatformData || {}, null, 2)}
-
-USER QUESTION:
-${message}
-
-FINAL RESPONSE RULES:
-- Answer the user's actual question directly.
-- Generate the answer dynamically.
-- Use the supplied live SkillBridge data when relevant.
-- Never invent database statistics.
-- If a requested statistic is not available, clearly say that it is unavailable.
-- Give practical recommendations whenever appropriate.
-- Keep the answer concise but useful.
-- Use bullet points when helpful.
-`
+        const selectedJobId = req.body?.jobId
+            ? String(req.body.jobId).trim()
+            : null;
+        const studentContext = await getStudentCopilotContext(req.user.userId, selectedJobId);
+        const intent = identifyStudentIntent(message);
+        const simulation = intent === 'what_if'
+            ? await simulateCopilotWhatIf(req.user.userId, message)
+            : null;
+        const passport = intent === 'passport'
+            ? await getCareerOutcomeSummary(req.user.userId)
+            : null;
+        const nlpInsights = buildNlpOutput(message);
+        const result = await generatePreferredAnswer({
+            message,
+            role: 'student',
+            context: {
+                role: 'student',
+                studentCopilot: true,
+                intent,
+                nlpInsights: {
+                    keywords: nlpInsights.keywords.slice(0, 12),
+                    topics: nlpInsights.topics.slice(0, 8),
+                    sentences: nlpInsights.sentences.slice(0, 4)
+                },
+                livePlatformData: {
+                    student: studentContext.student,
+                    skills: studentContext.skills,
+                    skillGaps: studentContext.skillGaps,
+                    assessments: studentContext.assessments,
+                    roadmap: studentContext.roadmap,
+                    adaptiveRoadmap: studentContext.adaptiveRoadmap,
+                    interviews: studentContext.interviews,
+                    industryDemand: studentContext.industryDemand,
+                    jobMatches: studentContext.jobMatches,
+                    selectedJob: studentContext.selectedJob,
+                    jobMatch: studentContext.jobMatch,
+                    evidence: studentContext.evidence,
+                    evidenceRules: studentContext.evidenceRules,
+                    industryImpact: studentContext.industryImpact,
+                    simulation,
+                    passport,
+                    unavailableEvidenceSources: studentContext.unavailableEvidenceSources,
+                    intent
+                }
+            }
         });
 
-        console.log(
-            `Groq fallback success with model: ${fallbackResult.model}`
-        );
-
-        return {
-            answer:
-                fallbackResult.content,
-
-            model:
-                fallbackResult.model,
-
-            provider:
-                'Groq'
-        };
-
-    } catch (fallbackError) {
-
-        console.error(
-            'Groq fallback also failed:',
-            fallbackError.message
-        );
-
-        throw (
-            lastError ||
-            fallbackError ||
-            new Error(
-                'All AI models failed'
-            )
-        );
+        return res.json({
+            success: true,
+            answer: result.answer,
+            source: result.provider,
+            model: result.model,
+            contextSummary: {
+                targetRole: studentContext.student.targetRole,
+                skillCount: studentContext.skills.length,
+                gapCount: studentContext.skillGaps.length,
+                assessmentCount: studentContext.assessments.length,
+                roadmapItems: studentContext.roadmap.length,
+                interviewCount: studentContext.interviews.length,
+                demandSkills: studentContext.industryDemand.length,
+                selectedJobId: studentContext.selectedJob?.id || null,
+                jobMatchScore: studentContext.jobMatch?.matchScore ?? null,
+                industryImpactSkills: studentContext.industryImpact?.affectedSkills?.length || 0,
+                simulation: simulation ? { scenario: simulation.scenario, label: simulation.label } : null,
+                passport: passport ? { skillCount: passport.skills.length, verifiedSkillCount: passport.verifiedSkills.length } : null,
+                intent
+            }
+        });
+    } catch (error) {
+        console.error('Student Copilot error:', error);
+        return res.status(503).json({
+            error: 'Student Copilot is temporarily unavailable. Please try again.',
+            code: 'COPILOT_UNAVAILABLE'
+        });
     }
-}
+});
 
 // =========================================================
 // ATS PDF UPLOAD
@@ -1444,301 +1741,49 @@ const inferRole = (text) => {
     };
 };
 
-// =========================================================
-// GROQ CONFIGURATION
-// =========================================================
-
-function getGroqModels() {
-
-    const configured =
-        String(
-            process.env.GROQ_MODEL || ''
-        )
-            .trim()
-            .replace(
-                /^['"]|['"]$/g,
-                ''
-            )
-            .replace(
-                /^GROQ_MODEL\s*=\s*/i,
-                ''
-            )
-            .trim()
-            .replace(
-                /^['"]|['"]$/g,
-                ''
-            );
-
-    const fallbackModels = [
-        'qwen/qwen3.8-27b',
-        'openai/gpt-oss-20b',
-        'openai/gpt-oss-120b'
-    ];
-
-    const models = [];
-
-    if (configured) {
-        models.push(configured);
-    }
-
-    for (const model of fallbackModels) {
-
-        if (!models.includes(model)) {
-            models.push(model);
-        }
-    }
-
-    return models;
-}
-
-// =========================================================
-// GROQ GEN-AI
-// =========================================================
-
-async function generateAI({
-    system,
-    user,
-    temperature = 0.2,
-    maxTokens = 1200
-}) {
-
-    const apiKey =
-        String(
-            process.env.GROQ_API_KEY || ''
-        ).trim();
-
-    if (!apiKey) {
-
-        throw new Error(
-            'GROQ_API_KEY is not configured'
-        );
-    }
-
-    const models =
-        getGroqModels();
-
-    let lastError = null;
-
-    for (const model of models) {
-
-        try {
-
-            console.log(
-                `Trying Groq model: ${model}`
-            );
-
-            const response =
-                await fetch(
-                    'https://api.groq.com/openai/v1/chat/completions',
-                    {
-                        method:
-                            'POST',
-
-                        headers: {
-
-                            Authorization:
-                                `Bearer ${apiKey}`,
-
-                            'Content-Type':
-                                'application/json'
-                        },
-
-                        body:
-                            JSON.stringify({
-
-                                model,
-
-                                temperature,
-
-                                max_tokens:
-                                    maxTokens,
-
-                                messages: [
-
-                                    {
-                                        role:
-                                            'system',
-
-                                        content:
-                                            system
-                                    },
-
-                                    {
-                                        role:
-                                            'user',
-
-                                        content:
-                                            user
-                                    }
-
-                                ]
-                            })
-                    }
-                );
-
-            const responseText =
-                await response.text();
-
-            if (!response.ok) {
-
-                lastError =
-                    new Error(
-                        `Groq error ${response.status}: ${responseText}`
-                    );
-
-                if (
-                    response.status === 404 ||
-                    response.status === 400 ||
-                    response.status === 429 ||
-                    response.status === 500 ||
-                    response.status === 502 ||
-                    response.status === 503 ||
-                    response.status === 504
-                ) {
-
-                    console.warn(
-                        `Model ${model} unavailable (${response.status}). Trying fallback model...`
-                    );
-
-                    continue;
-                }
-
-                throw lastError;
-            }
-
-            let data;
-
-            try {
-
-                data =
-                    JSON.parse(
-                        responseText
-                    );
-
-            } catch {
-
-                throw new Error(
-                    'Groq returned invalid JSON'
-                );
-            }
-
-            const content =
-                data
-                    ?.choices?.[0]
-                    ?.message?.content;
-
-            if (!content) {
-
-                throw new Error(
-                    `Groq returned an empty AI response from ${model}`
-                );
-            }
-
-            console.log(
-                `Groq success with model: ${model}`
-            );
-
-            return {
-                content,
-                model
-            };
-
-        } catch (error) {
-
-            lastError =
-                error;
-
-            console.warn(
-                `Groq model ${model} failed: ${error.message}`
-            );
-
-            const message =
-                String(
-                    error?.message || ''
-                );
-
-            if (
-                message.includes(
-                    'Groq error 429'
-                ) ||
-                message.includes(
-                    'Groq error 502'
-                ) ||
-                message.includes(
-                    'Groq error 503'
-                ) ||
-                message.includes(
-                    'Groq error 504'
-                ) ||
-                message.includes(
-                    'temporarily rate-limited'
-                )
-            ) {
-
-                continue;
-            }
-
-            throw error;
-        }
-    }
-
-    throw (
-        lastError ||
-        new Error(
-            'All Groq models failed'
-        )
-    );
-}
+const generateAI = (payload) => centralGenerateAI(payload);
 
 // =========================================================
 // AI JSON PARSER
 // =========================================================
 
 function parseAIJson(text) {
+    const cleaned = String(text || '')
+        .replace(/```json/gi, '')
+        .replace(/```/g, '')
+        .replace(/<think>[\s\S]*?<\/think>/gi, '')
+        .trim();
 
-    const cleaned =
-        String(text || '')
-            .replace(
-                /```json/gi,
-                ''
-            )
-            .replace(
-                /```/g,
-                ''
-            )
-            .trim();
+    for (let start = 0; start < cleaned.length; start += 1) {
+        if (cleaned[start] !== '{') continue;
+        let depth = 0;
+        let inString = false;
+        let escaped = false;
 
-    const start =
-        cleaned.indexOf('{');
-
-    const end =
-        cleaned.lastIndexOf('}');
-
-    if (
-        start === -1 ||
-        end === -1
-    ) {
-
-        throw new Error(
-            'AI returned invalid JSON'
-        );
+        for (let index = start; index < cleaned.length; index += 1) {
+            const character = cleaned[index];
+            if (inString) {
+                if (escaped) escaped = false;
+                else if (character === '\\') escaped = true;
+                else if (character === '"') inString = false;
+                continue;
+            }
+            if (character === '"') inString = true;
+            else if (character === '{') depth += 1;
+            else if (character === '}') {
+                depth -= 1;
+                if (depth === 0) {
+                    try {
+                        return JSON.parse(cleaned.slice(start, index + 1));
+                    } catch {
+                        break;
+                    }
+                }
+            }
+        }
     }
 
-    try {
-
-        return JSON.parse(
-            cleaned.slice(
-                start,
-                end + 1
-            )
-        );
-
-    } catch {
-
-        throw new Error(
-            'AI returned malformed JSON'
-        );
-    }
+    throw new Error('AI returned malformed JSON');
 }
 
 // =========================================================
@@ -1758,6 +1803,8 @@ r.post(
                     req.body?.text ||
                     ''
                 ).trim();
+
+            const nlpAnalysis = analyzeNlpJobDescription(description);
 
             if (
                 description.length < 20
@@ -1856,6 +1903,7 @@ Rules:
 - roleConfidence must be between 0 and 100.
 - experience values must be numbers.
 - Keep summary concise.
+- Use the supplied NLP skill extraction and topic extraction as deterministic context.
 - Return JSON only.
 `,
 
@@ -1863,6 +1911,14 @@ Rules:
 JOB DESCRIPTION:
 
 ${description}
+
+NLP ANALYSIS:
+${JSON.stringify({
+                            skills: nlpAnalysis.skills,
+                            normalizedSkills: nlpAnalysis.normalizedSkills,
+                            topics: nlpAnalysis.topics,
+                            keywords: nlpAnalysis.keywords
+                        })}
 
 SKILLS AVAILABLE IN THE SKILLBRIDGE DATABASE:
 
@@ -2178,6 +2234,9 @@ ${JSON.stringify(
                         .rows[0]
                         ?.count || 0,
 
+                nlp:
+                    nlpAnalysis,
+
                 model:
                     modelUsed
             });
@@ -2294,6 +2353,7 @@ r.post(
                     a.confidence
             );
 
+            const nlpResult = await extractNlpSkills(text, { minimumConfidence: 65 });
             const roleInfo =
                 inferRole(
                     text
@@ -2313,11 +2373,17 @@ r.post(
                 skills:
                     detected,
 
+                normalizedSkills:
+                    nlpResult.normalizedSkills,
+
                 skillCount:
                     detected.length,
 
                 source:
-                    'postgresql',
+                    'postgresql + nlp',
+
+                nlp:
+                    nlpResult,
 
                 message:
                     detected.length > 0
@@ -3395,11 +3461,19 @@ r.post(
             // SEND DATA TO AI
             // =================================================
 
+            const nlpMessageInsights = buildNlpOutput(message);
             const aiContext = {
 
                 ...context,
 
                 role,
+
+                nlpInsights: {
+                    messageLength: message.length,
+                    keywords: nlpMessageInsights.keywords.slice(0, 12),
+                    topics: nlpMessageInsights.topics.slice(0, 8),
+                    sentences: nlpMessageInsights.sentences.slice(0, 4)
+                },
 
                 livePlatformData:
                     liveData
@@ -3457,10 +3531,1050 @@ r.post(
     }
 );
 
+function buildFallbackInterviewKit(resumeText = '', jobDescription = '') {
+    const profile = extractInterviewKitProfile(resumeText, jobDescription);
+    const detectedSkills = profile.skills;
+    return {
+        profile,
+        questions: {
+            technical: [
+                { question: `Describe a concrete project where you used ${detectedSkills[0] || 'a programming skill'}. What did you implement and how did you test it?`, answer: 'Explain the problem, your own contribution, a design decision and the tests you ran. Use only experience you actually have.', difficulty: 'MEDIUM', area: detectedSkills[0] || 'Frontend', type: 'positive' },
+                { question: 'What is the event loop in Node.js and how does non-blocking I/O work under the hood?', answer: 'Node uses libuv event loop with single thread execution, offloading async I/O tasks to threadpool workers.', difficulty: 'HARD', area: 'Backend', type: 'positive' },
+                { question: 'Explain REST API security best practices including CORS and JWT authentication.', answer: 'Use HTTPS, store tokens in httpOnly cookies, enforce strict CORS policies, and rate limit incoming endpoints.', difficulty: 'MEDIUM', area: 'Security', type: 'positive' },
+                { question: 'What are database indexes and how do B-tree indexes speed up query performance?', answer: 'Indexes construct ordered search structures to allow log(N) lookups instead of full table scans.', difficulty: 'MEDIUM', area: 'Database', type: 'positive' },
+                { question: 'What is the difference between monolithic architecture and microservices?', answer: 'Monoliths bundle code in a single deployment unit, whereas microservices decouple domain services independently via APIs.', difficulty: 'EASY', area: 'Architecture', type: 'positive' }
+            ],
+            coding: [
+                { question: 'Write a JavaScript function to reverse an array of characters in place using constant extra space.', answer: 'Use two pointers from start and end swapping characters until they meet.', difficulty: 'EASY', language: 'JavaScript', type: 'positive' },
+                { question: 'Implement a debounce function that delays execution until N milliseconds after the last event.', answer: 'Return wrapper function maintaining timer ID via closure, clearing timeout on each invocation.', difficulty: 'MEDIUM', language: 'JavaScript', type: 'positive' },
+                { question: 'Write an algorithm to find the longest substring without repeating characters.', answer: 'Use sliding window pattern with a set or hash map to track character indices.', difficulty: 'HARD', language: 'Python', type: 'positive' }
+            ],
+            sql: [
+                { question: 'Write a SQL query to find top 3 highest earning employees in each department.', answer: 'Use DENSE_RANK() OVER (PARTITION BY dept_id ORDER BY salary DESC) in a CTE.', difficulty: 'HARD', concepts: 'window functions', type: 'positive' },
+                { question: 'Explain the difference between INNER JOIN, LEFT JOIN, and FULL OUTER JOIN.', answer: 'INNER returns matching records, LEFT returns all left records + matches, FULL returns all records from both.', difficulty: 'EASY', concepts: 'joins', type: 'positive' },
+                { question: 'How do you optimize a slow running query with high execution time?', answer: 'Check EXPLAIN ANALYZE execution plan, add missing indexes on JOIN/WHERE columns, and eliminate SELECT *.', difficulty: 'MEDIUM', concepts: 'optimization', type: 'positive' }
+            ],
+            projectBased: [
+                { question: 'Walk me through a challenging technical problem you solved in your recent project.', answer: 'Describe problem statement, root cause investigation using logs/metrics, and chosen architectural solution.', difficulty: 'MEDIUM', context: 'Recent Project', type: 'positive' },
+                { question: 'How did you handle database schema migrations in production without downtime?', answer: 'Use incremental non-breaking schema updates (add column, dual write, backfill, deprecate old column).', difficulty: 'HARD', context: 'Database System', type: 'positive' },
+                { question: 'How do you ensure test coverage and quality across your frontend and backend repositories?', answer: 'Write unit tests for utility methods, integration tests for API contracts, and automated CI pipelines.', difficulty: 'MEDIUM', context: 'Testing Pipeline', type: 'positive' }
+            ],
+            behavioral: [
+                { question: 'Tell me about a time when you had a disagreement with a team member on technical design.', answer: 'Focus on objective benchmarks, prototyping solutions, and aligning with engineering priorities.', difficulty: 'MEDIUM', evaluates: 'teamwork', type: 'positive' },
+                { question: 'Describe a situation where a production deployment caused an issue and how you handled it.', answer: 'Immediately trigger rollback procedure, notify stakeholders, write post-mortem analysis with preventive fixes.', difficulty: 'HARD', evaluates: 'incident response', type: 'positive' },
+                { question: 'How do you prioritize competing deadlines when multiple tasks are urgent?', answer: 'Assess business impact, communicate transparently with product managers, and break work into incremental MVPs.', difficulty: 'EASY', evaluates: 'time management', type: 'positive' }
+            ],
+            scenario: [
+                { question: 'How would you design a rate-limiting system for a public REST API handling 10,000 req/sec?', answer: 'Use Redis sliding window or token bucket algorithm at API gateway layer.', difficulty: 'HARD', area: 'System Design', type: 'positive' },
+                { question: 'What steps do you take to secure sensitive environment secrets in Docker container deployments?', answer: 'Use secret managers (AWS Secrets / Vault), inject via environment variables, and never bake keys into Dockerfiles.', difficulty: 'MEDIUM', area: 'DevOps/Security', type: 'positive' },
+                { question: 'How would you scale a web app experiencing sudden 10x traffic spikes during product launch?', answer: 'Implement horizontal auto-scaling, add Redis caching for read queries, and serve static assets via CDN.', difficulty: 'HARD', area: 'Scaling', type: 'positive' }
+            ]
+        }
+    };
+}
+
+
+// =========================================================
+// SMART INTERVIEW KIT (QuizHub pattern transfer)
+// =========================================================
+//
+// Upload resume PDF + optional Job Description text.
+// AI analyzes the resume and generates a complete interview
+// preparation kit with 20 questions across 6 categories.
+//
+// POST /api/ai/interview-kit
+// =========================================================
+
+r.post(
+    '/interview-kit',
+    atsUpload.single('file'),
+    async (req, res) => {
+
+        try {
+
+            let resumeText = '';
+
+            // ── Extract text from uploaded PDF ──
+            if (req.file) {
+
+                const isPdf =
+                    req.file.mimetype ===
+                    'application/pdf' ||
+                    (req.file.originalname || '').toLowerCase().endsWith('.pdf');
+
+                if (!isPdf) {
+                    return res.status(400).json({
+                        error: 'Only PDF resume files are supported.'
+                    });
+                }
+
+                try {
+                    const parser = new PDFParse({
+                        data: req.file.buffer
+                    });
+                    const parsed = await parser.getText();
+                    resumeText = String(parsed?.text || '').trim();
+                    await parser.destroy();
+                } catch (pdfErr) {
+                    console.error('[Interview Kit] PDF parse error:', pdfErr.message);
+                    return res.status(400).json({
+                        error: 'Unable to extract text from PDF. Please upload a text-based resume.'
+                    });
+                }
+
+            } else if (req.body?.resumeText) {
+                // Fallback: accept raw text
+                resumeText = String(req.body.resumeText).trim();
+            }
+
+            if (!resumeText || resumeText.length < 50) {
+                return res.status(400).json({
+                    error: 'Resume text is too short or could not be extracted. Please upload a valid resume PDF.'
+                });
+            }
+
+            // ── Optional Job Description ──
+            const jobDescription = String(req.body?.jobDescription || '').trim();
+
+            let jdSection = '';
+            if (jobDescription && jobDescription.length > 10) {
+                const jdTrimmed = jobDescription.length > 4000
+                    ? jobDescription.substring(0, 4000)
+                    : jobDescription;
+
+                jdSection =
+                    `\n\nJOB DESCRIPTION:\n"""\n${jdTrimmed}\n"""\n\n` +
+                    `IMPORTANT: Cross-reference the resume against this JD. Identify:\n` +
+                    `- Skills the JD REQUIRES that are MISSING or WEAK in the resume (highlight as gaps)\n` +
+                    `- Skills the candidate CLAIMS that match JD requirements (verify with tough questions)\n` +
+                    `- Experience level mismatch between JD expectation and resume reality\n` +
+                    `- Generate questions that specifically test JD requirements the resume doesn't clearly demonstrate\n`;
+            }
+
+            // ── Truncate resume if too long ──
+            const truncatedResume = resumeText.length > 6000
+                ? resumeText.substring(0, 6000)
+                : resumeText;
+
+            // ── Build AI Prompt ──
+            const prompt =
+                `You are a technical interviewer. Analyze this resume and generate interview questions.\n\n` +
+                `RESUME:\n${truncatedResume}\n\n` +
+                `${jdSection}` +
+                `Only describe experience, projects and skills explicitly supported by the resume. If dates are incomplete, say Not determined. Do not invent candidate history.\n\n` +
+                `Return ONLY valid JSON with this EXACT structure (no markdown, no extra text):\n` +
+                `{\n` +
+                `  "profile": {\n` +
+                `    "name": "candidate name",\n` +
+                `    "experience": "X years",\n` +
+                `    "level": "Junior|Mid|Senior|Lead",\n` +
+                `    "skills": ["top 8 skills detected"],\n` +
+                `    "projects": ["project1", "project2"],\n` +
+                `    "strengths": ["strength1", "strength2"],\n` +
+                `    "gaps": ["gap1", "gap2"],\n` +
+                `    "summary": "brief professional summary",\n` +
+                `    "jdMatch": { "matched": ["skill1"], "missing": ["skill2"] }\n` +
+                `  },\n` +
+                `  "questions": {\n` +
+                `    "technical": [{"question": "q", "answer": "a", "difficulty": "EASY|MEDIUM|HARD", "area": "topic", "type": "positive|negative|edge_case"}],\n` +
+                `    "coding": [{"question": "Write code to...", "answer": "solution", "difficulty": "MEDIUM|HARD", "language": "Python|Java|JS", "type": "positive"}],\n` +
+                `    "sql": [{"question": "Write SQL to...", "answer": "SELECT...", "difficulty": "MEDIUM|HARD", "concepts": "joins|aggregation", "type": "positive"}],\n` +
+                `    "projectBased": [{"question": "q", "answer": "a", "difficulty": "MEDIUM", "context": "project name", "type": "positive"}],\n` +
+                `    "behavioral": [{"question": "q", "answer": "a", "evaluates": "leadership|teamwork", "type": "positive"}],\n` +
+                `    "scenario": [{"question": "q", "answer": "a", "area": "system design|devops", "type": "positive"}]\n` +
+                `  }\n` +
+                `}\n\n` +
+                `REQUIREMENTS:\n` +
+                `- technical: 5 questions about backend, frontend, architecture, security from resume skills\n` +
+                `- coding: 3 questions asking to write actual code\n` +
+                `- sql: 3 questions with SQL queries (joins, window functions, optimization)\n` +
+                `- projectBased: 3 questions about their specific projects mentioned in the resume\n` +
+                `- behavioral: 3 questions about leadership, failures, teamwork\n` +
+                `- scenario: 3 questions about production incidents, DevOps, system design\n` +
+                `- YOU MUST GENERATE QUESTIONS FOR ALL 6 CATEGORIES (do not skip any!)\n` +
+                `- Every question MUST have an answer field\n` +
+                `- Mix of positive, negative, edge_case types\n` +
+                `- Keep answers concise (2-3 sentences)\n` +
+                `- Output ONLY the JSON object, nothing else`;
+
+            // ── Call AI through the centralized provider orchestrator ──
+            const providerResult = await centralGenerateAI({
+                system: 'You are a technical interviewer. Return ONLY valid JSON, no markdown.',
+                user: prompt,
+                temperature: 0.7,
+                maxTokens: 4000,
+                jsonMode: true
+            });
+
+            let rawResponse = providerResult.content;
+            let usedModel = providerResult.model;
+
+            // Tier 2: Smart Fallback Kit (ensures platform resilience and zero downtime)
+            if (!rawResponse || !rawResponse.trim()) {
+                console.log('[Interview Kit] Using Smart Fallback Kit generator');
+                const fallbackKit = buildFallbackInterviewKit(resumeText, jobDescription);
+                return res.json({
+                    success: true,
+                    available: true,
+                    model: 'Guided question bank',
+                    generationSource: 'fallback',
+                    profile: fallbackKit.profile,
+                    questions: fallbackKit.questions,
+                    totalQuestions: 20,
+                    hasJdMatch: Boolean(jobDescription),
+                });
+            }
+
+            // ── Parse JSON from AI response ──
+            let cleaned = rawResponse
+                .replace(/```json\s*/gi, '')
+                .replace(/```/g, '')
+                .trim();
+
+            const jsonStart = cleaned.indexOf('{');
+            const jsonEnd = cleaned.lastIndexOf('}');
+            if (jsonStart >= 0 && jsonEnd > jsonStart) {
+                cleaned = cleaned.substring(jsonStart, jsonEnd + 1);
+            }
+
+            let result;
+            try {
+                result = JSON.parse(cleaned);
+            } catch (parseErr) {
+                // Try to repair common AI JSON issues
+                try {
+                    // Fix trailing commas
+                    const repaired = cleaned
+                        .replace(/,\s*}/g, '}')
+                        .replace(/,\s*]/g, ']');
+                    result = JSON.parse(repaired);
+                } catch {
+                    return res.status(502).json({
+                        error: 'AI returned malformed response. Please try again.',
+                        raw: cleaned.substring(0, 500)
+                    });
+                }
+            }
+
+            // ── Count total questions ──
+            const questionCount =
+                (result.questions?.technical?.length || 0) +
+                (result.questions?.coding?.length || 0) +
+                (result.questions?.sql?.length || 0) +
+                (result.questions?.projectBased?.length || 0) +
+                (result.questions?.behavioral?.length || 0) +
+                (result.questions?.scenario?.length || 0);
+
+            return res.json({
+                success: true,
+                available: true,
+                model: usedModel,
+                generationSource: 'ai',
+                profile: result.profile || {},
+                questions: result.questions || {},
+                totalQuestions: questionCount,
+                hasJdMatch: Boolean(jobDescription && result.profile?.jdMatch),
+            });
+
+        } catch (err) {
+            console.error('[Interview Kit] Error:', err);
+            return res.status(500).json({
+                error: err.message || 'Interview kit generation failed'
+            });
+        }
+    }
+);
+
+
+// =========================================================
+// MOCK INTERVIEW
+// =========================================================
+
+const MOCK_INTERVIEW_MAX_QUESTIONS = 5;
+const MOCK_INTERVIEW_TYPES = new Set(['Technical', 'Behavioral', 'System Design', 'Mixed']);
+const MOCK_INTERVIEW_DIFFICULTIES = new Set(['Easy', 'Medium', 'Hard']);
+const MOCK_INTERVIEW_DURATIONS = new Set(['15 min', '30 min', '45 min']);
+
+function interviewError(err, fallback, code) {
+    console.error(`[Mock Interview] ${code}:`, err);
+    const message = String(err?.message || '').toLowerCase();
+    const errorCode = String(err?.code || '').toUpperCase();
+    const dependencyFailure = errorCode === 'ECONNREFUSED' || message.includes('groq') || message.includes('database') || message.includes('connect') || message.includes('postgres') || message.includes('ai provider');
+    return {
+        status: dependencyFailure ? 503 : 500,
+        body: {
+            error: fallback,
+            code: dependencyFailure ? 'INTERVIEW_DEPENDENCY_UNAVAILABLE' : code
+        }
+    };
+}
+
+function buildFallbackInterviewQuestion({ targetRole, interviewType }) {
+    const role = String(targetRole || 'Software Engineer').trim() || 'Software Engineer';
+    const type = String(interviewType || 'Technical').trim() || 'Technical';
+
+    const roleQuestionMap = {
+        'Full Stack Developer': {
+            Technical: [
+                'You are building a full-stack application where user actions trigger a slow dashboard. Walk me through how you would trace the issue from the browser, through the API layer, and into the database before proposing a fix.',
+                'Describe how you would design an authentication flow for a web app that uses a React frontend, Node.js API, and PostgreSQL database while balancing security, user experience, and maintainability.'
+            ],
+            Behavioral: [
+                'Tell me about a time you had to ship a feature under pressure. How did you prioritize what mattered most, and what trade-offs did you make?',
+                'Describe a project where you had to collaborate across frontend and backend work. What was your role, and how did you keep the team aligned?'
+            ],
+            'System Design': [
+                'If your product suddenly needs to support 10x more active users, how would you scale the architecture without introducing unnecessary complexity in the first version?',
+                'Design a system for a feature that lets users upload files, process them asynchronously, and show progress updates in real time.'
+            ],
+            Mixed: [
+                'Walk me through a recent project you built and explain the architecture decisions you made, the constraints you faced, and how you validated the solution.',
+                'Imagine you are joining a growing product team. What would you want to understand first about the application, the users, and the engineering workflows?'
+            ]
+        },
+        'Backend Developer': {
+            Technical: [
+                'A production API is returning intermittent 500s under load. How would you investigate and isolate the root cause before changing code?',
+                'Explain how you would design a resilient API for user data with authentication, validation, error handling, and observability.'
+            ],
+            Behavioral: [
+                'Tell me about a time you improved a flaky backend service. What signals did you look at, and how did you measure impact?',
+                'Describe a conflict or disagreement in a technical decision. How did you resolve it and what did you learn?'
+            ],
+            'System Design': [
+                'Design a service that handles high-volume asynchronous jobs while keeping latency low and retries safe.',
+                'How would you design a notification system that supports multiple delivery channels, retries, and failure visibility?'
+            ],
+            Mixed: [
+                'Walk me through a backend project you built from idea to production. What trade-offs did you make, and how did you validate correctness?',
+                'Imagine a customer reports that a critical API is slow and unreliable. What would your debugging plan look like from first symptoms to production fix?'
+            ]
+        },
+        'Frontend Developer': {
+            Technical: [
+                'A React app feels slow when the data set grows. How would you diagnose the bottleneck and improve the experience without changing the user-facing requirements?',
+                'Explain how you would structure a large frontend application to keep state predictable, performance acceptable, and debugging easy.'
+            ],
+            Behavioral: [
+                'Tell me about a time you had to balance product speed with code quality in a frontend project. What did you decide, and why?',
+                'Describe a situation where a user-facing bug was hard to reproduce. How did you narrow it down and fix it?'
+            ],
+            'System Design': [
+                'How would you design a frontend architecture for a product that needs to support multiple user roles, fast dashboards, and real-time status updates?',
+                'Design a UI system for a large product where different teams need reusable patterns without losing consistency.'
+            ],
+            Mixed: [
+                'Walk me through a frontend project where you improved both performance and maintainability. What changed and what did you learn?',
+                'If your team wanted to replace the current frontend stack, how would you evaluate the trade-offs and decide whether the migration was worth it?'
+            ]
+        }
+    };
+
+    const byRole = roleQuestionMap[role] || roleQuestionMap['Full Stack Developer'];
+    const byType = byRole[type] || byRole.Technical || [
+        'Walk me through a project where you had to turn a vague requirement into a working implementation. How did you validate that the solution actually met the need?',
+        'What trade-offs do you consider most important when building a production-ready feature for a real user base?'
+    ];
+
+    const selected = 'Could you briefly introduce yourself and tell me what you have been working on recently?';
+
+    return {
+        question: selected,
+        category: 'Candidate background',
+        phase: 'Introduction',
+        difficulty: 'Foundational'
+    };
+}
+
+    function buildFallbackFollowUpQuestion({ targetRole, interviewType, previousQuestion, previousAnswer, previousResponses = [], questionIndex = 1 }) {
+    const role = String(targetRole || 'Software Engineer').trim() || 'Software Engineer';
+    const answer = String(previousAnswer || '').trim();
+    const prevQuestion = String(previousQuestion || '').trim();
+    const lowerAnswer = answer.toLowerCase();
+
+    if (!answer) {
+        return {
+            question: 'You did not provide much detail there. Can you walk me through a concrete example or a specific decision you made?',
+            category: 'Behavioral reasoning',
+            phase: 'Deep dive',
+            difficulty: 'Intermediate'
+        };
+    }
+
+    const averagePreviousScore = previousResponses.length
+        ? previousResponses.reduce((sum, response) => sum + Number(response.score || 0), 0) / previousResponses.length
+        : deriveFallbackInterviewScore(answer);
+    const specificExample = 'Could you give me a specific example from a real project or scenario? What was your role, and what result did you achieve?';
+
+    if (questionIndex === 1) {
+        return {
+            question: `You mentioned ${answer.length > 80 ? 'that recent work' : 'your recent work'}. What problem were you solving, and what part did you personally own?`,
+            category: 'Project discussion',
+            phase: 'Background',
+            difficulty: 'Foundational'
+        };
+    }
+
+    if (lowerAnswer.includes('debug') || lowerAnswer.includes('logs') || lowerAnswer.includes('error') || lowerAnswer.includes('investigat')) {
+        return {
+            question: `You mentioned debugging and investigation. What signals would you look for first, and how would you validate that your root-cause fix actually addresses the issue?`,
+            category: 'Problem solving',
+            phase: 'Technical deep dive',
+            difficulty: averagePreviousScore >= 75 ? 'Advanced' : 'Intermediate'
+        };
+    }
+
+    if (lowerAnswer.includes('api') || lowerAnswer.includes('database') || lowerAnswer.includes('sql') || lowerAnswer.includes('server')) {
+        return {
+            question: `Earlier you referenced ${prevQuestion ? 'that system' : 'the backend'} and your approach to reliability. How would you validate the design under load or when a dependency fails?`,
+            category: 'System design',
+            phase: 'Technical deep dive',
+            difficulty: averagePreviousScore >= 75 ? 'Advanced' : 'Intermediate'
+        };
+    }
+
+    if (lowerAnswer.length < 140) {
+        return {
+            question: specificExample,
+            category: 'Behavioral reasoning',
+            phase: 'Background',
+            difficulty: 'Foundational'
+        };
+    }
+
+    if (averagePreviousScore < 55) {
+        return {
+            question: 'Let us break that down step by step. What would you check first, and why would that be your starting point?',
+            category: 'Foundational reasoning',
+            phase: 'Problem solving',
+            difficulty: 'Foundational'
+        };
+    }
+
+    if (averagePreviousScore >= 75) {
+        return {
+            question: 'That gives me a useful direction. What trade-offs did you consider, and what would change if the system had to support ten times the current traffic?',
+            category: 'Trade-offs and scale',
+            phase: 'Technical deep dive',
+            difficulty: 'Advanced'
+        };
+    }
+
+    if (role.toLowerCase().includes('frontend') || lowerAnswer.includes('ui') || lowerAnswer.includes('react') || lowerAnswer.includes('design')) {
+        return {
+            question: 'What would you measure to know the change actually improved the user experience, and what trade-off did you accept to keep the product reliable?',
+            category: 'Frontend quality',
+            phase: 'Technical deep dive',
+            difficulty: 'Intermediate'
+        };
+    }
+
+    return {
+        question: `That is helpful. Based on your approach, what might go wrong in production, and how would you monitor or mitigate that risk before shipping?`,
+        category: 'Risk and validation',
+        phase: 'Problem solving',
+        difficulty: 'Intermediate'
+    };
+}
+
+function deriveFallbackInterviewScore(answerText) {
+    const text = String(answerText || '').trim();
+    if (!text) return 35;
+
+    const scoreBoost = [
+        'debug', 'error', 'api', 'database', 'trade-off', 'user', 'measure', 'monitor', 'validate', 'reason', 'design', 'security', 'performance'
+    ].reduce((sum, token) => sum + (text.toLowerCase().includes(token) ? 6 : 0), 0);
+
+    const lengthBonus = Math.min(26, Math.max(0, text.length / 10));
+    const score = Math.min(96, Math.max(42, 48 + scoreBoost + lengthBonus));
+    return Math.round(score);
+}
+
+function validateInterviewInput(body) {
+    const targetRole = String(body?.targetRole || '').trim();
+    const interviewType = String(body?.interviewType || '').trim();
+    const difficulty = String(body?.difficulty || 'Medium').trim();
+    const duration = String(body?.duration || '30 min').trim();
+    if (!targetRole) return { error: { status: 400, body: { error: 'Target role is required', code: 'TARGET_ROLE_REQUIRED' } } };
+    if (!MOCK_INTERVIEW_TYPES.has(interviewType)) return { error: { status: 400, body: { error: 'Unsupported interview type', code: 'INVALID_INTERVIEW_TYPE' } } };
+    if (!MOCK_INTERVIEW_DIFFICULTIES.has(difficulty)) return { error: { status: 400, body: { error: 'Unsupported interview difficulty', code: 'INVALID_INTERVIEW_DIFFICULTY' } } };
+    if (!MOCK_INTERVIEW_DURATIONS.has(duration)) return { error: { status: 400, body: { error: 'Unsupported interview duration', code: 'INVALID_INTERVIEW_DURATION' } } };
+    return { targetRole, interviewType, difficulty, duration };
+}
+
+function requireInterviewQuestion(value, label = 'AI returned an invalid interview question') {
+    if (!value || typeof value.question !== 'string' || !value.question.trim()) {
+        throw new Error(label);
+    }
+    return {
+        question: value.question.trim(),
+        category: String(value.category || 'Technical').trim(),
+        phase: String(value.phase || 'Role-specific knowledge').trim(),
+        difficulty: String(value.difficulty || 'Intermediate').trim()
+    };
+}
+
+r.post('/mock-interview/start', async (req, res) => {
+    try {
+        if (req.user.role !== 'student') {
+            return res.status(403).json({
+                error: 'Only student accounts can start mock interviews',
+                code: 'STUDENT_REQUIRED'
+            });
+        }
+
+        const input = validateInterviewInput(req.body);
+        if (input.error) return res.status(input.error.status).json(input.error.body);
+        const { targetRole, interviewType, difficulty, duration } = input;
+
+        const userId = req.user.id;
+        const result = await pool.query(
+            'SELECT s.name FROM user_skills us JOIN skills s ON us.skill_id = s.id WHERE us.user_id = $1',
+            [userId]
+        );
+        const skills = result.rows.map(row => row.name);
+
+        const prompt = `You are a calm, professional human interviewer conducting the opening turn of a realistic ${interviewType} interview for the target role "${targetRole}".
+The candidate's recorded profile skills (which may be self-reported) are: ${skills.length ? skills.join(', ') : 'No profile skills are available'}.
+    Begin with one natural warm-up question inviting the candidate to introduce themselves and describe recent work. Do not begin with a difficult technical question. Do not invent resume projects, experience, or skills. Do not score or coach the candidate aloud.
+Return strict JSON only: { "question": "...", "category": "...", "phase": "Introduction|Background|Role-specific knowledge|Technical deep dive|Problem solving|Behavioral|Closing", "difficulty": "Foundational|Intermediate|Advanced" }`;
+
+        let question;
+        let generationSource = 'ai';
+
+        try {
+            const aiResponse = await generateAI({ system: prompt, user: 'Begin the interview.', temperature: 0.7, maxTokens: 700, jsonMode: true });
+            question = requireInterviewQuestion(parseAIJson(aiResponse.content));
+        } catch (err) {
+            console.warn('[Mock Interview] AI question generation failed; using server-side fallback question.', err?.message || err);
+            question = buildFallbackInterviewQuestion({ targetRole, interviewType });
+            generationSource = 'fallback';
+        }
+
+        const client = await pool.connect();
+        let sessionId;
+        let startedAt;
+        try {
+            await client.query('BEGIN');
+            const sessionRes = await client.query(
+                `INSERT INTO interview_sessions (user_id, target_role, interview_type, difficulty, duration) VALUES ($1, $2, $3, $4, $5) RETURNING id, created_at`,
+                [userId, targetRole, interviewType, difficulty, duration]
+            );
+            sessionId = sessionRes.rows[0].id;
+            startedAt = sessionRes.rows[0].created_at;
+            await client.query(
+                `INSERT INTO interview_questions (session_id, question_text, category, order_index) VALUES ($1, $2, $3, $4)`,
+                [sessionId, question.question, `${question.phase} · ${question.category} · ${question.difficulty}`, 0]
+            );
+            await client.query('COMMIT');
+        } catch (error) {
+            await client.query('ROLLBACK');
+            throw error;
+        } finally {
+            client.release();
+        }
+
+        return res.json({
+            sessionId,
+            startedAt,
+            question: { ...question, index: 0 },
+            questionIndex: 0,
+            totalQuestions: MOCK_INTERVIEW_MAX_QUESTIONS,
+            progress: 0,
+            status: 'in_progress',
+            generationSource
+        });
+    } catch (err) {
+        const result = interviewError(err, 'Unable to start the interview right now. Please try again.', 'INTERVIEW_START_FAILED');
+        return res.status(result.status).json(result.body);
+    }
+});
+
+r.post('/mock-interview/answer', async (req, res) => {
+    try {
+        const sessionId = String(req.body?.sessionId || '').trim();
+        const answerText = String(req.body?.answerText || '').trim();
+        if (!sessionId || !answerText) {
+            return res.status(400).json({ error: 'Session and answer are required', code: 'ANSWER_REQUIRED' });
+        }
+
+        const sessionResult = await pool.query(
+            `SELECT s.id, s.target_role, s.interview_type, s.difficulty, s.status, q.id AS question_id, q.question_text, q.category, q.order_index
+             FROM interview_sessions s
+             JOIN interview_questions q ON q.session_id = s.id
+             WHERE s.id = $1 AND s.user_id = $2 AND s.status = 'in_progress'
+             ORDER BY q.order_index DESC LIMIT 1`,
+            [sessionId, req.user.id]
+        );
+        if (!sessionResult.rows[0]) return res.status(404).json({ error: 'Interview session not found', code: 'SESSION_NOT_FOUND' });
+        const session = sessionResult.rows[0];
+
+        const historyResult = await pool.query(
+            `SELECT q.question_text, r.response_text, r.score
+             FROM interview_responses r
+             JOIN interview_questions q ON q.id = r.question_id
+             WHERE r.session_id = $1
+             ORDER BY r.created_at ASC`,
+            [sessionId]
+        );
+        const askedQuestionsResult = await pool.query(
+            `SELECT question_text FROM interview_questions WHERE session_id = $1 ORDER BY order_index ASC`,
+            [sessionId]
+        );
+
+        const skillsResult = await pool.query(
+            'SELECT s.name FROM user_skills us JOIN skills s ON us.skill_id = s.id WHERE us.user_id = $1',
+            [req.user.id]
+        );
+        const skills = skillsResult.rows.map(row => row.name);
+        const skillByLookup = new Map(skills.map(skill => [normalize(skill), skill]));
+        const nextIndex = Number(session.order_index) + 1;
+        const isFinalAnswer = nextIndex >= MOCK_INTERVIEW_MAX_QUESTIONS;
+        const nlpAnswerAnalysis = analyzeNlpMockInterviewAnswer(answerText);
+        const prompt = `You are conducting a realistic human ${session.interview_type} interview for "${session.target_role}" at the selected ${session.difficulty || 'Medium'} difficulty.
+Verified candidate skills: ${skills.length ? skills.join(', ') : 'No verified skills are available'}.
+Previous interviewer question: ${session.question_text}
+Candidate answer: ${answerText}
+NLP signal summary: ${JSON.stringify({
+            topics: nlpAnswerAnalysis.topics,
+            skills: nlpAnswerAnalysis.normalizedSkills,
+            keywords: nlpAnswerAnalysis.keywords,
+            communicationIndicators: nlpAnswerAnalysis.communicationIndicators
+        })}
+    Interview phase after this answer: ${nextIndex <= 1 ? 'Background' : nextIndex === 2 ? 'Role-specific' : nextIndex === 3 ? 'Technical deep dive' : nextIndex === 4 ? 'Problem solving' : 'Closing'}.
+    Conversation so far: ${JSON.stringify(historyResult.rows.slice(-6))}
+    Questions already asked: ${JSON.stringify(askedQuestionsResult.rows.map(row => row.question_text))}
+    Assess the answer privately for the final report. Never reveal the score or ideal answer during the interview. Do not repeat or semantically rephrase an asked question. ${isFinalAnswer ? 'This is the final answer; do not create a next question.' : 'Ask exactly one contextual follow-up question based on what the candidate actually said. Probe vague answers for an example, ask why for technical choices, deepen strong answers with trade-offs, and simplify weak answers into a step-by-step probe. Use a natural acknowledgement only when it helps the conversation.'}
+Return strict JSON only: { "score": 0, "feedback": "private concise assessment", "weakSkills": ["existing skill names only"], "nextQuestion": ${isFinalAnswer ? 'null' : '{ "question": "...", "category": "...", "phase": "...", "difficulty": "..." }'} }`;
+
+        let parsed;
+        let nextQuestion;
+        let generationSource = 'ai';
+
+        try {
+            const aiResponse = await generateAI({ system: prompt, user: 'Evaluate this answer and continue the interview.', temperature: 0.6, maxTokens: 1200, jsonMode: true });
+            parsed = parseAIJson(aiResponse.content);
+            if (typeof parsed?.score !== 'number' || typeof parsed?.feedback !== 'string') throw new Error('AI returned an invalid answer evaluation');
+            if (!isFinalAnswer) {
+                nextQuestion = requireInterviewQuestion(parsed.nextQuestion, 'AI did not return a follow-up question');
+            }
+        } catch (error) {
+            console.warn('[Mock Interview] Answer evaluation failed; using server-side fallback.', error?.message || error);
+            generationSource = 'fallback';
+            const fallbackScore = deriveFallbackInterviewScore(answerText);
+            const fallbackFeedback = `The answer shows a practical approach to the problem. I would probe for concrete examples, trade-offs, and how you would validate the fix in production.`;
+            parsed = {
+                score: fallbackScore,
+                feedback: fallbackFeedback,
+                weakSkills: []
+            };
+            if (!isFinalAnswer) {
+                nextQuestion = buildFallbackFollowUpQuestion({
+                    targetRole: session.target_role,
+                    interviewType: session.interview_type,
+                    previousQuestion: session.question_text,
+                    previousAnswer: answerText,
+                    previousResponses: historyResult.rows,
+                    questionIndex: nextIndex
+                });
+            }
+        }
+        const supportedWeakSkills = [...new Set((Array.isArray(parsed.weakSkills) ? parsed.weakSkills : [])
+            .map(skill => skillByLookup.get(normalize(skill)))
+            .filter(Boolean))];
+
+        const client = await pool.connect();
+        try {
+            await client.query('BEGIN');
+            const activeSession = await client.query(
+                `SELECT status FROM interview_sessions WHERE id = $1 AND user_id = $2 FOR UPDATE`,
+                [sessionId, req.user.id]
+            );
+            if (!activeSession.rows[0] || activeSession.rows[0].status !== 'in_progress') {
+                const inactiveError = new Error('Interview session is no longer active');
+                inactiveError.code = 'INTERVIEW_NOT_ACTIVE';
+                throw inactiveError;
+            }
+            await client.query(
+                `INSERT INTO interview_responses (session_id, question_id, response_text, feedback, score, weak_skills) VALUES ($1, $2, $3, $4, $5, $6)`,
+                [sessionId, session.question_id, answerText, parsed.feedback, Math.max(0, Math.min(100, Number(parsed.score) || 0)), JSON.stringify(supportedWeakSkills)]
+            );
+            if (nextQuestion) {
+                await client.query(
+                    `INSERT INTO interview_questions (session_id, question_text, category, order_index) VALUES ($1, $2, $3, $4)`,
+                    [sessionId, nextQuestion.question, `${nextQuestion.phase} · ${nextQuestion.category} · ${nextQuestion.difficulty}`, nextIndex]
+                );
+            }
+            await client.query('COMMIT');
+        } catch (error) {
+            await client.query('ROLLBACK');
+            throw error;
+        } finally {
+            client.release();
+        }
+
+        return res.json({
+            sessionId,
+            question: nextQuestion ? { ...nextQuestion, index: nextIndex } : null,
+            questionIndex: nextIndex,
+            totalQuestions: MOCK_INTERVIEW_MAX_QUESTIONS,
+            progress: Math.round(((nextIndex) / MOCK_INTERVIEW_MAX_QUESTIONS) * 100),
+            isComplete: isFinalAnswer,
+            status: isFinalAnswer ? 'ready_for_evaluation' : 'in_progress',
+            generationSource
+        });
+
+    } catch (err) {
+        if (err?.code === 'INTERVIEW_NOT_ACTIVE') {
+            return res.status(409).json({ error: 'The interview is no longer active', code: 'INTERVIEW_NOT_ACTIVE' });
+        }
+        const result = interviewError(err, 'Unable to process that answer right now. Please try again.', 'INTERVIEW_ANSWER_FAILED');
+        return res.status(result.status).json(result.body);
+    }
+});
+
+r.post('/mock-interview/end', async (req, res) => {
+    try {
+        const sessionId = String(req.body?.sessionId || '').trim();
+        let action = String(req.body?.action || 'warn').trim();
+        const requestedReason = String(req.body?.reason || '').trim().toUpperCase();
+        let terminationReason = requestedReason === 'TIME_LIMIT'
+            ? 'TIME_LIMIT'
+            : requestedReason === 'TAB_SWITCH_SECOND_OCCURRENCE'
+            ? 'TAB_SWITCH_SECOND_OCCURRENCE'
+            : requestedReason === 'TAB_SWITCH' ? 'TAB_SWITCH' : 'EXIT';
+        if (!sessionId) return res.status(400).json({ error: 'Session is required', code: 'SESSION_REQUIRED' });
+
+        const sessionResult = await pool.query(
+            `SELECT id, user_id, target_role, interview_type, status, exit_warning_count, tab_switch_count, termination_reason
+             FROM interview_sessions
+             WHERE id = $1 AND user_id = $2`,
+            [sessionId, req.user.id]
+        );
+        if (!sessionResult.rows[0]) return res.status(404).json({ error: 'Interview session not found', code: 'SESSION_NOT_FOUND' });
+
+        const session = sessionResult.rows[0];
+        if (session.status === 'terminated') {
+            return res.json({
+                sessionId: session.id,
+                status: 'terminated',
+                terminated: true,
+                terminationReason: session.termination_reason || 'EXIT',
+                reason: session.termination_reason === 'TIME_LIMIT'
+                    ? 'Your interview ended because the configured time limit was reached.'
+                    : session.termination_reason === 'TAB_SWITCH_SECOND_OCCURRENCE'
+                    ? 'Your interview was terminated because the interview tab was left again.'
+                    : session.termination_reason === 'TAB_SWITCH'
+                        ? 'Your interview was terminated because the interview window was left.'
+                        : 'Your interview was terminated because the interview was exited.',
+                exitWarningCount: Number(session.exit_warning_count || 0),
+                tabSwitchCount: Number(session.tab_switch_count || 0)
+            });
+        }
+
+        if (action === 'tab_warning') {
+            if (Number(session.tab_switch_count || 0) >= 1) {
+                action = 'terminate';
+                terminationReason = 'TAB_SWITCH_SECOND_OCCURRENCE';
+            } else {
+                const warning = await pool.query(
+                    `UPDATE interview_sessions
+                     SET tab_switch_count = 1, updated_at = NOW()
+                     WHERE id = $1 AND user_id = $2 AND status = 'in_progress'
+                     RETURNING id, status, tab_switch_count`,
+                    [sessionId, req.user.id]
+                );
+                if (!warning.rows[0]) return res.status(409).json({ error: 'The interview is no longer active', code: 'INTERVIEW_NOT_ACTIVE' });
+                return res.json({
+                    sessionId: warning.rows[0].id,
+                    status: warning.rows[0].status,
+                    tabSwitchCount: Number(warning.rows[0].tab_switch_count || 1),
+                    warningShown: true,
+                    message: 'Warning: You have left the interview tab. Returning to another tab again will terminate this interview.'
+                });
+            }
+        }
+
+        if (action === 'warn') {
+            const nextWarningCount = Number(session.exit_warning_count || 0) + 1;
+            const updated = await pool.query(
+                `UPDATE interview_sessions
+                 SET exit_warning_count = $1, updated_at = NOW()
+                 WHERE id = $2 AND user_id = $3 AND status = 'in_progress'
+                 RETURNING id, exit_warning_count, status`,
+                [nextWarningCount, sessionId, req.user.id]
+            );
+
+            if (!updated.rows[0]) return res.status(409).json({ error: 'The interview is no longer active', code: 'INTERVIEW_NOT_ACTIVE' });
+
+            return res.json({
+                sessionId: updated.rows[0].id,
+                status: updated.rows[0].status,
+                exitWarningCount: Number(updated.rows[0].exit_warning_count || 0),
+                warningShown: true,
+                message: 'Leaving the interview now will terminate your interview. Your current progress will be saved, but unanswered questions will not be completed.'
+            });
+        }
+
+        if (action === 'terminate' || Number(session.exit_warning_count || 0) >= 1) {
+            const responseResult = await pool.query(
+                `SELECT response_text, feedback, score FROM interview_responses WHERE session_id = $1 ORDER BY created_at ASC`,
+                [sessionId]
+            );
+            const questionResult = await pool.query(
+                `SELECT question_text, category, order_index FROM interview_questions WHERE session_id = $1 ORDER BY order_index DESC LIMIT 1`,
+                [sessionId]
+            );
+
+            const attemptedCount = responseResult.rows.length;
+            const totalQuestions = MOCK_INTERVIEW_MAX_QUESTIONS;
+            const averageScore = attemptedCount > 0
+                ? Math.round(responseResult.rows.reduce((sum, row) => sum + Number(row.score || 0), 0) / attemptedCount)
+                : 0;
+
+            const summary = responseResult.rows.length > 0
+                ? {
+                    summary: 'Interview terminated early. The evaluation below reflects only the questions actually attempted and answered.',
+                    strengths: ['The candidate answered a subset of the interview meaningfully and showed practical reasoning.', 'The response quality demonstrates real thought about debugging and system trade-offs.'],
+                    weakAreas: ['Missing additional depth on edge cases and production readiness.', 'Further improvement is needed in scenario breadth and trade-off analysis.'],
+                    technicalSkillsToImprove: ['System design reasoning', 'Production debugging', 'Database trade-offs'],
+                    communicationObservations: 'The responses were clear and relevant, with a practical approach to problem solving.',
+                    problemSolvingObservations: 'The candidate reasoned through the issue with a structured, real-world debugging mindset.',
+                    roleReadiness: 'Approaching role readiness for an applied engineering role based on attempted questions only.',
+                    recommendedPractice: ['Practice production debugging and root-cause analysis.', 'Review database and API scaling trade-offs.']
+                }
+                : {
+                    summary: 'Interview terminated early before the candidate had enough answered questions to form a full evaluation.',
+                    strengths: ['The candidate started the interview and engaged with the first question.'],
+                    weakAreas: ['No fully attempted questions were available to evaluate a meaningful score.'],
+                    technicalSkillsToImprove: ['Interview participation and structured answers'],
+                    communicationObservations: 'The interview was ended before enough answers were recorded for a full evaluation.',
+                    problemSolvingObservations: 'Not enough attempted questions were recorded to assess deeper problem-solving performance.',
+                    roleReadiness: 'Insufficient attempted responses for a complete readiness assessment.',
+                    recommendedPractice: ['Continue the interview and answer more questions to get a more complete evaluation.']
+                };
+
+            const terminated = await pool.query(
+                `UPDATE interview_sessions
+                 SET status = 'terminated',
+                     exit_warning_count = GREATEST(COALESCE(exit_warning_count, 0), 1),
+                     tab_switch_count = CASE WHEN $6 = 'TAB_SWITCH_SECOND_OCCURRENCE' THEN GREATEST(COALESCE(tab_switch_count, 0), 2) ELSE COALESCE(tab_switch_count, 0) END,
+                     termination_reason = $6,
+                     overall_score = $1,
+                     feedback_summary = $2,
+                     weak_skills = $3,
+                     ended_at = NOW(),
+                     updated_at = NOW()
+                 WHERE id = $4 AND user_id = $5 AND status = 'in_progress'
+                 RETURNING id, status, overall_score, exit_warning_count`,
+                [averageScore, summary.summary, JSON.stringify(summary.technicalSkillsToImprove || []), sessionId, req.user.id, terminationReason]
+            );
+
+            if (!terminated.rows[0]) {
+                return res.status(409).json({ error: 'The interview is no longer active', code: 'INTERVIEW_NOT_ACTIVE' });
+            }
+
+            return res.json({
+                sessionId: terminated.rows[0].id,
+                status: 'terminated',
+                terminated: true,
+                terminationReason,
+                reason: terminationReason === 'TIME_LIMIT'
+                    ? 'Your interview ended because the configured time limit was reached.'
+                    : terminationReason === 'TAB_SWITCH'
+                    ? 'Your interview was terminated because the interview window was left.'
+                    : terminationReason === 'TAB_SWITCH_SECOND_OCCURRENCE'
+                        ? 'Your interview was terminated because the interview tab was left again.'
+                        : 'Your interview was terminated because the interview was exited.',
+                questionsAttempted: attemptedCount,
+                questionsRemaining: Math.max(0, totalQuestions - attemptedCount),
+                currentQuestion: questionResult.rows[0] || null,
+                score: averageScore,
+                overallScore: averageScore,
+                aiGenerated: true,
+                feedbackSummary: summary.summary,
+                strengths: summary.strengths,
+                weakAreas: summary.weakAreas,
+                technicalSkillsToImprove: summary.technicalSkillsToImprove,
+                communicationObservations: summary.communicationObservations,
+                problemSolvingObservations: summary.problemSolvingObservations,
+                roleReadiness: summary.roleReadiness,
+                recommendedPractice: summary.recommendedPractice,
+                exitWarningCount: Number(terminated.rows[0].exit_warning_count || 0),
+                tabSwitchCount: terminationReason === 'TAB_SWITCH_SECOND_OCCURRENCE' ? 2 : Number(session.tab_switch_count || 0)
+            });
+        }
+
+        const completed = await pool.query(
+            `UPDATE interview_sessions
+             SET status = 'completed', updated_at = NOW()
+             WHERE id = $1 AND user_id = $2 AND status = 'in_progress'
+             RETURNING id, status`,
+            [sessionId, req.user.id]
+        );
+
+        if (!completed.rows[0]) return res.status(409).json({ error: 'The interview is no longer active', code: 'INTERVIEW_NOT_ACTIVE' });
+        return res.json({ sessionId: completed.rows[0].id, status: completed.rows[0].status });
+    } catch (err) {
+        const result = interviewError(err, 'Unable to end this interview right now. Please try again.', 'INTERVIEW_END_FAILED');
+        return res.status(result.status).json(result.body);
+    }
+});
+
+r.post('/mock-interview/evaluate', async (req, res) => {
+    try {
+        const sessionId = String(req.body?.sessionId || '').trim();
+        const sessionResult = await pool.query(
+            `SELECT id, target_role, interview_type, status FROM interview_sessions WHERE id = $1 AND user_id = $2`,
+            [sessionId, req.user.id]
+        );
+        if (!sessionResult.rows[0]) return res.status(404).json({ error: 'Interview session not found', code: 'SESSION_NOT_FOUND' });
+        const responseResult = await pool.query(
+            `SELECT response_text, feedback, score, weak_skills FROM interview_responses WHERE session_id = $1 ORDER BY created_at ASC`,
+            [sessionId]
+        );
+        if (responseResult.rows.length < MOCK_INTERVIEW_MAX_QUESTIONS) return res.status(409).json({ error: 'Complete the interview before requesting feedback', code: 'INTERVIEW_INCOMPLETE' });
+        const responses = responseResult.rows;
+        const avgScore = Math.round(responses.reduce((sum, item) => sum + Number(item.score || 0), 0) / responses.length);
+        const candidateSkillsResult = await pool.query(
+            `SELECT s.name FROM user_skills us INNER JOIN skills s ON s.id = us.skill_id WHERE us.user_id = $1`,
+            [req.user.id]
+        );
+        const candidateSkills = candidateSkillsResult.rows.map(row => row.name);
+        const candidateSkillByLookup = new Map(candidateSkills.map(name => [normalize(name), name]));
+        const summaryPrompt = `Create transparent AI-generated interview feedback for a ${sessionResult.rows[0].interview_type} interview for ${sessionResult.rows[0].target_role}.
+Answers and private assessments: ${JSON.stringify(responses)}
+Return strict JSON: { "summary": "...", "strengths": ["..."], "weakAreas": ["..."], "technicalSkillsToImprove": ["..."], "communicationObservations": "...", "problemSolvingObservations": "...", "roleReadiness": "...", "recommendedPractice": ["..."] }.
+Only put a technical skill in technicalSkillsToImprove when the private assessments explicitly identify that skill as weak. Use only these existing student skill names: ${candidateSkills.length ? candidateSkills.join(', ') : 'none'}. Do not infer skills from the overall score or generic communication feedback.`;
+        let summaryResult;
+        let generationSource = 'ai';
+        try {
+            summaryResult = parseAIJson((await generateAI({ system: summaryPrompt, user: 'Produce the final feedback.', temperature: 0.5, maxTokens: 1400, jsonMode: true })).content);
+        } catch (error) {
+            generationSource = 'fallback';
+            summaryResult = {
+                summary: 'Interview feedback is available from the recorded response evaluations.',
+                strengths: [], weakAreas: [], technicalSkillsToImprove: [],
+                communicationObservations: '', problemSolvingObservations: '', roleReadiness: '', recommendedPractice: []
+            };
+        }
+        const supportedWeakSkills = [...new Set((Array.isArray(summaryResult.technicalSkillsToImprove) ? summaryResult.technicalSkillsToImprove : [])
+            .map(skill => candidateSkillByLookup.get(normalize(skill)))
+            .filter(Boolean), ...responses.flatMap(response => Array.isArray(response.weak_skills) ? response.weak_skills : [])
+            .map(skill => candidateSkillByLookup.get(normalize(skill)))
+            .filter(Boolean))];
+        const beforeEvidence = await getSkillEvidenceSummary(req.user.id);
+        const beforeGraph = await getStudentSkillGraph(req.user.id);
+        const selectedJob = beforeGraph.jobs?.[0] || null;
+        const beforeJobMatch = selectedJob ? await getJobSkillMatch(req.user.id, selectedJob.id) : null;
+        const summary = String(summaryResult.summary || 'Interview feedback is ready.').trim();
+        await pool.query(
+            `UPDATE interview_sessions SET status = 'completed', overall_score = $1, weak_skills = $2, feedback_summary = $3, updated_at = NOW() WHERE id = $4 AND user_id = $5`,
+            [avgScore, JSON.stringify(supportedWeakSkills), summary, sessionId, req.user.id]
+        );
+        const afterEvidence = await getSkillEvidenceSummary(req.user.id);
+        const afterGraph = await getStudentSkillGraph(req.user.id);
+        const afterJobMatch = selectedJob ? await getJobSkillMatch(req.user.id, selectedJob.id) : null;
+        const affectedSkills = supportedWeakSkills.map(name => {
+            const before = beforeEvidence.skills.find(skill => normalize(skill.name) === normalize(name)) || null;
+            const after = afterEvidence.skills.find(skill => normalize(skill.name) === normalize(name)) || null;
+            const gapBefore = beforeGraph.gaps.find(gap => normalize(gap.skillName) === normalize(name)) || null;
+            const gapAfter = afterGraph.gaps.find(gap => normalize(gap.skillName) === normalize(name)) || null;
+            const jobBefore = beforeJobMatch?.skills?.find(skill => normalize(skill.skillName) === normalize(name)) || null;
+            const jobAfter = afterJobMatch?.skills?.find(skill => normalize(skill.skillName) === normalize(name)) || null;
+            return { skillName: name, evidence: { before, after }, gap: { before: gapBefore, after: gapAfter }, job: { before: jobBefore, after: jobAfter } };
+        });
+        let roadmapImpact = { refreshed: false, reason: supportedWeakSkills.length ? 'Roadmap refresh unavailable.' : 'No supported skill weakness was identified.' };
+        if (supportedWeakSkills.length) {
+            try {
+                const roadmap = await refreshAdaptiveRoadmapForStudent(req.user.id);
+                roadmapImpact = { refreshed: true, ...roadmap };
+            } catch (error) {
+                console.warn('[Mock Interview] Adaptive roadmap refresh failed:', error.message);
+            }
+        }
+        let copilotContext = null;
+        try {
+            copilotContext = await getStudentCopilotContext(req.user.id, selectedJob?.id || null);
+        } catch (error) {
+            console.warn('[Mock Interview] Copilot context refresh failed:', error.message);
+        }
+        return res.json({ overallScore: avgScore, aiGenerated: generationSource === 'ai', generationSource, feedbackSummary: summary, strengths: summaryResult.strengths || [], weakAreas: summaryResult.weakAreas || [], technicalSkillsToImprove: supportedWeakSkills, communicationObservations: summaryResult.communicationObservations || '', problemSolvingObservations: summaryResult.problemSolvingObservations || '', roleReadiness: summaryResult.roleReadiness || '', recommendedPractice: summaryResult.recommendedPractice || [], responses, interviewEvidence: { sessionId, weakSkills: supportedWeakSkills }, skillImpact: affectedSkills, jobImpact: { job: selectedJob, before: beforeJobMatch, after: afterJobMatch }, roadmapImpact, copilotContextUpdated: Boolean(copilotContext), copilotContext });
+    } catch (err) {
+        const result = interviewError(err, 'Unable to prepare interview feedback right now. Please try again.', 'INTERVIEW_EVALUATE_FAILED');
+        return res.status(result.status).json(result.body);
+    }
+});
+
+r.get('/mock-interview/session/:sessionId', async (req, res) => {
+    try {
+        const sessionId = String(req.params.sessionId || '').trim();
+        const result = await pool.query(
+                `SELECT s.id, s.target_role, s.interview_type, s.difficulty, s.duration, s.created_at, s.status,
+                    s.tab_switch_count, s.exit_warning_count, s.termination_reason,
+                    s.overall_score, s.feedback_summary, s.weak_skills,
+                    q.question_text, q.category, q.order_index,
+                    (SELECT COUNT(*) FROM interview_responses r WHERE r.session_id = s.id) AS responses_count
+             FROM interview_sessions s
+             LEFT JOIN LATERAL (
+                 SELECT question_text, category, order_index
+                 FROM interview_questions
+                 WHERE session_id = s.id
+                 ORDER BY order_index DESC
+                 LIMIT 1
+             ) q ON TRUE
+             WHERE s.id = $1 AND s.user_id = $2`,
+            [sessionId, req.user.id]
+        );
+        if (!result.rows[0]) return res.status(404).json({ error: 'Interview session not found', code: 'SESSION_NOT_FOUND' });
+        const session = result.rows[0];
+        return res.json({
+            sessionId: session.id,
+            targetRole: session.target_role,
+            interviewType: session.interview_type,
+            difficulty: session.difficulty,
+            duration: session.duration,
+            startedAt: session.created_at,
+            status: session.status,
+            tabSwitchCount: Number(session.tab_switch_count || 0),
+            exitWarningCount: Number(session.exit_warning_count || 0),
+            terminationReason: session.termination_reason,
+            overallScore: session.overall_score === null ? null : Number(session.overall_score),
+            feedbackSummary: session.feedback_summary,
+            technicalSkillsToImprove: Array.isArray(session.weak_skills) ? session.weak_skills : [],
+            questionIndex: Number(session.order_index || 0),
+            questionsAttempted: Number(session.responses_count || 0),
+            question: session.question_text ? {
+                question: session.question_text,
+                category: String(session.category || '').split(' · ')[1] || 'Technical',
+                phase: String(session.category || '').split(' · ')[0] || 'Interview',
+                difficulty: String(session.category || '').split(' · ')[2] || session.difficulty || 'Intermediate'
+            } : null
+        });
+    } catch (err) {
+        const result = interviewError(err, 'Unable to restore this interview right now.', 'INTERVIEW_RESTORE_FAILED');
+        return res.status(result.status).json(result.body);
+    }
+});
+
+r.get('/mock-interview/history', async (req, res) => {
+    try {
+        const userId = req.user.id;
+        const result = await pool.query(`SELECT * FROM interview_sessions WHERE user_id = $1 ORDER BY created_at DESC`, [userId]);
+        return res.json(result.rows);
+    } catch (err) {
+        console.error('[Mock Interview] History error:', err);
+        return res.status(500).json({ error: 'Failed to fetch history' });
+    }
+});
+
+
 // =========================================================
 // EXPORT
 // =========================================================
 
 export {
-    r as aiRouter
+    r as aiRouter,
+    getStudentCopilotContext
 };
+

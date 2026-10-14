@@ -1,3 +1,4 @@
+import CareerToolGuide from '../components/student/CareerToolGuide';
 // Student.jsx
 // ============================================================
 // SKILLBRIDGE AI — STUDENT MODULE
@@ -9,12 +10,7 @@ import {
   useMemo,
   useState
 } from 'react';
-import { marked } from 'marked';
 
-marked.setOptions({
-  gfm: true,
-  breaks: true
-});
 import {
   BrainCircuit,
   Sparkles,
@@ -25,15 +21,24 @@ import {
   FileText,
   BarChart3,
   Route,
+  BookOpen,
   Network,
   RefreshCw,
   Plus,
   MessageCircle,
+  MessageSquare,
   CircleAlert,
   AlertTriangle,
   CheckCircle2,
   BriefcaseBusiness,
-  ArrowUpRight
+  ArrowUpRight,
+  Search,
+  Trash2,
+  XCircle,
+  RotateCcw,
+  ThumbsUp,
+  Star,
+  Rocket
 } from 'lucide-react';
 
 import { api } from '../lib/api';
@@ -42,10 +47,11 @@ import {
   Card,
   Header,
   Bar,
-  Stat
+  Stat,
+  QuickAction
 } from '../components/UI';
 
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 import Roadmap from '../components/roadmap/Roadmap';
 
@@ -68,14 +74,18 @@ import Achievements from '../components/student/Achievements';
 import '../components/student/student-components.css';
 
 import DynamicSkillGraph from '../components/student/DynamicSkillGraph';
+import './learning-polish.css';
 
 import DigitalSkillPassport from '../components/student/DigitalSkillPassport';
 
+import SmartInterviewKit from '../components/student/SmartInterviewKit';
+import MockInterview from '../components/student/MockInterview';
 
 export default function Student({
   section = 'dashboard'
 }) {
   const navigate = useNavigate();
+  const location = useLocation();
 
   // ============================================================
   // UPGRADE: CENTRALIZED ROADMAP NAVIGATION
@@ -93,12 +103,14 @@ export default function Student({
    */
 
   const [data, setData] = useState(null);
+  const [passport, setPassport] = useState(null);
 
   const [intelligence, setIntelligence] =
     useState(null);
 
   const [loading, setLoading] =
     useState(true);
+  const [skillFilter, setSkillFilter] = useState('');
 
   const [intelligenceLoading, setIntelligenceLoading] =
     useState(false);
@@ -148,12 +160,192 @@ export default function Student({
   const [chat, setChat] =
     useState('');
 
+  const [mentorResponseSource, setMentorResponseSource] = useState('');
   const [reply, setReply] =
     useState('');
 
   const [askingMentor, setAskingMentor] =
     useState(false);
 
+  const [mentorSource, setMentorSource] = useState('');
+  const [mentorInterviewContext, setMentorInterviewContext] = useState(null);
+
+  useEffect(() => {
+    const candidateState = location.state || (() => {
+      try {
+        return JSON.parse(window.sessionStorage.getItem('skillbridge-mentor-context') || 'null');
+      } catch {
+        return null;
+      }
+    })();
+
+    if (section !== 'mentor' || !candidateState?.mentorPrompt) return;
+
+    setChat(candidateState.mentorPrompt);
+    setMentorSource(candidateState.mentorSource || 'Based on your recent mock interview.');
+    setMentorInterviewContext(candidateState.mentorInterviewContext || null);
+    window.sessionStorage.removeItem('skillbridge-mentor-context');
+  }, [section, location.state?.mentorPrompt, location.state?.mentorSource, location.state?.mentorInterviewContext]);
+
+  /*
+   * Assessment Test Runner State
+   */
+  const [activeTest, setActiveTest] = useState(null);
+  const [testAnswers, setTestAnswers] = useState({});
+  const [testSubmitted, setTestSubmitted] = useState(false);
+  const [testResult, setTestResult] = useState(null);
+  const [submittingTest, setSubmittingTest] = useState(false);
+
+  const handleStartTest = (test) => {
+    setActiveTest(test);
+    setTestAnswers({});
+    setTestSubmitted(false);
+    setTestResult(null);
+    setError('');
+  };
+
+  const handleCloseTest = () => {
+    setActiveTest(null);
+    setTestAnswers({});
+    setTestSubmitted(false);
+    setTestResult(null);
+    setError('');
+  };
+
+  const getAssessmentPerformance = (scorePct) => {
+    const score = Math.max(0, Math.min(100, Math.round(Number(scorePct) || 0)));
+
+    if (score >= 90) {
+      return {
+        category: 'Excellent',
+        label: 'Excellent',
+        badge: '🏆 Excellent',
+        badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-300',
+        textClass: 'text-emerald-600',
+        bgLight: 'bg-emerald-50',
+        borderClass: 'border-emerald-200',
+        iconBg: 'bg-emerald-100 text-emerald-600',
+        barClass: 'bg-emerald-500',
+        passed: true,
+        title: 'Outstanding Mastery! 🏆',
+        message: 'Excellent! You achieved top-tier mastery in this skill domain.',
+        recommendation: 'Outstanding score (90-100%). Your profile is verified for top industry placement.',
+        statusText: '★ Mastered Competency',
+        colorName: 'emerald'
+      };
+    }
+
+    if (score >= 75) {
+      return {
+        category: 'Best',
+        label: 'Best',
+        badge: '🌟 Best',
+        badgeClass: 'bg-tealLight text-teal border-teal/30',
+        textClass: 'text-teal',
+        bgLight: 'bg-tealLight/30',
+        borderClass: 'border-teal/30',
+        iconBg: 'bg-tealLight text-teal',
+        barClass: 'bg-teal',
+        passed: true,
+        title: 'Assessment Passed! 🌟',
+        message: 'Great performance! You met the industry readiness benchmark (75%).',
+        recommendation: 'Certified competency (75-89%). Added directly to your Digital Skill Passport.',
+        statusText: '✓ Verified Competency',
+        colorName: 'teal'
+      };
+    }
+
+    if (score >= 50) {
+      return {
+        category: 'Good',
+        label: 'Good',
+        badge: '👍 Good',
+        badgeClass: 'bg-amber-50 text-amber-700 border-amber-300',
+        textClass: 'text-amber-600',
+        bgLight: 'bg-amber-50',
+        borderClass: 'border-amber-200',
+        iconBg: 'bg-amber-100 text-amber-600',
+        barClass: 'bg-amber-500',
+        passed: false,
+        title: 'Good Attempt 👍',
+        message: 'Good foundation! You answered core questions correctly, but need more practice to reach 75%.',
+        recommendation: 'Intermediate range (50-74%). Review missed questions and retake to advance to Best/Excellent.',
+        statusText: 'Review Needed (Below 75%)',
+        colorName: 'amber'
+      };
+    }
+
+    return {
+      category: 'Fail',
+      label: 'Fail',
+      badge: '❌ Fail',
+      badgeClass: 'bg-rose-50 text-rose-700 border-rose-300',
+      textClass: 'text-rose-600',
+      bgLight: 'bg-rose-50',
+      borderClass: 'border-rose-200',
+      iconBg: 'bg-rose-100 text-rose-600',
+      barClass: 'bg-rose-500',
+      passed: false,
+      title: 'Assessment Failed ❌',
+      message: 'Your score is in the Fail category (below 50%). You did not meet the passing criteria.',
+      recommendation: 'Score is under 50%. Review the core documentation and retake the test to qualify.',
+      statusText: '❌ Failed (Retake Needed)',
+      colorName: 'rose'
+    };
+  };
+
+  const handleSubmitTest = async () => {
+    if (!activeTest || submittingTest) return;
+
+    try {
+      setSubmittingTest(true);
+      setError('');
+
+      let correctCount = 0;
+      activeTest.questions.forEach((q, idx) => {
+        if (testAnswers[idx] === q.answer) {
+          correctCount++;
+        }
+      });
+
+      const calculatedScore = Math.round((correctCount / activeTest.questions.length) * 100);
+      const perf = getAssessmentPerformance(calculatedScore);
+
+      await api('/students/me/assessments', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: activeTest.name,
+          score: calculatedScore,
+          maxScore: 100,
+          assessmentType: activeTest.category,
+          metadata: {
+            skill: activeTest.skill,
+            difficulty: activeTest.difficulty,
+            correctCount,
+            totalQuestions: activeTest.questions.length,
+            category: perf.category,
+            passed: perf.passed
+          }
+        })
+      });
+
+      await loadStudent();
+      setTestSubmitted(true);
+      setTestResult({
+        score: calculatedScore,
+        correctCount,
+        total: activeTest.questions.length,
+        passed: perf.passed,
+        category: perf.category,
+        perf
+      });
+    } catch (err) {
+      console.error('Failed to submit assessment:', err);
+      setError(err?.message || 'Unable to save assessment. Please try again.');
+    } finally {
+      setSubmittingTest(false);
+    }
+  };
 
   /*
    * =========================================
@@ -171,6 +363,9 @@ export default function Student({
         await api('/students/me');
 
       setData(student);
+      api('/students/me/passport')
+        .then(setPassport)
+        .catch(() => setPassport(null));
 
       return student;
 
@@ -272,7 +467,8 @@ export default function Student({
 
         setIntelligence({
           recommendation: null,
-          gaps: []
+          gaps: [],
+          evidence: []
         });
 
         return;
@@ -281,7 +477,8 @@ export default function Student({
 
       const [
         recommendationResult,
-        gapsResult
+        gapsResult,
+        evidenceResult
       ] = await Promise.all([
 
         api(
@@ -294,7 +491,9 @@ export default function Student({
           `/intelligence/gaps?userId=${encodeURIComponent(
             userId
           )}`
-        )
+        ),
+
+        api('/students/me/intelligence/evidence')
 
       ]);
 
@@ -309,7 +508,11 @@ export default function Student({
             : (
               gapsResult?.gaps ||
               []
-            )
+            ),
+
+        evidence: Array.isArray(evidenceResult?.skills)
+          ? evidenceResult.skills
+          : []
 
       });
 
@@ -324,7 +527,9 @@ export default function Student({
 
         recommendation: null,
 
-        gaps: []
+        gaps: [],
+
+        evidence: []
 
       });
 
@@ -492,6 +697,13 @@ export default function Student({
             }
           );
 
+        const skillEvidence =
+          (intelligence?.evidence || []).find((evidence) =>
+            evidence.skillId === currentSkill.id ||
+            String(evidence.name || '').trim().toLowerCase() ===
+              String(currentSkill.name || '').trim().toLowerCase()
+          );
+
         return {
 
           ...currentSkill,
@@ -529,7 +741,9 @@ export default function Student({
                   currentSkill.have || 0
                 )
               )
-            )
+            ),
+
+          evidence: skillEvidence || null
 
         };
 
@@ -538,7 +752,8 @@ export default function Student({
 
   }, [
     skills,
-    intelligenceGaps
+    intelligenceGaps,
+    intelligence?.evidence
   ]);
 
 
@@ -973,6 +1188,8 @@ export default function Student({
 
                 targetRole,
 
+                interviewContext: mentorInterviewContext || undefined,
+
                 skills: enrichedSkills,
 
                 assessments,
@@ -987,6 +1204,7 @@ export default function Student({
           }
         );
 
+      setMentorResponseSource(result?.source || 'Not reported');
       setReply(
         result?.answer ||
         'I could not generate a response right now.'
@@ -1130,157 +1348,295 @@ export default function Student({
 
   if (section === 'skills') {
 
+    const filteredAllSkills = enrichedSkills.filter(s =>
+      String(s.name || '').toLowerCase().includes(skillFilter.toLowerCase()) ||
+      String(s.category || '').toLowerCase().includes(skillFilter.toLowerCase())
+    );
+
     return (
-
-      <div className="student-page">
-
-        <Header
-          eyebrow="Student · Skills"
-          title="My skills"
-        />
+      <div className="student-page skills-polished">
+        <header className="learning-hero"><div><span>KNOW YOUR STARTING POINT</span><h1>My Skills</h1><p>Track your current level, set a target, and choose what to practise next.</p></div><button onClick={openRoadmap}>Open learning roadmap <ArrowRight size={16}/></button></header>
 
         {error && (
-
           <div className="student-error">
-
             {error}
-
           </div>
-
         )}
 
-        <SkillIntelligence
-          skills={enrichedSkills}
+        {/* 1. SKILLS OVERVIEW KPI STRIP */}
+        <div className="student-stat-grid" style={{ marginBottom: '28px' }}>
+          <div className="student-stat-card">
+            <div className="student-stat-icon">
+              <BrainCircuit size={18} />
+            </div>
+            <span>Total Tracked</span>
+            <strong>{enrichedSkills.length}</strong>
+            <small>Active skill profiles</small>
+          </div>
 
-          onAdd={() => {
+          <div className="student-stat-card">
+            <div className="student-stat-icon">
+              <CheckCircle2 size={18} />
+            </div>
+            <span>Skills at Target</span>
+            <strong>{verifiedSkills}</strong>
+            <small>Goal met or exceeded</small>
+          </div>
 
-            document
-              .getElementById(
-                'student-skill-form'
-              )
-              ?.scrollIntoView({
-                behavior: 'smooth'
-              });
+          <div className="student-stat-card">
+            <div className="student-stat-icon">
+              <TrendingUp size={18} />
+            </div>
+            <span>Average recorded level</span>
+            <strong>{confidenceScore}%</strong>
+            <small>From your skill profile</small>
+          </div>
 
-          }}
+          <div className="student-stat-card">
+            <div className="student-stat-icon">
+              <Target size={18} />
+            </div>
+            <span>Target Role</span>
+            <strong style={{ fontSize: '16px', marginTop: '6px' }}>{targetRole}</strong>
+            <small>Current career focus</small>
+          </div>
+        </div>
 
-          onDelete={
-            deleteSkill
-          }
-
-        />
-
-
+        {/* 2. ADD A SKILL FORM (WITH WORKING SUBMIT BUTTON!) */}
         <section
           className="student-modern-card"
           id="student-skill-form"
+          style={{ marginBottom: '28px' }}
         >
-
           <div className="student-card-heading">
-
             <div className="student-card-icon">
-
               <Plus size={18} />
+            </div>
+            <div>
+              <h3>Add or Update a Skill</h3>
+              <p>
+                Define your current competency and target proficiency to get personalized roadmap guidance.
+              </p>
+            </div>
+          </div>
 
+          <form
+            className="student-skill-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              add();
+            }}
+          >
+            <div>
+              <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', color: 'var(--sb-muted)', marginBottom: '4px' }}>
+                Skill Name
+              </label>
+              <input
+                value={skill}
+                onChange={(e) => setSkill(e.target.value)}
+                placeholder="e.g. Docker, TypeScript, SQL..."
+              />
             </div>
 
             <div>
-
-              <h3>
-                Add a skill
-              </h3>
-
-              <p>
-                Tell SkillBridge what you currently
-                know and where you want to reach.
-              </p>
-
+              <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', color: 'var(--sb-muted)', marginBottom: '4px' }}>
+                Current Level (0–100)
+              </label>
+              <input
+                type="number"
+                value={have}
+                onChange={(e) => setHave(e.target.value)}
+                min="0"
+                max="100"
+                placeholder="50"
+              />
             </div>
 
-          </div>
+            <div>
+              <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', color: 'var(--sb-muted)', marginBottom: '4px' }}>
+                Target Level (0–100)
+              </label>
+              <input
+                type="number"
+                value={need}
+                onChange={(e) => setNeed(e.target.value)}
+                min="0"
+                max="100"
+                placeholder="80"
+              />
+            </div>
 
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'flex-end', height: '100%' }}>
+              <button
+                type="submit"
+                className="student-main-button"
+                disabled={savingSkill || !skill.trim()}
+              >
+                {savingSkill ? (
+                  <RefreshCw size={15} className="animate-spin" />
+                ) : (
+                  <Plus size={16} />
+                )}
+                {savingSkill ? 'Saving...' : 'Add Skill'}
+              </button>
 
-          <div className="student-skill-form">
+              <button
+                type="button"
+                className="student-secondary-button"
+                onClick={openRoadmap}
+                title="View Learning Roadmap"
+              >
+                <Route size={15} />
+                Roadmap
+              </button>
+            </div>
+          </form>
 
-            <input
-              value={skill}
-              onChange={(e) =>
-                setSkill(e.target.value)
-              }
-              placeholder="e.g. Node.js"
-            />
-
-            <input
-              type="number"
-              value={have}
-              onChange={(e) =>
-                setHave(e.target.value)
-              }
-              min="0"
-              max="100"
-              placeholder="Current"
-            />
-
-            <input
-              type="number"
-              value={need}
-              onChange={(e) =>
-                setNeed(e.target.value)
-              }
-              min="0"
-              max="100"
-              placeholder="Target"
-            />
-
-            {/* ========================================================
-                UPGRADE: SKILLS → ROADMAP
-                ======================================================== */}
-            <button
-              type="button"
-              className="student-main-button"
-              onClick={openRoadmap}
-            >
-              <Route size={15} />
-
-              Open Roadmap
-
-              <ArrowRight size={15} />
-            </button>
-
-          </div>
-
-          <small className="student-form-help">
-
-            Current level · Target level · 0–100
-
+          <small className="student-form-help" style={{ display: 'block', marginTop: '10px' }}>
+            Current levels are self-reported. Take an assessment to add evidence of your skills.
           </small>
-
         </section>
 
+        {/* 3. ALL TRACKED SKILLS & COMPETENCIES SECTION */}
+        <section className="student-dashboard-section">
+          <div className="student-section-heading">
+            <div>
+              <span>YOUR SKILL INVENTORY</span>
+              <h2>All Tracked Skills ({enrichedSkills.length})</h2>
+              <p>Recorded levels and personal targets. Self-reported levels are not verified assessments.</p>
+            </div>
+
+            {/* Search Filter */}
+            {enrichedSkills.length > 0 && (
+              <div style={{ position: 'relative', width: '220px' }}>
+                <input
+                  type="text"
+                  value={skillFilter}
+                  onChange={(e) => setSkillFilter(e.target.value)}
+                  aria-label="Search your skills"
+                  placeholder="Search skills..."
+                  style={{
+                    width: '100%',
+                    padding: '7px 12px 7px 32px',
+                    fontSize: '12px',
+                    borderRadius: '99px',
+                    border: '1px solid var(--sb-border)',
+                    outline: 'none',
+                    background: '#ffffff'
+                  }}
+                />
+                <Search size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
+              </div>
+            )}
+          </div>
+
+          {filteredAllSkills.length === 0 ? (
+            <div className="student-feedback">
+              <CheckCircle2 size={18} />
+              <div>
+                <strong>No skills found</strong>
+                <p>Use the form above to add your first technical skill.</p>
+              </div>
+            </div>
+          ) : (
+            <div className="student-all-skills-grid">
+              {filteredAllSkills.map((s) => {
+                const cur = Number(s.have || s.currentLevel || 0);
+                const tgt = Number(s.need || s.targetLevel || 0);
+                const gap = Math.max(0, tgt - cur);
+                const progress = tgt > 0 ? Math.min(100, Math.round((cur / tgt) * 100)) : 100;
+                const atTarget = cur >= tgt && tgt > 0;
+
+                return (
+                  <article key={s.id || s.name} className="student-all-skills-card">
+                    <div className="student-skill-top">
+                      <div className="student-skill-title">
+                        <strong>{s.name}</strong>
+                        <span>{s.category || 'Technical Skill'}</span>
+                      </div>
+
+                      {s.id && (
+                        <button
+                          type="button"
+                          className="student-delete-btn"
+                          title={`Remove ${s.name}`}
+                          onClick={() => deleteSkill(s.id)}
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="student-skill-bar-wrap">
+                      <div className="student-skill-bar-header">
+                        <span>Current / target</span>
+                        <strong>{cur}% / {tgt}%</strong>
+                      </div>
+                      <div className="student-skill-bar-track">
+                        <div
+                          className="student-skill-bar-fill"
+                          style={{
+                            width: `${progress}%`,
+                            background: atTarget
+                              ? 'linear-gradient(90deg, #10b981, #059669)'
+                              : 'linear-gradient(90deg, #3b82f6, #0d9488)'
+                          }}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="student-skill-card-footer">
+                      {atTarget ? (
+                        <span className="student-target-reached-pill">
+                          <CheckCircle2 size={12} /> Target Met
+                        </span>
+                      ) : (
+                        <span className="student-gap-pill">
+                          <Target size={12} /> Gap: {gap} points
+                        </span>
+                      )}
+
+                      {Number(s.marketDemand || 0) > 0 ? (
+                        <span className="student-demand-pill">
+                          <TrendingUp size={12} /> {Math.round(s.marketDemand)}% demand
+                        </span>
+                      ) : (
+                        <span style={{ fontSize: '10.5px', color: 'var(--sb-muted-2)' }}>
+                          Tracked
+                        </span>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        {/* 4. SKILL GAP INTELLIGENCE & PRIORITIZED FOCUS */}
+        <details className="skills-analysis"><summary>Explore skill gaps and recommendations</summary>
+          <SkillIntelligence
+            skills={enrichedSkills}
+            targetRole={targetRole}
+            onAdd={() => {
+              document.getElementById('student-skill-form')?.scrollIntoView({
+                behavior: 'smooth'
+              });
+            }}
+            onDelete={deleteSkill}
+          />
+        </details>
       </div>
-
     );
-
   }
 
-
-  /*
-   * =========================================
-   * LEARNING ROADMAP
-   * =========================================
-   */
-
-  if (section === 'learn') {
+    if (section === 'learn') {
 
     return (
 
       <div className="student-page">
 
-        <Header
-          eyebrow="Student · Learning Roadmap"
-          title="Your Career Roadmap"
-          description="Follow the personalized sequence of skills, projects, and milestones needed for your target role."
-        />
+        <header className="learning-hero"><div><span>TURN INTENT INTO PROGRESS</span><h1>Learning Roadmap</h1><p>Follow your next step. Practise the skill. Build evidence of what you can do.</p></div><button onClick={() => navigate('/student/assessments')}>Assess your skills <ArrowRight size={16}/></button></header>
 
         <Roadmap />
 
@@ -1305,8 +1661,8 @@ export default function Student({
 
         <Header
           eyebrow="Student · Skill Intelligence"
-          title="Skill Dependency Graph"
-          description="Interactive dependency graph showing skill prerequisites, relationship trees, and career progression pathways."
+          title="Your Skill Workflow"
+          description="See what to learn next, explore skill relationships, and turn your learning into project evidence."
         />
 
         <DynamicSkillGraph
@@ -1328,217 +1684,736 @@ export default function Student({
    */
 
   if (section === 'assessments') {
-
-    const averageScore =
-      assessments.length
-        ? Math.round(
+    const completedCount = assessments.length;
+    const avgScore = completedCount
+      ? Math.round(
           assessments.reduce(
-            (
-              sum,
-              assessment
-            ) =>
-              sum +
-              Number(
-                assessment.score || 0
-              ),
+            (sum, a) => sum + Number(a.score || 0),
             0
-          ) /
-          assessments.length
+          ) / completedCount
         )
-        : 0;
+      : 0;
 
-    const recommendedNext =
-      bestNextSkill || '--';
+    const recommendedNext = bestNextSkill || 'Git';
 
+    const availableAssessments = [
+      {
+        id: 'git-practical',
+        name: 'Git & Version Control Practical Assessment',
+        skill: 'Git',
+        category: 'Version Control',
+        badge: 'Priority Gap',
+        badgeColor: 'amber',
+        duration: '15 mins',
+        questionsCount: 3,
+        difficulty: 'Intermediate',
+        description: 'Validate your knowledge of branch management, merge conflict resolution, interactive rebasing, and collaborative workflows.',
+        topics: ['Branching', 'Merge Conflicts', 'Rebase', 'Pull Requests'],
+        questions: [
+          {
+            q: 'Which Git command creates and immediately checks out a new branch named "feature-auth"?',
+            options: [
+              'git branch -c feature-auth',
+              'git checkout -b feature-auth',
+              'git switch --create-only feature-auth',
+              'git merge -b feature-auth'
+            ],
+            answer: 1
+          },
+          {
+            q: 'What is the primary difference between "git merge" and "git rebase"?',
+            options: [
+              'Git rebase creates an extra merge commit, while merge rewrites history linearly.',
+              'Git merge preserves chronological commit order; git rebase replays commits onto a new base for a clean linear history.',
+              'Git rebase only works on remote repositories.',
+              'There is no difference; they are aliases for the same operation.'
+            ],
+            answer: 1
+          },
+          {
+            q: 'How do you safely discard uncommitted local modifications in a specific tracked file?',
+            options: [
+              'git restore <file>',
+              'git delete <file>',
+              'git drop <file>',
+              'git clean -f'
+            ],
+            answer: 0
+          }
+        ]
+      },
+      {
+        id: 'python-backend',
+        name: 'Python Backend & Async Architecture',
+        skill: 'Python',
+        category: 'Programming',
+        badge: 'Core Skill',
+        badgeColor: 'emerald',
+        duration: '20 mins',
+        questionsCount: 3,
+        difficulty: 'Advanced',
+        description: 'Test your understanding of object-oriented design, async/await concurrency, generators, and memory management in Python.',
+        topics: ['Asyncio', 'OOP & Mixins', 'Generators', 'REST APIs'],
+        questions: [
+          {
+            q: 'In Python, what is the main purpose of the "asyncio" event loop?',
+            options: [
+              'To manage multi-threaded OS CPU core allocation',
+              'To execute coroutines cooperatively on a single thread and handle I/O without blocking',
+              'To compile Python bytecode into C extensions',
+              'To manage database transactions automatically'
+            ],
+            answer: 1
+          },
+          {
+            q: 'Which built-in Python keyword is used to create a generator that lazily yields values?',
+            options: [
+              'yield',
+              'async',
+              'return iter()',
+              'lambda'
+            ],
+            answer: 0
+          },
+          {
+            q: 'What is the average time complexity of looking up a key in a standard Python dictionary?',
+            options: [
+              'O(n)',
+              'O(log n)',
+              'O(1)',
+              'O(n log n)'
+            ],
+            answer: 2
+          }
+        ]
+      },
+      {
+        id: 'sql-schema',
+        name: 'SQL & Relational Database Design',
+        skill: 'SQL',
+        category: 'Database',
+        badge: 'In-Demand',
+        badgeColor: 'teal',
+        duration: '15 mins',
+        questionsCount: 3,
+        difficulty: 'Intermediate',
+        description: 'Evaluate query performance, B-tree indexing strategies, joins, transactions, and ACID transactional isolation.',
+        topics: ['B-Tree Indexing', 'Transactions & ACID', 'HAVING vs WHERE', 'Joins'],
+        questions: [
+          {
+            q: 'Which database index structure is most commonly used for range queries and equality lookups?',
+            options: [
+              'Hash Index',
+              'B-Tree Index',
+              'BitMap Index',
+              'Full-Text Index'
+            ],
+            answer: 1
+          },
+          {
+            q: 'In relational database theory, what does ACID stand for?',
+            options: [
+              'Atomicity, Consistency, Isolation, Durability',
+              'Accuracy, Concurrency, Indexing, Data',
+              'Authorization, Consistency, Integrity, Dependency',
+              'Audit, Cache, Isolation, Distribution'
+            ],
+            answer: 0
+          },
+          {
+            q: 'What clause in SQL is used to filter aggregated group records after a GROUP BY?',
+            options: [
+              'WHERE',
+              'HAVING',
+              'FILTER',
+              'QUALIFY'
+            ],
+            answer: 1
+          }
+        ]
+      },
+      {
+        id: 'docker-devops',
+        name: 'Docker & Containerization Mastery',
+        skill: 'Docker',
+        category: 'DevOps',
+        badge: 'Gap: 25 pts',
+        badgeColor: 'amber',
+        duration: '15 mins',
+        questionsCount: 3,
+        difficulty: 'Intermediate',
+        description: 'Validate container lifecycle management, multi-stage Dockerfiles, image layer caching, volumes, and networking.',
+        topics: ['Multi-Stage Builds', 'ENTRYPOINT vs CMD', 'Volumes', 'Docker Compose'],
+        questions: [
+          {
+            q: 'Why are multi-stage Docker builds recommended in production deployments?',
+            options: [
+              'To run containers on multiple servers at once',
+              'To separate build tools from the final runtime image, significantly reducing image size and attack surface',
+              'To bypass root permission restrictions',
+              'To enable hot-reloading in production'
+            ],
+            answer: 1
+          },
+          {
+            q: 'Which instruction in a Dockerfile specifies the default executable and parameters for a container?',
+            options: [
+              'RUN',
+              'ENTRYPOINT and CMD',
+              'ENV',
+              'EXPOSE'
+            ],
+            answer: 1
+          },
+          {
+            q: 'What mechanism in Docker allows data to persist even after a container is removed?',
+            options: [
+              'Volumes or Bind Mounts',
+              'Docker Layer Cache',
+              'Container Scratchpad',
+              'Overlayfs Storage'
+            ],
+            answer: 0
+          }
+        ]
+      },
+      {
+        id: 'system-design',
+        name: 'System Design & Distributed Scalability',
+        skill: 'Problem Solving',
+        category: 'Architecture',
+        badge: 'Senior Benchmark',
+        badgeColor: 'purple',
+        duration: '25 mins',
+        questionsCount: 2,
+        difficulty: 'Advanced',
+        description: 'Assess architectural trade-off reasoning in microservices, rate limiters, caching layers, and high availability systems.',
+        topics: ['CAP Theorem', 'Caching Strategies', 'Microservices', 'Sharding'],
+        questions: [
+          {
+            q: 'In the CAP theorem for distributed data systems, what does the acronym stand for?',
+            options: [
+              'Concurrency, Availability, Partition Tolerance',
+              'Consistency, Availability, Partition Tolerance',
+              'Consistency, Accuracy, Performance',
+              'Caching, Asynchrony, Persistence'
+            ],
+            answer: 1
+          },
+          {
+            q: 'Which caching strategy writes data to both cache and the underlying database simultaneously before acknowledging success?',
+            options: [
+              'Write-Through Cache',
+              'Write-Back Cache',
+              'Cache-Aside',
+              'Read-Through Cache'
+            ],
+            answer: 0
+          }
+        ]
+      },
+      {
+        id: 'rest-security',
+        name: 'RESTful API & Security Engineering',
+        skill: 'REST API',
+        category: 'Web Services',
+        badge: 'Security Standard',
+        badgeColor: 'teal',
+        duration: '15 mins',
+        questionsCount: 2,
+        difficulty: 'Intermediate',
+        description: 'Verify understanding of stateless API design, JWT authentication, CORS, rate-limiting, and standard HTTP response semantics.',
+        topics: ['JWT Authentication', 'HTTP Status Codes', 'CORS Policies', 'Rate Limiting'],
+        questions: [
+          {
+            q: 'Which HTTP status code should be returned when a client attempts to access a protected resource without valid credentials?',
+            options: [
+              '400 Bad Request',
+              '401 Unauthorized',
+              '403 Forbidden',
+              '404 Not Found'
+            ],
+            answer: 1
+          },
+          {
+            q: 'Where should a JWT access token typically be transmitted in an HTTP request?',
+            options: [
+              'Authorization: Bearer <token>',
+              'X-JWT-Token: <token>',
+              'Cookie-Auth: <token>',
+              'Authentication: Token <token>'
+            ],
+            answer: 0
+          }
+        ]
+      }
+    ];
 
     return (
-
-      <div className="student-page">
-
+      <div className="workspace-content p-6 lg:p-10 max-w-6xl mx-auto space-y-6">
+        {/* 1. HEADER */}
         <Header
-          eyebrow="Student · Assessment"
-          title="Assessment center"
-        />
+          eyebrow="Student · Skills Validation"
+          title="Assessment Center"
+          description={`Validate your practical competencies against live industry benchmarks for ${targetRole}. Verified test scores directly elevate your Digital Skill Passport readiness.`}
+        >
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-tealLight text-teal border border-teal/20">
+              <Target size={13} />
+              Target: {targetRole}
+            </span>
+          </div>
+        </Header>
 
         {error && (
-
-          <div className="student-error">
-
-            {error}
-
-          </div>
-
+          <Card className="border-red-200 bg-red-50/70 text-red-700">
+            <div className="flex items-center gap-2 text-sm font-medium">
+              <AlertTriangle size={16} />
+              <span>{error}</span>
+            </div>
+          </Card>
         )}
 
-        <div className="student-stat-grid">
-
+        {/* 2. 4-METRIC OVERVIEW GRID */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <Stat
-            value={
-              String(
-                assessments.length
-              )
-            }
-            label="Assessments completed"
+            value={String(completedCount)}
+            label="Assessments Completed"
+            hint="Verified milestones"
           />
 
           <Stat
-            value={
-              assessments.length
-                ? `${averageScore}`
-                : '--'
-            }
-            label="Average score"
+            value={completedCount ? `${avgScore}%` : '--'}
+            label="Average Score"
+            hint={completedCount ? `${getAssessmentPerformance(avgScore).badge} rating` : 'Overall performance'}
           />
 
           <Stat
-            value={
-              recommendedNext
-            }
-            label="Recommended next"
+            value="75%"
+            label="Readiness Threshold"
+            hint="🌟 Best benchmark"
           />
 
+          <Stat
+            value={recommendedNext}
+            label="Priority Assessment"
+            hint="Recommended next test"
+          />
         </div>
 
-
-        {assessments.length === 0 ? (
-
-          <section className="student-modern-card student-empty-card">
-
-            <Trophy size={35} />
-
-            <h3>
-              Your assessment journey starts here
-            </h3>
-
-            <p>
-              Complete an assessment to help
-              SkillBridge understand your strengths
-              and identify learning gaps.
-            </p>
-
-            <button
-              className="student-main-button"
-              onClick={() => {
-
-                if (bestNextSkill) {
-
-                  setSkill(
-                    bestNextSkill
-                  );
-
-                }
-
-              }}
-            >
-
-              Start assessment
-
-              <ArrowRight size={16} />
-
-            </button>
-
-          </section>
-
-        ) : (
-
-          <section className="student-modern-card">
-
-            <div className="student-card-heading">
-
-              <div className="student-card-icon">
-
-                <BarChart3 size={18} />
-
-              </div>
-
+        {/* 3. EVALUATION BENCHMARK CATEGORIES STRIP */}
+        <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm">
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+              <Trophy size={14} className="text-teal" />
+              Evaluation Benchmark Categories
+            </span>
+            <span className="text-[11px] font-semibold text-slate-500">
+              Readiness Threshold: <strong className="text-teal font-bold">75%</strong>
+            </span>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 text-xs">
+            <div className="p-3 rounded-xl bg-rose-50/70 border border-rose-200 flex flex-col justify-between">
               <div>
-
-                <h3>
-                  Assessment history
-                </h3>
-
-                <p>
-                  Review your previous results.
+                <span className="inline-flex items-center gap-1 font-bold text-rose-700 text-xs mb-1">
+                  ❌ Fail (0% - 49%)
+                </span>
+                <p className="text-[11px] text-rose-600/90 leading-tight">
+                  Below passing mark. Review core concepts and retake to qualify.
                 </p>
-
               </div>
+            </div>
+            <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200 flex flex-col justify-between">
+              <div>
+                <span className="inline-flex items-center gap-1 font-bold text-amber-700 text-xs mb-1">
+                  👍 Good (50% - 74%)
+                </span>
+                <p className="text-[11px] text-amber-600/90 leading-tight">
+                  Foundational competence. Practice needed to reach 75% benchmark.
+                </p>
+              </div>
+            </div>
+            <div className="p-3 rounded-xl bg-teal-50/70 border border-teal-200 flex flex-col justify-between">
+              <div>
+                <span className="inline-flex items-center gap-1 font-bold text-teal text-xs mb-1">
+                  🌟 Best (75% - 89%)
+                </span>
+                <p className="text-[11px] text-teal/90 leading-tight">
+                  Industry benchmark reached! Verified competent and job-ready.
+                </p>
+              </div>
+            </div>
+            <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 flex flex-col justify-between">
+              <div>
+                <span className="inline-flex items-center gap-1 font-bold text-emerald-700 text-xs mb-1">
+                  🏆 Excellent (90% - 100%)
+                </span>
+                <p className="text-[11px] text-emerald-600/90 leading-tight">
+                  Top-tier domain mastery with distinguished rating.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
 
+        {/* 4. COMPLETED ASSESSMENTS (IF ANY) */}
+        {assessments.length > 0 && (
+          <Card>
+            <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-4">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
+                  <CheckCircle2 size={18} />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-ink">Completed Assessments</h3>
+                  <p className="text-xs text-slate-500">Your verified competency records and performance categories</p>
+                </div>
+              </div>
+              <span className="text-xs font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full">
+                {assessments.length} {assessments.length === 1 ? 'record' : 'records'}
+              </span>
             </div>
 
+            <div className="space-y-3">
+              {assessments.map((item) => {
+                const scorePct = item.maxScore > 0 ? Math.round((item.score / item.maxScore) * 100) : Number(item.score || 0);
+                const perf = getAssessmentPerformance(scorePct);
 
-            <div className="student-assessment-list">
-
-              {assessments.map(
-                (assessment) => {
-
-                  const percentage =
-                    assessment.maxScore > 0
-                      ? Math.round(
-                        (
-                          assessment.score /
-                          assessment.maxScore
-                        ) * 100
-                      )
-                      : 0;
-
-                  return (
-
-                    <div
-                      className="student-assessment-item"
-                      key={assessment.id}
-                    >
-
+                return (
+                  <div key={item.id || item.name} className="p-4 rounded-xl border border-slate-200/90 bg-white hover:border-slate-300 transition">
+                    <div className="flex flex-wrap items-center justify-between gap-3 mb-2.5">
                       <div>
-
-                        <strong>
-                          {assessment.name}
-                        </strong>
-
-                        {assessment.type && (
-
-                          <small>
-                            {assessment.type}
-                          </small>
-
-                        )}
-
+                        <strong className="text-sm text-slate-800 font-bold block">{item.name}</strong>
+                        <span className="text-xs text-slate-400 font-medium">
+                          {item.type || 'Skill Assessment'} {item.completedAt && `· ${new Date(item.completedAt).toLocaleDateString()}`}
+                        </span>
                       </div>
-
-                      <b>
-                        {percentage}%
-                      </b>
-
+                      <div className="flex items-center gap-2">
+                        <span className={`font-mono text-sm font-bold ${perf.textClass}`}>{scorePct}%</span>
+                        <span className={`text-[10.5px] font-bold px-2.5 py-0.5 rounded-full border ${perf.badgeClass}`}>
+                          {perf.badge}
+                        </span>
+                        <span className="text-[10.5px] font-semibold text-slate-500 hidden sm:inline">
+                          ({perf.statusText})
+                        </span>
+                      </div>
                     </div>
-
-                  );
-
-                }
-              )}
-
+                    {/* Progress bar tinted to category color */}
+                    <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all duration-300 ${perf.barClass}`}
+                        style={{ width: `${scorePct}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
             </div>
-
-          </section>
-
+          </Card>
         )}
 
+        {/* 4. AVAILABLE ROLE-ALIGNED ASSESSMENTS */}
+        <div>
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h3 className="text-lg font-bold text-ink">Available Role-Aligned Assessments</h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Curated evaluations mapped directly to your {targetRole} requirements
+              </p>
+            </div>
+            <span className="text-xs font-semibold text-teal bg-tealLight px-3 py-1 rounded-full border border-teal/20">
+              6 Benchmarks Available
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {availableAssessments.map((test) => {
+              const isCompleted = assessments.some(a => a.name === test.name);
+
+              return (
+                <article
+                  key={test.id}
+                  className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm hover:shadow-md hover:border-slate-300 transition flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-2 mb-3">
+                      <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-md">
+                        {test.category}
+                      </span>
+                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                        test.badgeColor === 'amber'
+                          ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                          : test.badgeColor === 'emerald'
+                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                          : test.badgeColor === 'purple'
+                          ? 'bg-purple-50 text-purple-700 border border-purple-200'
+                          : 'bg-tealLight text-teal border border-teal/20'
+                      }`}>
+                        {test.badge}
+                      </span>
+                    </div>
+
+                    <h4 className="text-base font-bold text-slate-900 leading-snug mb-2">
+                      {test.name}
+                    </h4>
+
+                    <p className="text-xs text-slate-500 leading-relaxed mb-4">
+                      {test.description}
+                    </p>
+
+                    <div className="flex flex-wrap gap-1.5 mb-4">
+                      {test.topics.map((t) => (
+                        <span key={t} className="text-[10.5px] font-medium text-slate-600 bg-slate-50 px-2 py-0.5 rounded border border-slate-100">
+                          {t}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between text-[11px] text-slate-400 py-3 border-t border-slate-100 mb-3">
+                      <span>⏱ {test.duration}</span>
+                      <span>📝 {test.questionsCount} questions</span>
+                      <span className="font-semibold text-slate-600">{test.difficulty}</span>
+                    </div>
+
+                    <button
+                      type="button"
+                      className={`w-full py-2.5 px-4 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 ${
+                        isCompleted
+                          ? 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                          : 'btn-primary'
+                      }`}
+                      onClick={() => handleStartTest(test)}
+                    >
+                      <span>{isCompleted ? 'Retake Assessment' : 'Take Assessment'}</span>
+                      <ArrowRight size={14} />
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* 5. INTERACTIVE TEST RUNNER MODAL */}
+        {activeTest && (
+          <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+            <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 sm:p-8">
+              {!testSubmitted ? (
+                <div>
+                  <div className="flex items-start justify-between pb-4 border-b border-slate-100 mb-5">
+                    <div>
+                      <span className="text-[11px] font-bold text-teal uppercase tracking-wider">
+                        SKILL VALIDATION · {activeTest.skill}
+                      </span>
+                      <h3 className="text-lg font-bold text-slate-900 mt-1">
+                        {activeTest.name}
+                      </h3>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        Answer all questions to compute your certified score.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      className="text-slate-400 hover:text-slate-600 font-bold text-sm p-1"
+                      onClick={handleCloseTest}
+                    >
+                      ✕
+                    </button>
+                  </div>
+
+                  {error && (
+                    <div className="p-3 mb-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
+                      <AlertTriangle size={15} className="shrink-0" />
+                      <span>{error}</span>
+                    </div>
+                  )}
+
+                  <div className="space-y-6">
+                    {activeTest.questions.map((qObj, qIdx) => (
+                      <div key={qIdx} className="p-4 rounded-xl border border-slate-100 bg-slate-50/50">
+                        <p className="text-sm font-semibold text-slate-900 mb-3">
+                          <span className="font-bold text-teal mr-2">{qIdx + 1}.</span>
+                          {qObj.q}
+                        </p>
+                        <div className="space-y-2">
+                          {qObj.options.map((opt, optIdx) => {
+                            const isSelected = testAnswers[qIdx] === optIdx;
+                            return (
+                              <label
+                                key={optIdx}
+                                className={`flex items-center gap-3 p-3 rounded-xl border text-xs sm:text-sm font-medium cursor-pointer transition ${
+                                  isSelected
+                                    ? 'border-teal bg-tealLight/40 text-teal-900'
+                                    : 'border-slate-200 bg-white hover:border-slate-300 text-slate-700'
+                                }`}
+                              >
+                                <input
+                                  type="radio"
+                                  name={`q-${qIdx}`}
+                                  checked={isSelected}
+                                  onChange={() => {
+                                    setTestAnswers(prev => ({
+                                      ...prev,
+                                      [qIdx]: optIdx
+                                    }));
+                                  }}
+                                  className="accent-teal text-teal w-4 h-4"
+                                />
+                                <span>{opt}</span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="flex items-center justify-between pt-6 mt-6 border-t border-slate-100">
+                    <button
+                      type="button"
+                      className="btn btn-outline text-xs px-4 py-2"
+                      onClick={handleCloseTest}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-primary text-xs px-6 py-2.5"
+                      onClick={handleSubmitTest}
+                      disabled={
+                        submittingTest ||
+                        Object.keys(testAnswers).length < activeTest.questions.length
+                      }
+                    >
+                      {submittingTest
+                        ? 'Scoring & Saving...'
+                        : `Submit Assessment (${Object.keys(testAnswers).length}/${activeTest.questions.length} answered)`}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="text-center py-5">
+                  {(() => {
+                    const perf = testResult?.perf || getAssessmentPerformance(testResult?.score);
+
+                    return (
+                      <>
+                        {/* Dynamic Category Icon */}
+                        <div className={`w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-3.5 ${perf.iconBg}`}>
+                          {perf.category === 'Fail' && <XCircle size={38} className="text-rose-600" />}
+                          {perf.category === 'Good' && <AlertTriangle size={38} className="text-amber-600" />}
+                          {perf.category === 'Best' && <CheckCircle2 size={38} className="text-teal" />}
+                          {perf.category === 'Excellent' && <Trophy size={38} className="text-emerald-600" />}
+                        </div>
+
+                        {/* Prominent Category Pill Badge */}
+                        <div className="mb-2">
+                          <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border uppercase tracking-wider ${perf.badgeClass}`}>
+                            Category: {perf.label}
+                          </span>
+                        </div>
+
+                        <h3 className="text-xl font-bold text-slate-900">
+                          {perf.title}
+                        </h3>
+                        <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto leading-relaxed">
+                          {perf.message}
+                        </p>
+
+                        {/* Final Score Stat Box */}
+                        <div className={`my-5 inline-flex flex-col items-center justify-center px-8 py-4 rounded-2xl border ${perf.bgLight} ${perf.borderClass}`}>
+                          <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Your Final Score</span>
+                          <strong className={`text-5xl font-black my-1 font-mono ${perf.textClass}`}>
+                            {testResult?.score}%
+                          </strong>
+                          <span className="text-xs font-semibold text-slate-600">
+                            {testResult?.correctCount} of {testResult?.total} questions answered correctly
+                          </span>
+                          <span className="text-[11px] text-slate-500 mt-1.5 max-w-xs text-center">
+                            {perf.recommendation}
+                          </span>
+                        </div>
+
+                        {/* 4-Tier Scale Comparison Visualizer */}
+                        <div className="max-w-md mx-auto mb-6 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 text-left">
+                          <div className="text-[10.5px] font-bold text-slate-500 mb-2 flex items-center justify-between">
+                            <span>Performance Category Scale</span>
+                            <span className="text-teal font-semibold">Passing Threshold: 75%</span>
+                          </div>
+                          <div className="grid grid-cols-4 gap-1.5 text-center text-[10px]">
+                            <div className={`py-1.5 px-1 rounded-lg border transition ${
+                              perf.category === 'Fail'
+                                ? 'bg-rose-100 text-rose-800 border-rose-400 font-extrabold ring-2 ring-rose-400/30'
+                                : 'bg-white text-slate-500 border-slate-200'
+                            }`}>
+                              <span className="block font-bold">❌ Fail</span>
+                              <span className="text-[9px] font-normal">&lt;50%</span>
+                            </div>
+                            <div className={`py-1.5 px-1 rounded-lg border transition ${
+                              perf.category === 'Good'
+                                ? 'bg-amber-100 text-amber-800 border-amber-400 font-extrabold ring-2 ring-amber-400/30'
+                                : 'bg-white text-slate-500 border-slate-200'
+                            }`}>
+                              <span className="block font-bold">👍 Good</span>
+                              <span className="text-[9px] font-normal">50-74%</span>
+                            </div>
+                            <div className={`py-1.5 px-1 rounded-lg border transition ${
+                              perf.category === 'Best'
+                                ? 'bg-tealLight text-teal font-extrabold border-teal ring-2 ring-teal/30'
+                                : 'bg-white text-slate-500 border-slate-200'
+                            }`}>
+                              <span className="block font-bold">🌟 Best</span>
+                              <span className="text-[9px] font-normal">75-89%</span>
+                            </div>
+                            <div className={`py-1.5 px-1 rounded-lg border transition ${
+                              perf.category === 'Excellent'
+                                ? 'bg-emerald-100 text-emerald-800 border-emerald-400 font-extrabold ring-2 ring-emerald-400/30'
+                                : 'bg-white text-slate-500 border-slate-200'
+                            }`}>
+                              <span className="block font-bold">🏆 Excellent</span>
+                              <span className="text-[9px] font-normal">90-100%</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Action Buttons */}
+                        <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                          <button
+                            type="button"
+                            className="btn btn-outline text-xs px-5 py-2.5 flex items-center gap-1.5"
+                            onClick={() => handleStartTest(activeTest)}
+                          >
+                            <RotateCcw size={13} />
+                            <span>Retake Assessment</span>
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-primary text-xs px-6 py-2.5"
+                            onClick={handleCloseTest}
+                          >
+                            Done & View in Assessment Center
+                          </button>
+                        </div>
+                      </>
+                    );
+                  })()}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
       </div>
-
     );
-
   }
-
-
-  /*
-   * =========================================
-   * RESUME ANALYZER
-   * =========================================
-   */
 
   if (section === 'resume') {
 
     return (
 
       <div className="student-page">
+        <CareerToolGuide tool="resume" />
 
         <Header
           eyebrow="Student · Career Tools"
@@ -1575,7 +2450,7 @@ export default function Student({
 
                 <p>
                   Check how well your resume aligns
-                  with your target role.
+                  with your target role using a preparation rubric.
                 </p>
 
               </div>
@@ -1786,12 +2661,11 @@ export default function Student({
               <div>
 
                 <h3>
-                  ATS compatibility
+                  Resume preparation score
                 </h3>
 
                 <p>
-                  Your resume's current alignment
-                  score.
+                  Alignment with this tool's preparation rubric.
                 </p>
 
               </div>
@@ -1833,7 +2707,7 @@ export default function Student({
                   No Resume Analyzed Yet
                 </h4>
                 <p style={{ fontSize: '13px', color: '#64748b', maxWidth: '300px', lineHeight: '1.5', marginBottom: '16px' }}>
-                  Upload your resume PDF on the left and click "Analyze PDF resume" to generate your live ATS alignment score, category breakdown, and market gap analysis.
+                  Upload your resume PDF on the left and click "Analyze PDF resume" to generate a rubric-based resume review, category breakdown and suggested revisions.
                 </p>
                 <div
                   style={{
@@ -1850,7 +2724,7 @@ export default function Student({
                   }}
                 >
                   <Sparkles size={14} color="#f59e0b" />
-                  <span>GenAI Powered Evaluation</span>
+                  <span>Resume preparation review</span>
                 </div>
               </div>
             ) : (
@@ -1894,7 +2768,7 @@ export default function Student({
               <div>
 
                 <h3>
-                  AI feedback
+                  Resume review feedback
                 </h3>
 
                 <p>
@@ -2461,6 +3335,35 @@ export default function Student({
 
   /*
    * =========================================
+   * SMART INTERVIEW KIT (QuizHub pattern)
+   * =========================================
+   */
+
+  if (section === 'interview') {
+    return (
+      <div className="student-page">
+        <CareerToolGuide tool="interview" />
+        <Header
+          eyebrow="Student · Career Tools"
+          title="Smart Interview Kit"
+        />
+        <SmartInterviewKit />
+      </div>
+    );
+  }
+
+  if (section === 'mock-interview') {
+    return (
+      <div className="student-page">
+        <CareerToolGuide tool="mock-interview" />
+        <MockInterview targetRole={targetRole} />
+      </div>
+    );
+  }
+
+
+  /*
+   * =========================================
    * AI CAREER MENTOR
    * =========================================
    */
@@ -2491,10 +3394,11 @@ export default function Student({
 
     return (
       <div className="student-page">
+        <CareerToolGuide tool="mentor" />
         <Header
           eyebrow="Student · AI Intelligence"
           title="AI Career Mentor"
-          description="Personalized career guidance enriched with your target role, tracked skills, assessments, and real-time labor market intelligence."
+          description="Career guidance using your target role, recorded skills, assessments and available market data."
         />
 
         {error && (
@@ -2509,10 +3413,10 @@ export default function Student({
               <BrainCircuit size={22} />
             </div>
             <div>
-              <span>AI CAREER MENTOR · REAL-TIME ADVISOR</span>
+              <span>CAREER MENTOR · PROFILE-BASED GUIDANCE</span>
               <h2>Ask what you should do next.</h2>
               <p>
-                Your questions are analyzed against your target role <span className="font-semibold text-emerald-200">({targetRole})</span>, verified skills, assessment results, and current hiring demand.
+                Your questions are analyzed against your target role <span className="font-semibold text-emerald-200">({targetRole})</span>, recorded skills, assessment results, and available hiring-demand records.
               </p>
             </div>
           </div>
@@ -2547,6 +3451,12 @@ export default function Student({
             </button>
           </div>
 
+          {mentorSource && (
+            <div className="mt-3 rounded-lg border border-teal-200 bg-teal-50 px-4 py-3 text-sm font-semibold text-teal-900">
+              {mentorSource} Your question is ready to review and send.
+            </div>
+          )}
+
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-4">
             {quickPrompts.map((item, idx) => (
               <button
@@ -2571,7 +3481,7 @@ export default function Student({
             <div className="student-mentor-reply">
               <div className="student-mentor-reply-header">
                 <span className="flex items-center gap-1.5 font-semibold tracking-wider">
-                  <Sparkles size={14} className="text-teal-300" /> AI Mentor Response
+                  <Sparkles size={14} className="text-teal-300" /> Mentor guidance
                 </span>
                 <button
                   type="button"
@@ -2581,13 +3491,13 @@ export default function Student({
                   Clear
                 </button>
               </div>
-              <div className="student-mentor-reply-body">
+              <p className="text-xs px-4 py-2">Response source: {mentorResponseSource || 'Unavailable'}. Check recommendations before acting.</p><div className="student-mentor-reply-body">
                 <div className="student-mentor-reply-icon" aria-hidden="true">
                   <MessageCircle size={18} />
                 </div>
                 <div
                   className="student-mentor-markdown"
-                  dangerouslySetInnerHTML={{ __html: marked.parse(reply || '') }}
+                  style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }} children={reply || ''}
                 />
               </div>
             </div>
@@ -2710,7 +3620,7 @@ export default function Student({
           <div className="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
             <div className="flex items-center gap-2">
               <Sparkles size={14} className="text-teal shrink-0" />
-              <span>Recommendations continuously calibrate against market benchmarks and your active learning roadmap.</span>
+              <span>Check recommendations against your current goals and saved learning progress.</span>
             </div>
             <div className="flex items-center gap-2">
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-medium text-[11px] border border-emerald-200/60">
@@ -2731,13 +3641,8 @@ export default function Student({
 
     return (
 
-      <div className="student-page">
-
-        <Header
-          eyebrow="Student · Portfolio & Evidence"
-          title="Project Lab"
-          description="Build industry-aligned production projects designed to transform verified skill gaps into portfolio evidence employers look for."
-        />
+      <div className="workspace-content p-6 lg:p-10 max-w-6xl mx-auto space-y-6">
+        <CareerToolGuide tool="projects" />
 
         <ProjectLab
           skills={enrichedSkills}
@@ -2763,6 +3668,7 @@ export default function Student({
     return (
 
       <div className="student-page">
+        <CareerToolGuide tool="simulator" />
 
         <Header
           eyebrow="Student · Career Planning"
@@ -2792,6 +3698,7 @@ export default function Student({
     return (
 
       <div className="student-page">
+        <CareerToolGuide tool="achievements" />
 
         <Header
           eyebrow="Student · Progress"
@@ -3201,957 +4108,440 @@ export default function Student({
 
   /*
    * =========================================
-   * DEFAULT DASHBOARD
+   * DEFAULT DASHBOARD (NEAT & WELL STRUCTURED)
    * =========================================
    */
 
   return (
-
-    <div className="student-dashboard">
-
-      {/* =====================================
-          HERO
-          ===================================== */}
-
-      <section className="student-dashboard-hero">
-
-        <div>
-
-          <span>
-            STUDENT · CAREER INTELLIGENCE
-          </span>
-
-          <h1>
-
-            Welcome back,{' '}
-
-            {data.name?.split(' ')[0] ||
-              'Student'}.
-
-          </h1>
-
-          <p>
-            Focus on your next career milestone
-            using your skills and current market
-            demand.
-          </p>
-
-        </div>
-
-
-        <div className="student-dashboard-target">
-
-          <Target size={16} />
-
-          <div>
-
-            <small>
-              TARGET ROLE
-            </small>
-
-            <strong>
-              {targetRole}
-            </strong>
-
-          </div>
-
-        </div>
-
-      </section>
-
-
-      {/* =====================================
-          ERROR
-          ===================================== */}
-
-      {error && (
-
-        <div className="student-error">
-
-          {error}
-
-        </div>
-
-      )}
-
-
-      {/* =====================================
-          DAILY METRICS
-          ===================================== */}
-
-      <div className="student-stat-grid">
-
-        <div className="student-stat-card">
-
-          <div className="student-stat-icon">
-
-            <BrainCircuit size={18} />
-
-          </div>
-
-          <span>
-            Skill confidence
-          </span>
-
-          <strong>
-            {confidenceScore}%
-          </strong>
-
-          <small>
-            Across tracked skills
-          </small>
-
-        </div>
-
-
-        <div className="student-stat-card">
-
-          <div className="student-stat-icon">
-
-            <CheckCircle2 size={18} />
-
-          </div>
-
-          <span>
-            Skills at target
-          </span>
-
-          <strong>
-
-            {verifiedSkills}/
-            {skills.length}
-
-          </strong>
-
-          <small>
-            Ready signals
-          </small>
-
-        </div>
-
-
-        <div className="student-stat-card">
-
-          <div className="student-stat-icon">
-
-            <TrendingUp size={18} />
-
-          </div>
-
-          <span>
-            Market signals
-          </span>
-
-          <strong>
-
-            {intelligenceLoading
-              ? '...'
-              : intelligenceGaps.length}
-
-          </strong>
-
-          <small>
-            Live skill signals
-          </small>
-
-        </div>
-
-
-        <div className="student-stat-card">
-
-          <div className="student-stat-icon">
-
-            <Target size={18} />
-
-          </div>
-
-          <span>
-            Biggest gap
-          </span>
-
-          <strong>
-
-            {largestGap
-              ? `${Math.max(
-                0,
-                Number(
-                  largestGap.gap || 0
-                )
-              )}%`
-              : '--'
-            }
-
-          </strong>
-
-          <small>
-
-            {largestGap?.name ||
-              'Add your skills'}
-
-          </small>
-
-        </div>
-
-      </div>
-
-
-      {/* =====================================
-          UNIFIED AI RECOMMENDATION
-          ===================================== */}
-
-      <UnifiedRecommendationCard
-        recommendationData={intelligence}
-        role={targetRole}
-      />
-
-
-      {/* =====================================
-          DIGITAL SKILL PASSPORT
-          Kept compact by default so it does not overwhelm
-          the dashboard. The full printable passport remains
-          available on demand.
-          ===================================== */}
-
-      <section className="student-dashboard-section">
-
-        <div className="student-dashboard-passport-summary">
-
-          <div className="student-dashboard-passport-icon">
-            <FileText size={20} />
-          </div>
-
-          <div className="student-dashboard-passport-copy">
-            <span>VERIFIED CAREER IDENTITY</span>
-            <h2>Digital Skill Passport</h2>
-            <p>
-              Your verified profile is ready to share when you need it.
-            </p>
-          </div>
-
-          <div className="student-dashboard-passport-stats">
-            <div>
-              <strong>{confidenceScore}%</strong>
-              <span>readiness</span>
-            </div>
-            <div>
-              <strong>{enrichedSkills.length}</strong>
-              <span>skills tracked</span>
-            </div>
-          </div>
-
+    <div className="workspace-content p-6 lg:p-10 max-w-6xl mx-auto space-y-6">
+      {/* 1. HEADER */}
+      <Header
+        eyebrow={`Student · ${data?.name || 'Profile'}`}
+        title="Know your skills"
+        description="Track your capabilities, close skill gaps, and align with live industry demand for your target role."
+      >
+        <div className="flex items-center gap-2">
           <button
             type="button"
-            className="student-main-button"
-            onClick={() => setShowPassport(value => !value)}
-          >
-            {showPassport ? 'Hide passport' : 'View passport'}
-            <ArrowRight size={15} />
-          </button>
-
-        </div>
-
-        {showPassport && (
-          <div className="student-dashboard-passport-detail">
-            <DigitalSkillPassport
-              student={{
-                ...data,
-                studentId: data?.studentId || data?.id || data?.userId,
-                name: data?.name || data?.user?.name || 'Student',
-                email: data?.email || data?.user?.email || '',
-                targetRole,
-                institution:
-                  data?.institutionName ||
-                  data?.institution ||
-                  data?.college ||
-                  data?.collegeName ||
-                  '',
-                avatar:
-                  data?.avatar ||
-                  data?.profileImage ||
-                  data?.photo ||
-                  data?.profilePhoto ||
-                  ''
-              }}
-              skills={enrichedSkills}
-              readiness={
-                data?.readiness ??
-                intelligence?.readiness ??
-                confidenceScore
-              }
-              marketAlignedCount={
-                enrichedSkills.filter(
-                  skill =>
-                    Number(skill.gap || 0) <= 10 &&
-                    Number(skill.marketDemand || 0) > 0
-                ).length
-              }
-              skillsToImprove={
-                enrichedSkills.filter(
-                  skill => Number(skill.gap || 0) > 0
-                ).length
-              }
-            />
-          </div>
-        )}
-
-      </section>
-
-
-      {/* =====================================
-          CAREER READINESS
-          ===================================== */}
-
-      <section className="student-dashboard-section">
-
-        <div className="student-section-heading">
-
-          <div>
-
-            <span>
-              CAREER READINESS
-            </span>
-
-            <h2>
-              Where you stand today
-            </h2>
-
-          </div>
-
-        </div>
-
-
-        <CareerReadiness
-          skills={enrichedSkills}
-          assessments={assessments}
-          atsScore={
-            ats?.overall || 0
-          }
-        />
-
-      </section>
-
-
-      {/* =====================================
-          TODAY'S ACTION
-          ===================================== */}
-
-      <section className="student-dashboard-section">
-
-        <div className="student-section-heading">
-
-          <div>
-
-            <span>
-              TODAY
-            </span>
-
-            <h2>
-              Your best next action
-            </h2>
-
-          </div>
-
-        </div>
-
-
-        {/* ========================================================
-            UPGRADE: DASHBOARD START LEARNING
-            ========================================================
-            Use the centralized roadmap handler.
-            This keeps Dashboard navigation consistent with all
-            other Open Roadmap buttons.
-            ======================================================== */}
-
-        <TodayAction
-          skills={enrichedSkills}
-          targetRole={targetRole}
-          onStart={openRoadmap}
-        />
-
-      </section>
-
-
-      {/* =====================================
-          DETAILED SKILL GAP INTELLIGENCE
-          ===================================== */}
-
-      <section className="student-dashboard-section">
-
-        <div className="student-section-heading">
-
-          <div>
-
-            <span>
-              STUDENT · SKILL GAP
-            </span>
-
-            <h2>
-              Skills you need to strengthen
-            </h2>
-
-            <p>
-              Your current capability compared with
-              the target level, enriched with live
-              labour-market demand.
-            </p>
-
-          </div>
-
-
-          <button
-            type="button"
-            className="student-main-button"
+            className="btn btn-outline flex items-center gap-2 text-sm"
             onClick={refreshStudentIntelligence}
             disabled={intelligenceLoading}
           >
-
-            <RefreshCw
-              size={15}
-              className={
-                intelligenceLoading
-                  ? 'animate-spin'
-                  : ''
-              }
-            />
-
-            {intelligenceLoading
-              ? 'Refreshing...'
-              : 'Refresh'
-            }
-
+            <RefreshCw size={14} className={intelligenceLoading ? 'animate-spin' : ''} />
+            {intelligenceLoading ? 'Syncing...' : 'Sync Market Data'}
           </button>
-
         </div>
+      </Header>
 
-
-        {intelligenceLoading ? (
-
-          <div className="student-modern-card">
-
-            <div className="student-feedback">
-
-              <BrainCircuit size={18} />
-
-              <span>
-                Calculating your latest skill gaps
-                from your profile and current market
-                signals...
-              </span>
-
-            </div>
-
+      <section className="quick-actions" aria-labelledby="student-quick-actions">
+        <div className="quick-actions-heading">
+          <div>
+            <p className="workspace-eyebrow">Next actions</p>
+            <h2 id="student-quick-actions">Move your readiness forward</h2>
           </div>
-
-        ) : enrichedSkills.length === 0 ? (
-
-          <div className="student-modern-card">
-
-            <div className="student-feedback">
-
-              <CheckCircle2 size={20} />
-
-              <div>
-
-                <h3>
-                  No skill data available yet
-                </h3>
-
-                <p>
-                  Add your skills and target levels
-                  above to generate your personalised
-                  skill-gap intelligence.
-                </p>
-
-              </div>
-
-            </div>
-
-          </div>
-
-        ) : (
-
-          <div className="student-skill-gap-grid">
-
-            {[...enrichedSkills]
-              .filter(
-                skill =>
-                  Number(skill.gap || 0) > 0
-              )
-              .sort(
-                (a, b) =>
-                  Number(b.gap || 0) -
-                  Number(a.gap || 0)
-              )
-              .map((skill) => {
-
-                const current =
-                  Number(
-                    skill.have ||
-                    skill.currentLevel ||
-                    0
-                  );
-
-                const target =
-                  Number(
-                    skill.need ||
-                    skill.targetLevel ||
-                    0
-                  );
-
-                const gap =
-                  Math.max(
-                    0,
-                    Number(skill.gap || 0)
-                  );
-
-                const demand =
-                  Math.max(
-                    0,
-                    Number(
-                      skill.marketDemand || 0
-                    )
-                  );
-
-                const postings =
-                  Math.max(
-                    0,
-                    Number(
-                      skill.postingCount || 0
-                    )
-                  );
-
-                const openings =
-                  Math.max(
-                    0,
-                    Number(
-                      skill.totalOpenings || 0
-                    )
-                  );
-
-                const progress =
-                  target > 0
-                    ? Math.min(
-                      100,
-                      Math.round(
-                        (current / target) *
-                        100
-                      )
-                    )
-                    : 0;
-
-                const gapLabel =
-                  gap >= 50
-                    ? 'High priority'
-                    : gap >= 25
-                      ? 'Medium priority'
-                      : 'Low priority';
-
-                return (
-
-                  <article
-                    key={
-                      skill.id ||
-                      skill.name
-                    }
-                    className="student-skill-gap-card"
-                  >
-
-                    {/* SKILL HEADER */}
-
-                    <div className="student-skill-gap-header">
-
-                      <div>
-
-                        <span className="student-skill-gap-category">
-
-                          {skill.category ||
-                            'Technical skill'}
-
-                        </span>
-
-                        <h3>
-                          {skill.name}
-                        </h3>
-
-                      </div>
-
-                      <span
-                        className="student-skill-gap-badge"
-                      >
-
-                        {gapLabel}
-
-                      </span>
-
-                    </div>
-
-
-                    {/* CURRENT / TARGET */}
-
-                    <div className="student-skill-gap-levels">
-
-                      <div>
-
-                        <span>
-                          Current
-                        </span>
-
-                        <strong>
-                          {current}
-                        </strong>
-
-                      </div>
-
-
-                      <ArrowRight
-                        size={18}
-                      />
-
-
-                      <div>
-
-                        <span>
-                          Target
-                        </span>
-
-                        <strong>
-                          {target}
-                        </strong>
-
-                      </div>
-
-
-                      <div className="student-skill-gap-value">
-
-                        <span>
-                          Gap
-                        </span>
-
-                        <strong>
-                          {gap}
-                        </strong>
-
-                      </div>
-
-                    </div>
-
-
-                    {/* PROGRESS */}
-
-                    <div className="student-skill-gap-progress">
-
-                      <div className="student-skill-gap-progress-label">
-
-                        <span>
-                          Target readiness
-                        </span>
-
-                        <strong>
-                          {progress}%
-                        </strong>
-
-                      </div>
-
-                      <div className="student-skill-gap-progress-track">
-
-                        <div
-                          className="student-skill-gap-progress-fill"
-                          style={{
-                            width:
-                              `${progress}%`
-                          }}
-                        />
-
-                      </div>
-
-                    </div>
-
-
-                    {/* MARKET INTELLIGENCE */}
-
-                    <div className="student-skill-market">
-
-                      <div>
-
-                        <TrendingUp
-                          size={15}
-                        />
-
-                        <span>
-                          Market demand
-                        </span>
-
-                        <strong>
-                          {Math.round(
-                            demand
-                          )}
-                        </strong>
-
-                      </div>
-
-
-                      <div>
-
-                        <BriefcaseBusiness
-                          size={15}
-                        />
-
-                        <span>
-                          Job postings
-                        </span>
-
-                        <strong>
-                          {postings}
-                        </strong>
-
-                      </div>
-
-
-                      <div>
-
-                        <ArrowUpRight
-                          size={15}
-                        />
-
-                        <span>
-                          Openings
-                        </span>
-
-                        <strong>
-                          {openings}
-                        </strong>
-
-                      </div>
-
-                    </div>
-
-
-                    {/* RECOMMENDATION */}
-
-                    <div className="student-skill-gap-reason">
-
-                      {gap >= 50 ? (
-
-                        <CircleAlert size={16} />
-
-                      ) : (
-
-                        <Target
-                          size={16}
-                        />
-
-                      )}
-
-                      <span>
-
-                        {demand > 0
-                          ? `${skill.name} needs attention because your current level is below the target and the skill has measurable market demand.`
-                          : `${skill.name} is below your target level and should be strengthened.`}
-
-                      </span>
-
-                    </div>
-
-                  </article>
-
-                );
-
-              })}
-
-          </div>
-
-        )}
-
+          <p className="quick-actions-helper">Start with the area that matters most for {targetRole}.</p>
+        </div>
+        <div className="quick-actions-grid">
+          <QuickAction
+            Icon={BookOpen}
+            label="Continue roadmap"
+            description="Pick up your next milestone"
+            onClick={openRoadmap}
+          />
+          <QuickAction
+            Icon={Target}
+            label="Fix skill gaps"
+            description="Review your weakest skills"
+            onClick={() => navigate('/student/skills')}
+          />
+          <QuickAction
+            Icon={MessageSquare}
+            label="Practice interview"
+            description="Start a mock interview"
+            onClick={() => navigate('/student/mock-interview')}
+          />
+          <QuickAction
+            Icon={MessageCircle}
+            label="Ask AI mentor"
+            description="Get context-aware guidance"
+            onClick={() => navigate('/student/mentor')}
+          />
+        </div>
       </section>
-      {/* =====================================
-          MARKET SIGNAL
-          ===================================== */}
 
-      {highestDemandSkill && (
-
-        <section className="student-modern-card">
-
-          <div className="student-card-heading">
-
-            <div className="student-card-icon">
-
-              <TrendingUp size={18} />
-
-            </div>
-
-            <div>
-
-              <h3>
-                Your strongest market signal
-              </h3>
-
-              <p>
-                Among your tracked skills,
-                this currently has the strongest
-                live demand signal.
-              </p>
-
-            </div>
-
+      {/* ERROR NOTICE IF ANY */}
+      {error && (
+        <Card className="border-red-200 bg-red-50/70 text-red-700">
+          <div className="flex items-center gap-2 text-sm font-medium">
+            <AlertTriangle size={16} />
+            <span>{error}</span>
           </div>
-
-
-          <div className="student-dashboard-quick-links">
-
-            <div>
-
-              <strong>
-                {highestDemandSkill.name}
-              </strong>
-
-              <span>
-                Skill
-              </span>
-
-            </div>
-
-
-            <div>
-
-              <strong>
-
-                {highestDemandSkill.marketDemand || 0}%
-
-              </strong>
-
-              <span>
-                Market demand
-              </span>
-
-            </div>
-
-
-            <div>
-
-              <strong>
-
-                {highestDemandSkill.postingCount || 0}
-
-              </strong>
-
-              <span>
-                Job postings
-              </span>
-
-            </div>
-
-
-            <div>
-
-              <strong>
-
-                {highestDemandSkill.totalOpenings || 0}
-
-              </strong>
-
-              <span>
-                Openings
-              </span>
-
-            </div>
-
-          </div>
-
-        </section>
-
+        </Card>
       )}
 
+      {/* 2. STATS OVERVIEW - 4 CARDS IN CLEAN RESPONSIVE GRID */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <Stat
+          value={`${confidenceScore}%`}
+          label="Skill Confidence"
+          hint="Weighted role readiness"
+        />
 
-      {/* =====================================
-          QUICK STATUS
-          ===================================== */}
+        <Stat
+          value={`${verifiedSkills}/${skills.length}`}
+          label="Skills at Target"
+          hint="Benchmarks achieved"
+        />
 
-      <section className="student-modern-card">
+        <Stat
+          value={String(skills.length)}
+          label="Tracked Skills"
+          hint="Active in profile"
+        />
 
-        <div className="student-card-heading">
+        <Stat
+          value={targetRole}
+          label="Target Role"
+          hint="Career benchmark"
+        />
+      </div>
 
-          <div className="student-card-icon">
-
-            <Sparkles size={18} />
-
+      {/* 3. PRIMARY CARD: SKILL GAP VS TARGET ROLE (ORIGINAL FEATURE + REFINED PROGRESS) */}
+      <Card>
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+          <div>
+            <h3 className="text-lg font-bold text-ink">
+              Skill gap vs target role
+            </h3>
+            <p className="text-sm text-slate-500 mt-1">
+              Target role: <span className="font-semibold text-teal">{targetRole}</span>
+            </p>
           </div>
 
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-tealLight text-teal">
+            <Target size={13} />
+            {verifiedSkills} of {skills.length} skills ready
+          </span>
+        </div>
+
+        {skills.length === 0 ? (
+          <div className="border border-dashed border-slate-200 rounded-xl p-8 text-center bg-slate-50/50">
+            <Target size={28} className="mx-auto text-slate-400 mb-2" />
+            <p className="font-semibold text-slate-700">No skills tracked yet</p>
+            <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
+              Add your current skills below to compare with benchmark levels and calculate your career readiness.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {enrichedSkills.map((currentSkill) => {
+              const haveVal = Number(currentSkill.have ?? currentSkill.currentLevel ?? 0);
+              const needVal = Number(currentSkill.need ?? currentSkill.targetLevel ?? 100);
+              const skillGap = Math.max(0, needVal - haveVal);
+              const isMet = skillGap === 0;
+
+              return (
+                <div
+                  key={currentSkill.id || currentSkill.name}
+                  className="p-3.5 rounded-xl border border-slate-100 hover:border-slate-200 bg-white transition-all"
+                >
+                  <div className="flex items-center justify-between text-sm mb-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <strong className="text-slate-800 font-semibold truncate">
+                        {currentSkill.name}
+                      </strong>
+                      {currentSkill.category && (
+                        <span className="text-[11px] text-slate-400 font-normal">
+                          · {currentSkill.category}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-3 shrink-0">
+                      <span className="font-mono text-xs text-slate-600 font-medium">
+                        {haveVal}% / {needVal}%
+                      </span>
+                      {isMet ? (
+                        <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          ✓ Ready
+                        </span>
+                      ) : (
+                        <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+                          Gap: {skillGap}
+                        </span>
+                      )}
+                      {currentSkill.id && (
+                        <button
+                          type="button"
+                          className="text-slate-300 hover:text-red-500 transition-colors p-1"
+                          title={`Remove ${currentSkill.name}`}
+                          onClick={() => deleteSkill(currentSkill.id)}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <Bar value={haveVal} need={needVal} />
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* INLINE ADD SKILL FORM */}
+        <div className="border-t border-slate-100 mt-6 pt-5">
+          <div className="flex flex-col sm:flex-row flex-wrap gap-2.5 items-stretch sm:items-center">
+            <input
+              value={skill}
+              onChange={(e) => setSkill(e.target.value)}
+              placeholder="Skill name (e.g. Python, Docker, SQL)"
+              className="border border-slate-200 rounded-xl px-3.5 py-2 text-sm flex-1 min-w-[180px] focus:outline-none focus:border-teal"
+            />
+
+            <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1">
+                <span className="text-xs text-slate-400">Current %</span>
+                <input
+                  type="number"
+                  value={have}
+                  onChange={(e) => setHave(e.target.value)}
+                  placeholder="Current"
+                  className="border border-slate-200 rounded-xl px-3 py-2 text-sm w-20 text-center focus:outline-none focus:border-teal"
+                  min="0"
+                  max="100"
+                />
+              </div>
+
+              <div className="flex items-center gap-1">
+                <span className="text-xs text-slate-400">Target %</span>
+                <input
+                  type="number"
+                  value={need}
+                  onChange={(e) => setNeed(e.target.value)}
+                  placeholder="Target"
+                  className="border border-slate-200 rounded-xl px-3 py-2 text-sm w-20 text-center focus:outline-none focus:border-teal"
+                  min="0"
+                  max="100"
+                />
+              </div>
+
+              <button
+                type="button"
+                className="btn btn-primary text-sm px-4 py-2 shrink-0"
+                onClick={add}
+                disabled={savingSkill || !skill.trim()}
+              >
+                {savingSkill ? 'Saving...' : 'Add Skill'}
+              </button>
+            </div>
+          </div>
+
+          <p className="text-[11px] text-slate-400 mt-2">
+            Set your current capability percentage and your target goal for {targetRole}.
+          </p>
+        </div>
+      </Card>
+
+      {/* 4. BALANCED 2-COLUMN GRID: DIGITAL SKILL PASSPORT & TODAY'S ACTION */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {/* PASSPORT SUMMARY CARD */}
+        <Card className="flex flex-col justify-between">
           <div>
+            <div className="flex items-start justify-between gap-3 mb-3">
+              <div className="w-10 h-10 rounded-xl bg-tealLight text-teal flex items-center justify-center shrink-0">
+                <FileText size={20} />
+              </div>
+              <span className="text-[10.5px] font-bold text-teal uppercase tracking-wider bg-tealLight px-2.5 py-1 rounded-full">
+                VERIFIED IDENTITY
+              </span>
+            </div>
 
-            <h3>
-              Keep your momentum
+            <h3 className="text-base font-bold text-ink">
+              Digital Skill Passport
             </h3>
-
-            <p>
-              Your profile and market intelligence
-              update as your skills and industry
-              demand change.
+            <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+              Your verified profile and cryptographically signed credentials ready to share with hiring managers.
             </p>
 
+            <div className="grid grid-cols-2 gap-3 mt-4 pt-3 border-t border-slate-100">
+              <div className="bg-slate-50 p-3 rounded-xl">
+                <span className="block text-[11px] text-slate-400 font-medium">Readiness Index</span>
+                <strong className="text-lg font-bold text-teal">{confidenceScore}%</strong>
+              </div>
+              <div className="bg-slate-50 p-3 rounded-xl">
+                <span className="block text-[11px] text-slate-400 font-medium">Skills Verified</span>
+                <strong className="text-lg font-bold text-ink">{enrichedSkills.length} tracked</strong>
+              </div>
+            </div>
           </div>
 
+          <button
+            type="button"
+            className="btn btn-outline text-xs mt-5 w-full flex items-center justify-center gap-2"
+            onClick={() => setShowPassport(value => !value)}
+          >
+            <FileText size={14} />
+            {showPassport ? 'Hide Full Passport' : 'View Full Passport'}
+          </button>
+        </Card>
+
+        {/* TODAY'S BEST ACTION CARD */}
+        <Card className="flex flex-col justify-between">
+          <div>
+            <div className="flex items-start justify-between gap-3 mb-3">
+              <div className="w-10 h-10 rounded-xl bg-amberLight text-amber flex items-center justify-center shrink-0">
+                <Sparkles size={20} />
+              </div>
+              <span className="text-[10.5px] font-bold text-amber uppercase tracking-wider bg-amberLight px-2.5 py-1 rounded-full">
+                RECOMMENDED NEXT STEP
+              </span>
+            </div>
+
+            <h3 className="text-base font-bold text-ink">
+              {highestDemandSkill
+                ? `Prioritize ${highestDemandSkill.name}`
+                : 'Follow Your Career Roadmap'}
+            </h3>
+            <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+              {highestDemandSkill
+                ? `${highestDemandSkill.name} has the strongest market demand signal (${highestDemandSkill.marketDemand || 0}%) in the industry right now.`
+                : 'Take the next milestone in your personalized learning sequence to increase role alignment.'}
+            </p>
+
+            {highestDemandSkill && (
+              <div className="grid grid-cols-2 gap-3 mt-4 pt-3 border-t border-slate-100">
+                <div className="bg-slate-50 p-3 rounded-xl">
+                  <span className="block text-[11px] text-slate-400 font-medium">Employer Demand</span>
+                  <strong className="text-lg font-bold text-amber">{highestDemandSkill.marketDemand || 0}%</strong>
+                </div>
+                <div className="bg-slate-50 p-3 rounded-xl">
+                  <span className="block text-[11px] text-slate-400 font-medium">Active Openings</span>
+                  <strong className="text-lg font-bold text-ink">{highestDemandSkill.totalOpenings || 0} jobs</strong>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <button
+            type="button"
+            className="btn btn-primary text-xs mt-5 w-full flex items-center justify-center gap-2"
+            onClick={openRoadmap}
+          >
+            <span>Explore Learning Roadmap</span>
+            <ArrowRight size={14} />
+          </button>
+        </Card>
+      </div>
+
+      {/* FULL PASSPORT EXPANDABLE VIEW */}
+      {showPassport && (
+        <Card className="border-teal/30 shadow-md">
+          <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+            <h3 className="text-base font-bold text-ink flex items-center gap-2">
+              <FileText size={18} className="text-teal" />
+              <span>Full Digital Skill Passport</span>
+            </h3>
+            <button
+              type="button"
+              className="text-xs text-slate-400 hover:text-slate-600 font-semibold cursor-pointer"
+              onClick={() => setShowPassport(false)}
+            >
+              Close ✕
+            </button>
+          </div>
+
+          <DigitalSkillPassport
+            student={{
+              ...data,
+              studentId: data?.studentId || data?.id || data?.userId,
+              name: data?.name || data?.user?.name || 'Student',
+              email: data?.email || data?.user?.email || '',
+              targetRole,
+              institution:
+                data?.institutionName ||
+                data?.institution ||
+                data?.college ||
+                data?.collegeName ||
+                '',
+              avatar:
+                data?.avatar ||
+                data?.profileImage ||
+                data?.photo ||
+                data?.profilePhoto ||
+                ''
+            }}
+            skills={enrichedSkills}
+            passport={passport}
+            readiness={
+              passport?.readiness?.skillReadiness ??
+              data?.readiness ??
+              intelligence?.readiness ??
+              confidenceScore
+            }
+            marketAlignedCount={
+              passport?.verifiedSkills?.length ??
+              enrichedSkills.filter(skill => Number(skill.gap || 0) <= 10 && Number(skill.marketDemand || 0) > 0).length
+            }
+            skillsToImprove={
+              passport?.skillGaps?.length ??
+              enrichedSkills.filter(skill => Number(skill.gap || 0) > 0).length
+            }
+          />
+        </Card>
+      )}
+
+      {/* 5. AI SKILL MENTOR (BELOVED FEATURE FROM ORIGINAL DASHBOARD) */}
+      <Card>
+        <div className="flex items-start gap-3 mb-4">
+          <div className="w-10 h-10 rounded-xl bg-tealLight text-teal flex items-center justify-center shrink-0">
+            <MessageCircle size={20} />
+          </div>
+          <div>
+            <h3 className="text-lg font-bold text-ink">AI Skill Mentor</h3>
+            <p className="text-sm text-slate-500 mt-0.5">
+              Ask for personalized guidance based on your target role ({targetRole}), capabilities, and assessments.
+            </p>
+          </div>
         </div>
 
+        <div className="flex flex-col sm:flex-row gap-2.5 mt-4">
+          <input
+            value={chat}
+            onChange={(e) => setChat(e.target.value)}
+            className="border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm flex-1 focus:outline-none focus:border-teal"
+            placeholder="e.g. What project should I build to master Docker for Backend Developer?"
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                ask();
+              }
+            }}
+          />
 
-        <div className="student-dashboard-quick-links">
-
-          <div>
-
-            <strong>
-              {skills.length}
-            </strong>
-
-            <span>
-              skills tracked
-            </span>
-
-          </div>
-
-
-          <div>
-
-            <strong>
-              {verifiedSkills}
-            </strong>
-
-            <span>
-              skills at target
-            </span>
-
-          </div>
-
-
-          <div>
-
-            <strong>
-              {assessments.length}
-            </strong>
-
-            <span>
-              assessments completed
-            </span>
-
-          </div>
-
-
-          <div>
-
-            <strong>
-              {confidenceScore}%
-            </strong>
-
-            <span>
-              current confidence
-            </span>
-
-          </div>
-
+          <button
+            type="button"
+            className="btn btn-primary text-sm px-5 py-2.5 shrink-0"
+            onClick={() => ask()}
+            disabled={askingMentor || !chat.trim()}
+          >
+            {askingMentor ? 'Thinking...' : 'Ask Mentor'}
+          </button>
         </div>
 
-      </section>
-
+        {reply && (
+          <div className="mt-4 p-4 sm:p-5 rounded-2xl bg-slate-50/90 border border-slate-200/90 text-sm text-slate-800 leading-relaxed shadow-sm">
+            <div className="flex items-center gap-2 text-teal font-bold text-xs mb-3 pb-2 border-b border-slate-200/60">
+              <BrainCircuit size={16} />
+              <span className="uppercase tracking-wider">Mentor Guidance</span>
+            </div>
+            <div
+              className="student-dashboard-mentor-reply"
+              style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }} children={reply || ''}
+            />
+          </div>
+        )}
+      </Card>
     </div>
-
   );
-
 }

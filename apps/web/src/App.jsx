@@ -1,3 +1,5 @@
+import StudentJourney from './components/student/StudentJourney';
+import AssessmentCenter from './components/student/AssessmentCenter';
 import {
     BrowserRouter,
     Routes,
@@ -7,16 +9,16 @@ import {
     useLocation
 } from 'react-router-dom';
 
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 
 import Layout from './components/Layout';
 import ErrorBoundary from './components/ErrorBoundary';
 
-import Student from './pages/Student';
-import College from './pages/College';
-import Industry from './pages/Industry';
-import Login from './pages/Login';
-import Register from './pages/Register';
+const Student = lazy(() => import('./pages/Student'));
+const College = lazy(() => import('./pages/College'));
+const Industry = lazy(() => import('./pages/Industry'));
+const Login = lazy(() => import('./pages/Login'));
+const Register = lazy(() => import('./pages/Register'));
 
 import {
     getCurrentUser,
@@ -280,7 +282,7 @@ function useAuth() {
 function AuthLoading() {
 
     return (
-        <main className="min-h-screen bg-paper flex items-center justify-center">
+        <main className="min-h-screen bg-paper flex items-center justify-center px-4">
 
             <div className="text-center">
 
@@ -292,7 +294,7 @@ function AuthLoading() {
                     SkillBridge AI
                 </h1>
 
-                <p className="text-sm text-slate-500 mt-2">
+                <p className="text-sm text-muted mt-2">
                     Checking your session...
                 </p>
 
@@ -448,12 +450,7 @@ function StudentRoute({ user }) {
             user={user}
         >
 
-            <Student
-                section={
-                    section ||
-                    'dashboard'
-                }
-            />
+            {(!section || section === 'journey') ? <StudentJourney /> : section === 'assessments' ? <AssessmentCenter /> : <Student section={section || 'dashboard'} />}
 
         </RoleRoute>
     );
@@ -539,7 +536,14 @@ export default function App() {
         <ErrorBoundary>
             <BrowserRouter>
 
-                <Routes>
+                <Suspense
+                    fallback={
+                        <div className="min-h-screen flex items-center justify-center bg-paper text-slate-500 text-sm">
+                            Loading SkillBridge...
+                        </div>
+                    }
+                >
+                    <Routes>
 
                     {/* ==================================================
                         PUBLIC ROUTES
@@ -678,7 +682,8 @@ export default function App() {
                         }
                     />
 
-                </Routes>
+                    </Routes>
+                </Suspense>
 
             </BrowserRouter>
         </ErrorBoundary>

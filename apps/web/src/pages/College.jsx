@@ -1,3 +1,6 @@
+import { academicYear, csvCell } from '../lib/institutionRecords';
+import WorkspaceWorkflow from '../components/WorkspaceWorkflow';
+import ProjectReviewCenter from '../components/college/ProjectReviewCenter';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { api } from '../lib/api';
@@ -155,7 +158,7 @@ function AccreditationExportModal({
 
     if (!isOpen) return null;
 
-    const institutionName = college?.institutionName || college?.name || 'Maharashtra Institute of Technology';
+    const institutionName = college?.institutionName || college?.name || 'Institution name not recorded';
     const reportDate = new Date().toISOString().split('T')[0];
     const alignmentPct = Number(alignment?.alignmentPercentage ?? 0).toFixed(1);
     const coveredCount = alignment?.coveredCount ?? 0;
@@ -168,7 +171,7 @@ function AccreditationExportModal({
         try {
             const rows = [
                 ['INSTITUTIONAL CURRICULUM ALIGNMENT & ACCREDITATION AUDIT REPORT'],
-                ['Institution Name', `"${institutionName}"`],
+                ['Institution Name', institutionName],
                 ['Report Generated Date', reportDate],
                 ['Accreditation Standard Target', 'NBA Criteria 1 & 2 / NAAC Criterion 1 (Curricular Planning)'],
                 ['Overall Curriculum Alignment', `${alignmentPct}%`],
@@ -188,8 +191,8 @@ function AccreditationExportModal({
                 const matchedDemand = demand.find(d => demandLabel(d).toLowerCase() === sName.toLowerCase());
                 const dScore = matchedDemand ? demandValue(matchedDemand) : 0;
                 rows.push([
-                    `"${cName}"`,
-                    `"${sName}"`,
+                    cName,
+                    sName,
                     `${weight}%`,
                     dScore > 0 ? dScore.toFixed(0) : 'N/A',
                     'Curriculum Covered'
@@ -206,7 +209,7 @@ function AccreditationExportModal({
                 const postings = typeof g === 'object' && g?.postingCount != null ? g.postingCount : 'N/A';
                 const openings = typeof g === 'object' && g?.totalOpenings != null ? g.totalOpenings : 'N/A';
                 rows.push([
-                    `"${sName}"`,
+                    sName,
                     dScore,
                     postings,
                     openings,
@@ -214,7 +217,7 @@ function AccreditationExportModal({
                 ]);
             });
 
-            const csvContent = '\uFEFF' + rows.map(r => r.join(',')).join('\r\n');
+            const csvContent = '\uFEFF' + rows.map(r => r.map(csvCell).join(',')).join('\r\n');
             const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
@@ -246,11 +249,11 @@ function AccreditationExportModal({
                                     Institutional Accreditation Report
                                 </h3>
                                 <span className="bg-teal text-white text-[11px] font-semibold px-2 py-0.5 rounded-full uppercase tracking-wider">
-                                    NBA / NAAC Ready
+                                    Accreditation planning
                                 </span>
                             </div>
                             <p className="text-xs text-slate-500">
-                                {institutionName} · Official Curricular Audit Summary
+                                {institutionName} · Curriculum evidence summary
                             </p>
                         </div>
                     </div>
@@ -270,7 +273,7 @@ function AccreditationExportModal({
                         <div>
                             <span className="text-[11px] uppercase font-bold text-slate-500">Alignment Score</span>
                             <p className="text-2xl font-bold text-teal mt-0.5">{alignmentPct}%</p>
-                            <span className="text-[11px] text-emerald-700">✓ Threshold verified</span>
+                            <span className="text-[11px] text-emerald-700">Curriculum coverage estimate</span>
                         </div>
                         <div>
                             <span className="text-[11px] uppercase font-bold text-slate-500">Courses Audited</span>
@@ -297,7 +300,7 @@ function AccreditationExportModal({
                         </div>
                         <div className="flex items-center gap-2">
                             <Calendar className="w-4 h-4 text-teal" />
-                            <span><strong>Audit Cycle:</strong> {reportDate} (AY 2025-26)</span>
+                            <span><strong>Audit Cycle:</strong> {reportDate} (AY {academicYear()})</span>
                         </div>
                         <div className="flex items-center gap-2">
                             <Award className="w-4 h-4 text-teal" />
@@ -305,7 +308,7 @@ function AccreditationExportModal({
                         </div>
                         <div className="flex items-center gap-2">
                             <FileText className="w-4 h-4 text-teal" />
-                            <span><strong>Data Provenance:</strong> Verified PostgreSQL Academic Catalog</span>
+                            <span><strong>Data Provenance:</strong> Recorded PostgreSQL Academic Catalog</span>
                         </div>
                     </div>
 
@@ -350,7 +353,7 @@ function AccreditationExportModal({
                 {/* Modal Footer */}
                 <div className="px-6 py-4 border-t border-slate-100 bg-slate-50/80 flex items-center justify-between gap-3">
                     <p className="text-xs text-slate-500">
-                        Official report exportable in standard CSV format compatible with Microsoft Excel & accreditation portals.
+                        Export recorded curriculum evidence for internal review. Accreditation approval requires an independent assessment.
                     </p>
                     <div className="flex items-center gap-2">
                         <button
@@ -394,6 +397,7 @@ function DashboardView({
     const navigate = useNavigate();
     const [talentSummary, setTalentSummary] = useState(null);
     const [feedbackSummary, setFeedbackSummary] = useState(null);
+    const [institutionalGaps, setInstitutionalGaps] = useState([]);
 
     // Fetch cross-module summaries for pulse cards
     useEffect(() => {
@@ -407,6 +411,12 @@ function DashboardView({
         api('/college/me/employer-feedback')
             .then(res => {
                 if (active && res?.summary) setFeedbackSummary(res.summary);
+            })
+            .catch(() => {});
+
+        api('/college/me/intelligence/curriculum-gaps')
+            .then(res => {
+                if (active) setInstitutionalGaps(safeArray(res?.gaps).slice(0, 6));
             })
             .catch(() => {});
 
@@ -428,7 +438,7 @@ function DashboardView({
         return gaps.slice(0, 4);
     }, [gaps]);
 
-    const institutionName = data.college?.institutionName || data.college?.name || 'Maharashtra Institute of Technology';
+    const institutionName = data.college?.institutionName || data.college?.name || 'Institution name not recorded';
 
     return (
         <div className="p-6 lg:p-10 max-w-7xl space-y-6">
@@ -481,7 +491,13 @@ function DashboardView({
             {/* ==================================================
                 QUICK ACTIONS TOOLBAR
             ================================================== */}
-            <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-white rounded-xl border border-slate-200/80 shadow-xs">
+            <section className="quick-actions" aria-labelledby="college-quick-actions">
+                <div className="quick-actions-heading">
+                    <div>
+                        <p className="workspace-eyebrow">Priority actions</p>
+                        <h2 id="college-quick-actions">Shape the next curriculum decision</h2>
+                    </div>
+                </div>
                 <div className="flex flex-wrap items-center gap-2">
                     <button
                         onClick={() => navigate('/college/curriculum')}
@@ -523,7 +539,7 @@ function DashboardView({
                         Refresh Signals
                     </button>
                 </div>
-            </div>
+            </section>
 
             {error && (
                 <Card className="border-red-200 bg-red-50/70">
@@ -533,6 +549,31 @@ function DashboardView({
                     </p>
                 </Card>
             )}
+
+            <Card>
+                <div className="flex items-start justify-between gap-3 mb-4">
+                    <div>
+                        <h3 className="font-semibold text-slate-900">Industry to curriculum</h3>
+                        <p className="text-xs text-slate-500 mt-1">Live industry skills compared with this college&apos;s mapped courses.</p>
+                    </div>
+                    <span className="text-[11px] font-semibold uppercase tracking-wide text-teal">PostgreSQL</span>
+                </div>
+                {institutionalGaps.length === 0 ? (
+                    <p className="text-xs text-slate-500">No uncovered or partially covered industry skills are currently recorded.</p>
+                ) : (
+                    <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                        {institutionalGaps.map(skill => (
+                            <div key={skill.skillId} className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                                <div className="flex items-center justify-between gap-2">
+                                    <span className="text-sm font-semibold text-slate-800">{skill.skillName}</span>
+                                    <span className="text-[10px] font-bold uppercase text-amber-700">{skill.status.replaceAll('_', ' ')}</span>
+                                </div>
+                                <p className="mt-1 text-xs text-slate-500">{skill.courseCount ? `${skill.courseCount} course${skill.courseCount === 1 ? '' : 's'}` : 'Not covered'} · {skill.postingCount} postings</p>
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </Card>
 
             {/* ==================================================
                 KEY METRICS
@@ -567,7 +608,7 @@ function DashboardView({
                     />
                     <div className="mt-2 flex items-center gap-1.5 text-[11px] text-slate-500 font-medium">
                         <Sparkles className="w-3.5 h-3.5 text-teal" />
-                        <span>Verified industry matches</span>
+                        <span>Recorded industry matches</span>
                     </div>
                 </Card>
 
@@ -737,7 +778,7 @@ function DashboardView({
                                 <div className="flex items-center gap-2">
                                     <Users className="w-4 h-4 text-teal" />
                                     <h4 className="font-semibold text-slate-900 text-sm">
-                                        Verified Student Talent Pipeline
+                                        Recorded Student Talent Pipeline
                                     </h4>
                                 </div>
                                 <p className="text-xs text-slate-500">
@@ -758,19 +799,19 @@ function DashboardView({
                             <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-100 text-center">
                                 <span className="text-[11px] text-slate-500 block">Assessed</span>
                                 <strong className="text-base text-slate-800 font-bold">
-                                    {talentSummary?.totalCandidates ?? talentSummary?.verifiedCandidates ?? '10+'}
+                                    {talentSummary?.totalCandidates ?? talentSummary?.verifiedCandidates ?? 'Not recorded'}
                                 </strong>
                             </div>
                             <div className="p-2.5 rounded-lg bg-emerald-50 border border-emerald-100 text-center">
                                 <span className="text-[11px] text-emerald-700 block">Industry Ready</span>
                                 <strong className="text-base text-emerald-700 font-bold">
-                                    {talentSummary?.industryReady ?? '4'}
+                                    {talentSummary?.industryReady ?? 'Not recorded'}
                                 </strong>
                             </div>
                             <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-100 text-center">
                                 <span className="text-[11px] text-amber-700 block">Avg Match</span>
                                 <strong className="text-base text-amber-700 font-bold">
-                                    {talentSummary?.averageMatchScore ? `${Math.round(talentSummary.averageMatchScore)}%` : '74%'}
+                                    {talentSummary?.averageMatchScore != null ? `${Math.round(talentSummary.averageMatchScore)}%` : 'Not recorded'}
                                 </strong>
                             </div>
                         </div>
@@ -787,7 +828,7 @@ function DashboardView({
                                     </h4>
                                 </div>
                                 <p className="text-xs text-slate-500">
-                                    Real verified employer surveys reporting urgent graduate skill deficits.
+                                    Real recorded employer surveys reporting urgent graduate skill deficits.
                                 </p>
                             </div>
 
@@ -854,7 +895,7 @@ function DashboardView({
             ================================================== */}
             <div className="text-xs text-slate-500 flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200">
                 <span className="font-mono font-semibold text-slate-700">
-                    Verified Data Origin:
+                    Recorded Data Origin:
                 </span>
                 <span>
                     PostgreSQL institutional courses · GenAI skill mappings · Live job postings & employer surveys
@@ -1439,7 +1480,7 @@ function SkillGapView({
 
             <div className="text-xs text-slate-500 flex items-center gap-2 pt-2 border-t border-slate-200">
                 <span className="font-mono font-semibold text-slate-700">Audit Provenance:</span>
-                <span>Curriculum coverage evaluated against verified PostgreSQL market postings and industry importance weights.</span>
+                <span>Curriculum coverage evaluated against stored market postings and industry importance weights.</span>
             </div>
 
         </div>
@@ -1786,7 +1827,7 @@ function WhatIfView({
                             Ready to simulate "{demandLabel(selectedDemand)}":
                         </p>
                         <p className="muted text-xs mt-1">
-                            Click <strong>Run Simulation</strong> to compute the exact institutional alignment delta against verified PostgreSQL catalog data.
+                            Click <strong>Run Simulation</strong> to compute the exact institutional alignment delta against stored catalog data.
                         </p>
                     </div>
                 )}
@@ -2536,9 +2577,9 @@ function TalentPipelineView() {
                 ['Export Date', dateStr],
                 ['Total Evaluated Candidates', candidates.length],
                 ['Filtered Matches', filteredCandidates.length],
-                ['Data Source', 'SkillBridge Verified Student Records + PostgreSQL Job Openings'],
+                ['Data Source', 'SkillBridge Recorded Student Records + PostgreSQL Job Openings'],
                 [],
-                ['Student Name', 'Target Role', 'Matched Verified Skills', 'Readiness Score (%)', 'Market Demand (%)', 'Match Score (%)']
+                ['Student Name', 'Target Role', 'Matched Recorded Skills', 'Readiness Score (%)', 'Market Demand (%)', 'Match Score (%)']
             ];
 
             filteredCandidates.forEach(c => {
@@ -2584,7 +2625,7 @@ function TalentPipelineView() {
                         <div className="college-empty-icon">◎</div>
                         <h2>Loading Talent Pipeline</h2>
                         <p>
-                            Matching verified student skills against live
+                            Matching recorded student skills against live
                             industry demand...
                         </p>
                     </div>
@@ -2620,19 +2661,19 @@ function TalentPipelineView() {
             <Header
                 eyebrow="College · Industry connection"
                 title="Talent Pipeline"
-                description="Connect verified student capabilities with live industry demand."
+                description="Connect recorded student capabilities with live industry demand."
             />
 
             <div className="college-stats-grid">
 
                 <Stat
-                    label="Verified candidates"
+                    label="Recorded candidates"
                     value={formatNumber(
                         summary.totalCandidates ??
                         summary.verifiedCandidates ??
                         candidates.length
                     )}
-                    hint="Students with verified skill records"
+                    hint="Students with recorded skill records"
                 />
 
                 <Stat
@@ -2671,7 +2712,7 @@ function TalentPipelineView() {
                 <div className="college-card-header">
                     <div>
                         <div className="college-eyebrow">
-                            Verified talent
+                            Recorded talent
                         </div>
 
                         <h2>Industry-ready student pipeline</h2>
@@ -2710,7 +2751,7 @@ function TalentPipelineView() {
                             type="text"
                             value={searchQuery}
                             onChange={e => setSearchQuery(e.target.value)}
-                            placeholder="Filter candidates by name, target role, or verified skill..."
+                            placeholder="Filter candidates by name, target role, or recorded skill..."
                             className="w-full pl-9 pr-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-hidden focus:border-teal"
                         />
                     </div>
@@ -2901,7 +2942,7 @@ function TalentPipelineView() {
                     <div className="college-info-item">
                         <span>01</span>
                         <div>
-                            <strong>Verified student skills</strong>
+                            <strong>Recorded student skills</strong>
                             <p>
                                 Uses recorded student skill levels from the
                                 platform rather than manually entered
@@ -3026,7 +3067,7 @@ function EmployerFeedbackView() {
                 ['Export Date', dateStr],
                 ['Total Survey Records', feedback.length],
                 ['Filtered Records', filteredFeedback.length],
-                ['Data Source', 'SkillBridge Verified Employer Surveys'],
+                ['Data Source', 'SkillBridge Recorded Employer Surveys'],
                 [],
                 ['Employer Source', 'Role', 'Skill / Area', 'District', 'Demand (%)', 'Shortage Severity (%)', 'Future Relevance (%)', 'Feedback Comment', 'Survey Date']
             ];
@@ -3090,7 +3131,7 @@ function EmployerFeedbackView() {
                         <h2>Loading Employer Feedback</h2>
 
                         <p>
-                            Reading verified employer survey signals...
+                            Reading recorded employer survey signals...
                         </p>
                     </div>
                 </Card>
@@ -3128,7 +3169,7 @@ function EmployerFeedbackView() {
                 <Header
                     eyebrow="College · Industry connection"
                     title="Employer Feedback"
-                    description="Use verified employer survey signals to understand skill demand, shortages and future relevance."
+                    description="Use recorded employer survey signals to understand skill demand, shortages and future relevance."
                 />
 
                 <Card>
@@ -3138,11 +3179,11 @@ function EmployerFeedbackView() {
                             □
                         </div>
 
-                        <h2>No verified employer feedback yet</h2>
+                        <h2>No recorded employer feedback yet</h2>
 
                         <p>
                             Employer survey signals will appear here once
-                            verified records are available in the platform.
+                            recorded records are available in the platform.
                             No artificial ratings or readiness scores are
                             generated.
                         </p>
@@ -3171,7 +3212,7 @@ function EmployerFeedbackView() {
             <Header
                 eyebrow="College · Industry connection"
                 title="Employer Feedback"
-                description="Verified industry survey signals showing demand, skill shortages and future relevance."
+                description="Recorded industry survey signals showing demand, skill shortages and future relevance."
             />
 
             {/* SUMMARY */}
@@ -3185,7 +3226,7 @@ function EmployerFeedbackView() {
                         summary.totalRecords ??
                         feedback.length
                     )}
-                    hint="Verified survey signals"
+                    hint="Recorded survey signals"
                 />
 
                 <Stat
@@ -3354,7 +3395,7 @@ function EmployerFeedbackView() {
                         <h3>No feedback records available</h3>
 
                         <p>
-                            There are currently no verified employer survey
+                            There are currently no recorded employer survey
                             records to display.
                         </p>
 
@@ -3702,7 +3743,11 @@ function EmployerFeedbackView() {
  * ============================================================
  */
 
-export default function College({
+export default function College(props) {
+    return <><WorkspaceWorkflow role="college" section={props.section || 'curriculum'} /><CollegePage {...props} /></>;
+}
+
+function CollegePage({
     section = 'curriculum'
 }) {
     const location = useLocation();
@@ -4214,6 +4259,8 @@ export default function College({
      * ==========================================================
      */
 
+    useEffect(() => { setRoiResult(null); }, [roi.costPerStudent, roi.students, roi.gain]);
+
     const runROI =
         () => {
 
@@ -4241,11 +4288,13 @@ export default function College({
                 !Number.isFinite(gain) ||
                 cost <= 0 ||
                 students <= 0 ||
+                !Number.isInteger(students) ||
+                gain > 100 ||
                 gain <= 0
             ) {
 
                 setError(
-                    'Enter valid positive values for cost, students and gain.'
+                    'Enter a positive cost, a whole number of students, and an assumed gain between 0 and 100 percentage points.'
                 );
 
                 return;
@@ -4253,6 +4302,7 @@ export default function College({
             }
 
 
+            setError('');
             const totalCost =
                 cost * students;
 
@@ -4304,6 +4354,8 @@ export default function College({
      * DASHBOARD
      * ==========================================================
      */
+
+    if (section === 'project-reviews') return <ProjectReviewCenter />;
 
     if (section === 'dashboard') {
         return (
@@ -4909,7 +4961,7 @@ export default function College({
 
                     <p className="muted text-sm mt-1">
                         GenAI analyzes the course syllabus and maps
-                        it against verified industry skills.
+                        it against recorded industry skills.
                     </p>
 
                 </div>
@@ -4964,7 +5016,7 @@ export default function College({
 
                             <span className="muted text-sm">
                                 GenAI is mapping the syllabus to
-                                verified PostgreSQL skills...
+                                stored skills...
                             </span>
 
                         )}
@@ -5766,7 +5818,7 @@ export default function College({
             <Card className="mt-5">
 
                 <h3 className="font-semibold">
-                    Training ROI calculator
+                    Training cost planner
                 </h3>
 
 
@@ -5828,7 +5880,7 @@ export default function College({
 
                     <label className="text-xs muted">
 
-                        Expected gain %
+                        Assumed alignment gain (percentage points)
 
                         <input
                             type="number"
@@ -5857,7 +5909,7 @@ export default function College({
                     className="btn btn-primary mt-4"
                     onClick={runROI}
                 >
-                    Calculate ROI
+                    Calculate training cost
                 </button>
 
 

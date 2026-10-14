@@ -21,9 +21,23 @@ services:
         value: production
       - key: JWT_SECRET
         generateValue: true
-      - key: GEMINI_API_KEY
+      - key: OPENROUTER_API_KEY
         sync: false
+      - key: OPENROUTER_MODEL
+        value: openrouter/free
       - key: GROQ_API_KEY
         sync: false
       - key: GROQ_MODEL
         value: qwen/qwen3.8-27b
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: AI_PROVIDER_ROTATION
+        value: openrouter,groq,gemini
+      - key: AI_PROVIDER_COOLDOWN_MS
+        value: '60000'
+      - key: AI_PROVIDER_TIMEOUT_MS
+        value: '30000'
+      - key: AI_MAX_PROVIDER_ATTEMPTS
+        value: '3'

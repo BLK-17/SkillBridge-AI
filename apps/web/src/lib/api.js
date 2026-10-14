@@ -35,6 +35,88 @@ const VALID_ROLES = new Set([
 
 /*
  * ============================================================
+ * IN-MEMORY RESPONSE CACHE (QuizHub pattern transfer)
+ * ============================================================
+ *
+ * Provides zero-layout-shift navigation by caching GET responses
+ * in memory with route-specific TTLs.
+ *
+ * - cachedFetch(path): Returns cached data if within TTL, else fetches fresh
+ * - getCacheSync(path): Synchronous read for useState initializers
+ * - invalidateCache(pattern): Clears matching cache entries on writes
+ * ============================================================
+ */
+
+const _cache = new Map();
+
+const CACHE_TTLS = {
+    '/intelligence/':     60000,   // 60s — market data changes slowly
+    '/students/me':       30000,   // 30s — profile data
+    '/college/me':        45000,   // 45s — college data
+    '/industry/':         30000,   // 30s — industry data
+    '/roadmap/me':        30000,   // 30s — roadmap data
+};
+
+function getCacheTTL(path) {
+    for (const [prefix, ttl] of Object.entries(CACHE_TTLS)) {
+        if (path.startsWith(prefix)) return ttl;
+    }
+    return 0; // No caching by default
+}
+
+/**
+ * Synchronous cache read for useState initializers.
+ * Usage: const [data, setData] = useState(() => getCacheSync('/students/me'))
+ */
+export function getCacheSync(path) {
+    const entry = _cache.get(path);
+    if (entry && Date.now() < entry.expiresAt) {
+        return entry.data;
+    }
+    return null;
+}
+
+/**
+ * Fetch with cache. Returns cached data if within TTL.
+ * Falls back to fresh fetch and caches the result.
+ */
+export async function cachedFetch(path, options = {}) {
+    const ttl = getCacheTTL(path);
+
+    // Check cache for GET requests
+    if (ttl > 0 && (!options.method || options.method === 'GET')) {
+        const cached = getCacheSync(path);
+        if (cached) return cached;
+    }
+
+    // Fetch fresh data
+    const data = await api(path, options);
+
+    // Cache the result if GET and cacheable
+    if (ttl > 0 && (!options.method || options.method === 'GET')) {
+        _cache.set(path, { data, expiresAt: Date.now() + ttl });
+    }
+
+    return data;
+}
+
+/**
+ * Invalidate cache entries matching a prefix pattern.
+ * Call after POST/PUT/DELETE operations.
+ */
+export function invalidateCache(prefix = '') {
+    if (!prefix) {
+        _cache.clear();
+        return;
+    }
+    for (const key of _cache.keys()) {
+        if (key.startsWith(prefix)) _cache.delete(key);
+    }
+}
+
+
+/*
+ * ============================================================
  * AUTH EVENT
  * ============================================================
  */
@@ -345,6 +427,8 @@ export function clearAuth(
 
     removeCurrentUser();
 
+    /* Flush response cache on session end */
+    _cache.clear();
 
     if (notify) {
 
@@ -383,6 +467,17 @@ export async function api(
         typeof FormData !== 'undefined' &&
         options.body instanceof FormData;
 
+    const isJsonBody =
+        options.body != null &&
+        typeof options.body === 'object' &&
+        !isFormData &&
+        !(typeof Blob !== 'undefined' && options.body instanceof Blob) &&
+        !(typeof ArrayBuffer !== 'undefined' && options.body instanceof ArrayBuffer) &&
+        !(typeof URLSearchParams !== 'undefined' && options.body instanceof URLSearchParams);
+
+    const requestBody = isJsonBody
+        ? JSON.stringify(options.body)
+        : options.body;
 
     const headers = {
 
@@ -457,7 +552,8 @@ export async function api(
                 requestUrl,
                 {
                     ...options,
-                    headers
+                    headers,
+                    ...(requestBody !== undefined ? { body: requestBody } : {})
                 }
             );
 

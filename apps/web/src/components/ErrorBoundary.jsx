@@ -51,23 +51,23 @@ export default class ErrorBoundary extends React.Component {
                 this.state.error?.message || 'An unexpected application error occurred.';
 
             return (
-                <div className="min-h-screen bg-[#f5f6f3] flex items-center justify-center p-6 text-[#16232e]">
-                    <div className="max-w-lg w-full bg-white rounded-2xl border border-[#dce6e2] p-8 shadow-sm text-center">
-                        <div className="w-16 h-16 rounded-full bg-[#fbeae8] text-[#c93b2b] mx-auto flex items-center justify-center mb-5 border border-[#f5c6cb]">
+                <div className="min-h-screen bg-paper flex items-center justify-center p-6 text-ink">
+                    <div className="max-w-lg w-full card p-8 shadow-sm text-center">
+                        <div className="w-16 h-16 rounded-full bg-red-50 text-red-600 mx-auto flex items-center justify-center mb-5 border border-red-200">
                             <AlertTriangle size={30} />
                         </div>
 
-                        <h1 className="text-2xl font-semibold text-[#132d3d] mb-2 display">
+                        <h1 className="text-2xl font-semibold text-ink mb-2 display">
                             Something went wrong
                         </h1>
 
-                        <p className="text-sm text-[#6b776e] mb-6 leading-relaxed">
+                        <p className="text-sm text-muted mb-6 leading-relaxed">
                             {this.props.message ||
                                 'A view-level error occurred while rendering this screen. Your data is safe.'}
                         </p>
 
-                        <div className="bg-[#f9faf9] border border-[#e2ece8] rounded-xl p-3.5 mb-6 text-left">
-                            <p className="text-xs font-mono text-[#8a382c] break-all leading-normal">
+                        <div className="bg-paper border border-borderSoft rounded-xl p-3.5 mb-6 text-left">
+                            <p className="text-xs font-mono text-red-700 break-all leading-normal">
                                 {errorMessage}
                             </p>
                         </div>
@@ -76,7 +76,7 @@ export default class ErrorBoundary extends React.Component {
                             <button
                                 type="button"
                                 onClick={this.handleReset}
-                                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#2f6f62] hover:bg-[#275c51] text-white rounded-xl text-sm font-medium transition-colors shadow-sm"
+                                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-teal hover:bg-tealDark text-white rounded-xl text-sm font-medium transition-colors shadow-sm"
                             >
                                 <RotateCcw size={15} />
                                 Try again
@@ -85,7 +85,7 @@ export default class ErrorBoundary extends React.Component {
                             <button
                                 type="button"
                                 onClick={this.handleReload}
-                                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-white hover:bg-[#eaf5f1] text-[#28695e] border border-[#b9d5cd] rounded-xl text-sm font-medium transition-colors"
+                                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-white hover:bg-tealLight text-teal border border-teal/30 rounded-xl text-sm font-medium transition-colors"
                             >
                                 <RefreshCw size={15} />
                                 Reload
@@ -94,7 +94,7 @@ export default class ErrorBoundary extends React.Component {
                             <button
                                 type="button"
                                 onClick={this.handleGoHome}
-                                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-white hover:bg-[#f1f3f2] text-[#475569] border border-[#cbd5e1] rounded-xl text-sm font-medium transition-colors"
+                                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 rounded-xl text-sm font-medium transition-colors"
                             >
                                 <Home size={15} />
                                 Home

@@ -1,11 +1,15 @@
+import { projectReviewRouter } from './projectReviews.js';
 import { Router } from 'express';
 import { store } from '../services/store.js';
 import { pool } from '../services/db.js';
 import { requireRole } from '../middleware/role.js';
+import { generateAI as centralGenerateAI } from '../services/ai/provider.js';
+import { getCollegeCurriculumGaps } from '../services/institutionalIntelligenceService.js';
 
 const router = Router();
 
 router.use(requireRole('college'));
+router.use(projectReviewRouter);
 
 /*
  * ============================================================
@@ -66,104 +70,8 @@ function getGroqModels() {
  * ============================================================
  */
 
-async function generateAI(messages) {
-    const apiKey =
-        process.env.GROQ_API_KEY;
-
-    if (!apiKey) {
-        throw new Error(
-            'GROQ_API_KEY is not configured'
-        );
-    }
-
-    let lastError = null;
-
-    for (const model of getGroqModels()) {
-        try {
-            const response = await fetch(
-                'https://api.groq.com/openai/v1/chat/completions',
-                {
-                    method: 'POST',
-
-                    headers: {
-                        Authorization:
-                            `Bearer ${apiKey}`,
-
-                        'Content-Type':
-                            'application/json'
-                    },
-
-                    body: JSON.stringify({
-                        model,
-                        temperature: 0.1,
-                        messages
-                    })
-                }
-            );
-
-            const text =
-                await response.text();
-
-            if (!response.ok) {
-                lastError =
-                    new Error(
-                        `Groq ${response.status}: ${text}`
-                    );
-
-                if (
-                    [429, 502, 503, 504]
-                        .includes(response.status)
-                ) {
-                    continue;
-                }
-
-                throw lastError;
-            }
-
-            const data =
-                JSON.parse(text);
-
-            const content =
-                data?.choices?.[0]?.message?.content;
-
-            if (!content) {
-                lastError =
-                    new Error(
-                        'Groq returned empty content'
-                    );
-
-                continue;
-            }
-
-            return {
-                content,
-                model
-            };
-
-        } catch (error) {
-            lastError = error;
-
-            if (
-                String(error?.message || '')
-                    .includes('Groq 429')
-            ) {
-                continue;
-            }
-
-            if (
-                String(error?.message || '')
-                    .includes('Groq 5')
-            ) {
-                continue;
-            }
-
-            throw error;
-        }
-    }
-
-    throw lastError ||
-    new Error('All Groq models failed');
-}
+const generateAI = ({ system, user, temperature = 0.1, maxTokens = 1200, jsonMode = false }) =>
+    centralGenerateAI({ system, user, temperature, maxTokens, jsonMode });
 
 /*
  * ============================================================
@@ -1501,6 +1409,15 @@ router.get(
     }
 );
 
+router.get('/me/intelligence/curriculum-gaps', async (req, res) => {
+    try {
+        return res.json(await getCollegeCurriculumGaps(req.user.userId));
+    } catch (error) {
+        console.error('College curriculum gap intelligence error:', error);
+        return res.status(500).json({ error: 'Unable to load institutional curriculum gaps' });
+    }
+});
+
 /*
  * ============================================================
  * POST /api/college/me/simulation
@@ -1693,6 +1610,9 @@ router.post(
                 source:
                     'PostgreSQL Live Simulation',
 
+                label:
+                    'SIMULATION - NOT SAVED',
+
                 skill:
                     skillResult.rows[0],
 
@@ -1708,6 +1628,20 @@ router.post(
 
                 alignmentGain:
                     after - before,
+
+                current: {
+                    alignment: before,
+                    coverageWeight: Number(covered.get(skillId) || 0)
+                },
+
+                simulated: {
+                    alignment: after,
+                    coverageWeight: Math.max(Number(covered.get(skillId) || 0), coverageWeight)
+                },
+
+                changes: {
+                    alignment: after - before
+                },
 
                 explanation:
                     after > before
@@ -3341,6 +3275,244 @@ router.get(
         }
     }
 );
+
+
+/*
+ * ============================================================
+ * BULK COURSE IMPORT (QuizHub pattern transfer)
+ * ============================================================
+ *
+ * Accepts a JSON array of { name, description } course objects.
+ * Validates each row, checks for duplicates, and imports valid courses.
+ * Returns row-level error report.
+ *
+ * POST /api/college/me/courses/bulk
+ * Body: { courses: [{ name, description }, ...] }
+ * ============================================================
+ */
+
+router.post('/me/courses/bulk', async (req, res) => {
+    try {
+        const userId = req.user.userId || req.user.id;
+        const { courses } = req.body;
+
+        if (!Array.isArray(courses) || courses.length === 0) {
+            return res.status(400).json({
+                error: 'courses array is required and must not be empty'
+            });
+        }
+
+        if (courses.length > 100) {
+            return res.status(400).json({
+                error: 'Maximum 100 courses per bulk import'
+            });
+        }
+
+        // Fetch existing courses for this college
+        const existingResult = await pool.query(
+            `SELECT LOWER(name) AS name FROM college_courses WHERE college_user_id = $1`,
+            [userId]
+        );
+        const existingNames = new Set(existingResult.rows.map(r => r.name));
+
+        const imported = [];
+        const errors = [];
+        const seenNames = new Set();
+
+        for (let i = 0; i < courses.length; i++) {
+            const row = courses[i];
+            const rowNum = i + 1;
+            const name = String(row?.name || '').trim();
+            const description = String(row?.description || '').trim();
+
+            // Validate name
+            if (!name || name.length < 2) {
+                errors.push({ row: rowNum, field: 'name', message: 'Course name is required (min 2 chars)' });
+                continue;
+            }
+
+            if (name.length > 200) {
+                errors.push({ row: rowNum, field: 'name', message: 'Course name too long (max 200 chars)' });
+                continue;
+            }
+
+            // Validate description
+            if (!description || description.length < 10) {
+                errors.push({ row: rowNum, field: 'description', message: 'Description required (min 10 chars)' });
+                continue;
+            }
+
+            // Check for duplicates within this upload
+            if (seenNames.has(name.toLowerCase())) {
+                errors.push({ row: rowNum, field: 'name', message: `Duplicate within upload: "${name}"` });
+                continue;
+            }
+
+            // Check against existing DB courses
+            if (existingNames.has(name.toLowerCase())) {
+                errors.push({ row: rowNum, field: 'name', message: `Already exists in your courses: "${name}"` });
+                continue;
+            }
+
+            // Insert valid course
+            try {
+                const result = await pool.query(
+                    `INSERT INTO college_courses (college_user_id, name, description)
+                     VALUES ($1, $2, $3) RETURNING id, name, description`,
+                    [userId, name, description]
+                );
+                imported.push(result.rows[0]);
+                seenNames.add(name.toLowerCase());
+                existingNames.add(name.toLowerCase());
+            } catch (insertErr) {
+                errors.push({ row: rowNum, field: 'name', message: insertErr.message });
+            }
+        }
+
+        // Log the bulk import
+        const { logAudit } = await import('../services/audit.js');
+        logAudit({
+            userId,
+            userEmail: req.user.email,
+            userRole: 'college',
+            action: 'BULK_IMPORT',
+            entityType: 'course',
+            details: { importedCount: imported.length, errorCount: errors.length, totalRows: courses.length },
+            ipAddress: req.ip,
+        });
+
+        res.status(201).json({
+            message: `Imported ${imported.length} courses, ${errors.length} skipped`,
+            imported: imported.length,
+            skipped: errors.length,
+            total: courses.length,
+            courses: imported,
+            errors,
+        });
+
+    } catch (err) {
+        console.error('Bulk course import error:', err);
+        res.status(500).json({ error: err.message || 'Bulk import failed' });
+    }
+});
+
+
+/*
+ * ============================================================
+ * ALIGNMENT HISTORY (QuizHub version history pattern)
+ * ============================================================
+ *
+ * Returns chronological snapshots of this college's curriculum
+ * alignment trajectory over time.
+ *
+ * GET /api/college/me/alignment/history
+ * ============================================================
+ */
+
+router.get('/me/alignment/history', async (req, res) => {
+    try {
+        const userId = req.user.userId || req.user.id;
+
+        const result = await pool.query(
+            `SELECT id, alignment_pct, covered_skills, total_demand_skills,
+                    course_count, top_gaps, trigger_action, trigger_details, created_at
+             FROM alignment_snapshots
+             WHERE college_user_id = $1
+             ORDER BY created_at DESC
+             LIMIT 50`,
+            [userId]
+        );
+
+        const snapshots = result.rows;
+
+        // Compute trend
+        let trend = null;
+        if (snapshots.length >= 2) {
+            const latest = Number(snapshots[0].alignment_pct);
+            const oldest = Number(snapshots[snapshots.length - 1].alignment_pct);
+            trend = {
+                current: latest,
+                oldest: oldest,
+                change: Math.round((latest - oldest) * 100) / 100,
+                direction: latest > oldest ? 'improving' : latest < oldest ? 'declining' : 'stable',
+                dataPoints: snapshots.length,
+            };
+        }
+
+        res.json({
+            snapshots,
+            trend,
+            totalSnapshots: snapshots.length,
+        });
+
+    } catch (err) {
+        console.error('Alignment history error:', err);
+        res.status(500).json({ error: err.message || 'Failed to load alignment history' });
+    }
+});
+
+
+/*
+ * ============================================================
+ * CAPTURE ALIGNMENT SNAPSHOT (internal helper)
+ * ============================================================
+ *
+ * POST /api/college/me/alignment/snapshot
+ * Manually trigger a snapshot capture of current alignment state.
+ * ============================================================
+ */
+
+router.post('/me/alignment/snapshot', async (req, res) => {
+    try {
+        const userId = req.user.userId || req.user.id;
+        const { triggerAction = 'manual_snapshot', triggerDetails = null } = req.body || {};
+
+        // Calculate current alignment
+        const alignResult = await pool.query(
+            `SELECT COUNT(DISTINCT csm.skill_id) AS covered
+             FROM college_courses cc
+             JOIN course_skill_mappings csm ON csm.course_id = cc.id
+             WHERE cc.college_user_id = $1`,
+            [userId]
+        );
+
+        const courseCountResult = await pool.query(
+            `SELECT COUNT(*) AS cnt FROM college_courses WHERE college_user_id = $1`,
+            [userId]
+        );
+
+        const demandResult = await pool.query(
+            `SELECT COUNT(DISTINCT jps.skill_id) AS total
+             FROM job_postings jp
+             JOIN job_posting_skills jps ON jps.job_posting_id = jp.id
+             WHERE jp.posted_at >= NOW() - INTERVAL '180 days'`
+        );
+
+        const covered = parseInt(alignResult.rows[0]?.covered || 0);
+        const total = parseInt(demandResult.rows[0]?.total || 1);
+        const courseCount = parseInt(courseCountResult.rows[0]?.cnt || 0);
+        const alignmentPct = Math.round((covered / Math.max(total, 1)) * 10000) / 100;
+
+        await pool.query(
+            `INSERT INTO alignment_snapshots
+             (college_user_id, alignment_pct, covered_skills, total_demand_skills, course_count, trigger_action, trigger_details)
+             VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+            [userId, alignmentPct, covered, total, courseCount, triggerAction, triggerDetails ? JSON.stringify(triggerDetails) : null]
+        );
+
+        res.status(201).json({
+            message: 'Alignment snapshot captured',
+            alignment_pct: alignmentPct,
+            covered_skills: covered,
+            total_demand_skills: total,
+            course_count: courseCount,
+        });
+
+    } catch (err) {
+        console.error('Alignment snapshot error:', err);
+        res.status(500).json({ error: err.message || 'Failed to capture snapshot' });
+    }
+});
 
 
 /*

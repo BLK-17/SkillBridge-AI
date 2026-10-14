@@ -1,3 +1,9 @@
+import dotenv from 'dotenv';
+import path from 'path';
+import { fileURLToPath } from 'url';
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -10,6 +16,15 @@ import { aiRouter } from './routes/ai.js';
 import { authRouter } from './routes/auth.js';
 import { intelligenceRouter } from './routes/intelligence.js';
 import { roadmapRouter } from './routes/roadmap.js';
+import {
+    analyzeJobDescription,
+    analyzeResumeText,
+    analyzeSkillGap,
+    buildNlpOutput,
+    extractSkills,
+    normalizeText,
+    tokenize
+} from './services/nlpService.js';
 
 import {
     authenticateToken,
@@ -17,9 +32,20 @@ import {
 } from './middleware/authMiddleware.js';
 import { closeDatabase } from './services/db.js';
 import { initDatabase } from './initDb.js';
+import { getProviderHealthSnapshot } from './services/ai/provider.js';
+
+/* ── Cross-project governance (QuizHub → SkillBridge transfer) ── */
+import { requestId, errorHandler } from './middleware/errorHandler.js';
+import { authLimiter, registerLimiter, aiLimiter } from './middleware/rateLimiter.js';
 
 
 const app = express();
+const requestMetrics = {
+    total: 0,
+    errors: 0,
+    totalLatencyMs: 0,
+    byStatus: {}
+};
 
 
 /*
@@ -55,12 +81,11 @@ const allowedOrigins = [
 app.use(
     cors({
         origin: (origin, callback) => {
-            // Allow requests with no origin (mobile apps, curl, docker health checks) or matching origins
+            // Allow non-browser clients and explicitly configured browser origins.
             if (
                 !origin ||
                 allowedOrigins.includes(origin) ||
-                origin.endsWith('.netlify.app') ||
-                process.env.NODE_ENV !== 'production'
+                (process.env.ALLOW_NETLIFY_ORIGINS === 'true' && origin.endsWith('.netlify.app'))
             ) {
                 return callback(null, true);
             }
@@ -68,7 +93,7 @@ app.use(
         },
         credentials: true,
         methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-        allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With']
+        allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'X-Request-ID']
     })
 );
 
@@ -89,8 +114,23 @@ app.use((err, req, res, next) => {
     next(err);
 });
 
+/* Request ID for structured error correlation */
+app.use(requestId);
+
+app.use((req, res, next) => {
+    const startedAt = Date.now();
+    res.on('finish', () => {
+        const status = String(res.statusCode);
+        requestMetrics.total += 1;
+        requestMetrics.totalLatencyMs += Date.now() - startedAt;
+        requestMetrics.byStatus[status] = (requestMetrics.byStatus[status] || 0) + 1;
+        if (res.statusCode >= 500) requestMetrics.errors += 1;
+    });
+    next();
+});
+
 app.use(
-    morgan('dev')
+    morgan(':method :status :response-time ms requestId=:req[x-request-id]')
 );
 
 
@@ -127,6 +167,25 @@ app.get(
     }
 );
 
+app.get('/api/health/metrics', (_req, res) => {
+    res.json({
+        ok: true,
+        uptimeSeconds: Math.round(process.uptime()),
+        requests: {
+            total: requestMetrics.total,
+            errors: requestMetrics.errors,
+            errorRate: requestMetrics.total
+                ? Number((requestMetrics.errors / requestMetrics.total).toFixed(4))
+                : 0,
+            averageLatencyMs: requestMetrics.total
+                ? Math.round(requestMetrics.totalLatencyMs / requestMetrics.total)
+                : 0,
+            byStatus: requestMetrics.byStatus
+        },
+        ai: getProviderHealthSnapshot()
+    });
+});
+
 
 /*
  * ============================================================
@@ -145,6 +204,16 @@ app.get(
  * The /me endpoint performs authentication internally.
  * ============================================================
  */
+
+app.use(
+    '/api/auth/login',
+    authLimiter
+);
+
+app.use(
+    '/api/auth/register',
+    registerLimiter
+);
 
 app.use(
     '/api/auth',
@@ -456,9 +525,94 @@ app.use(
 app.use(
     '/api/ai',
     authenticateToken,
+    aiLimiter,
     aiRouter
 );
 
+app.post('/api/nlp/analyze-text', authenticateToken, async (req, res) => {
+    try {
+        const text = String(req.body?.text || '').trim();
+        if (!text) {
+            return res.status(400).json({ error: 'Text is required' });
+        }
+
+        const result = {
+            text,
+            normalized: normalizeText(text),
+            tokens: tokenize(text),
+            analysis: buildNlpOutput(text),
+            extractedSkills: await extractSkills(text),
+            confidence: { overall: 0 }
+        };
+
+        res.json({ success: true, ...result });
+    } catch (error) {
+        console.error('NLP text analysis error:', error);
+        res.status(500).json({ error: 'Failed to analyze text' });
+    }
+});
+
+app.post('/api/nlp/extract-skills', authenticateToken, async (req, res) => {
+    try {
+        const text = String(req.body?.text || req.body?.resumeText || req.body?.description || '').trim();
+        if (!text) {
+            return res.status(400).json({ error: 'Text is required' });
+        }
+
+        const result = await extractSkills(text, { minimumConfidence: 60 });
+        res.json({ success: true, ...result });
+    } catch (error) {
+        console.error('NLP skill extraction error:', error);
+        res.status(500).json({ error: 'Failed to extract skills' });
+    }
+});
+
+app.post('/api/nlp/analyze-job-description', authenticateToken, async (req, res) => {
+    try {
+        const text = String(req.body?.text || req.body?.jobDescription || '').trim();
+        if (!text) {
+            return res.status(400).json({ error: 'Job description is required' });
+        }
+
+        const result = analyzeJobDescription(text);
+        res.json({ success: true, ...result });
+    } catch (error) {
+        console.error('NLP job description analysis error:', error);
+        res.status(500).json({ error: 'Failed to analyze job description' });
+    }
+});
+
+app.post('/api/nlp/analyze-resume', authenticateToken, async (req, res) => {
+    try {
+        const text = String(req.body?.text || req.body?.resumeText || '').trim();
+        if (!text) {
+            return res.status(400).json({ error: 'Resume text is required' });
+        }
+
+        const result = await analyzeResumeText(text);
+        res.json({ success: true, ...result });
+    } catch (error) {
+        console.error('NLP resume analysis error:', error);
+        res.status(500).json({ error: 'Failed to analyze resume' });
+    }
+});
+
+app.post('/api/nlp/analyze-skill-gap', authenticateToken, async (req, res) => {
+    try {
+        const payload = req.body || {};
+        const result = analyzeSkillGap({
+            resumeSkills: payload.resumeSkills || [],
+            targetRole: payload.targetRole || '',
+            roleRequirements: payload.roleRequirements || [],
+            evidenceSource: payload.evidenceSource || ''
+        });
+
+        res.json({ success: true, ...result });
+    } catch (error) {
+        console.error('NLP skill gap analysis error:', error);
+        res.status(500).json({ error: 'Failed to analyze skill gap' });
+    }
+});
 
 /*
  * ============================================================
@@ -486,49 +640,27 @@ app.use(
 
 /*
  * ============================================================
- * GLOBAL ERROR HANDLER
+ * GLOBAL ERROR HANDLER (Structured — QuizHub pattern transfer)
  * ============================================================
  *
  * This must remain AFTER all routes and middleware.
  *
- * It prevents internal implementation details from being
- * exposed to API clients.
- *
- * Production clients receive:
- *
+ * Returns consistent JSON error envelope:
  * {
- *     "error": "Internal server error"
+ *     "success": false,
+ *     "error": { "code": "...", "message": "...", "details": [...] },
+ *     "requestId": "abc123"
  * }
  *
- * while the complete error is logged on the server.
+ * Operational errors (ValidationError, NotFoundError, etc.)
+ * return appropriate HTTP status codes.
+ *
+ * Unexpected errors return 500 with a unique errorId for
+ * log correlation.
  * ============================================================
  */
 
-app.use(
-    (err, req, res, next) => {
-        if (err instanceof SyntaxError && (err.status === 400 || err.statusCode === 400) && 'body' in err) {
-            return res.status(400).json({
-                error: 'Malformed JSON payload syntax',
-                type: 'entity.parse.failed',
-                message: err.message
-            });
-        }
-
-        console.error(
-            'Unhandled error:',
-            err
-        );
-
-        if (res.headersSent) {
-            return next(err);
-        }
-
-        res.status(500).json({
-            error: 'Internal server error'
-        });
-
-    }
-);
+app.use(errorHandler);
 
 
 /*

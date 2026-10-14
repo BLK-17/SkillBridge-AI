@@ -19,10 +19,19 @@ import {
     ChevronUp,
     Terminal,
     FileCode,
-    CheckSquare2
+    CheckSquare2,
+    ShoppingBag,
+    ChevronsUpDown,
+    ChevronsDownUp,
+    Github,
+    GitFork,
+    Server
 } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { api } from '../../lib/api';
 import { useNavigate } from 'react-router-dom';
+import { projectBriefs } from './projectBriefs';
+import './practice-workspace.css';
 
 export default function ProjectLab({
     skills = [],
@@ -31,51 +40,81 @@ export default function ProjectLab({
     const navigate = useNavigate();
     const [selectedProject, setSelectedProject] = useState(null);
     const [activeTab, setActiveTab] = useState('overview'); // 'overview' | 'code' | 'submit'
-    const [expandedMilestone, setExpandedMilestone] = useState(0);
-    const [completedTasks, setCompletedTasks] = useState(() => {
-        try {
-            const saved = localStorage.getItem('sb_project_tasks');
-            return saved ? JSON.parse(saved) : {};
-        } catch {
-            return {};
+    const [expandedSteps, setExpandedSteps] = useState({ 0: true });
+    const [activeCategory, setActiveCategory] = useState('All');
+
+    const toggleStep = (idx) => {
+        setExpandedSteps((prev) => ({
+            ...prev,
+            [idx]: !prev[idx]
+        }));
+    };
+
+    const allMilestonesExpanded = Boolean(
+        selectedProject?.milestones?.length &&
+        selectedProject.milestones.every((_, i) => Boolean(expandedSteps[i]))
+    );
+
+    const toggleExpandAll = () => {
+        if (allMilestonesExpanded) {
+            setExpandedSteps({});
+        } else {
+            const next = {};
+            selectedProject?.milestones?.forEach((_, i) => {
+                next[i] = true;
+            });
+            setExpandedSteps(next);
         }
-    });
+    };
+    const [completedTasks, setCompletedTasks] = useState({});
     const [copiedSnippet, setCopiedSnippet] = useState(null);
     const [repoUrl, setRepoUrl] = useState('');
-    const [submittedProjects, setSubmittedProjects] = useState(() => {
-        try {
-            const saved = localStorage.getItem('sb_project_submissions');
-            return saved ? JSON.parse(saved) : {};
-        } catch {
-            return {};
-        }
-    });
+    const [reviewers, setReviewers] = useState([]);
+    const [reviewerId, setReviewerId] = useState('');
+    const [pilotConsent, setPilotConsent] = useState(false);
+    const [submittedProjects, setSubmittedProjects] = useState({});
     const [submitting, setSubmitting] = useState(false);
     const [submissionSuccess, setSubmissionSuccess] = useState(false);
-
+    const [syncError, setSyncError] = useState('');
+    const [loaded, setLoaded] = useState(false);
+    const [lastSynced, setLastSynced] = useState(null);
+    const [projectSearch, setProjectSearch] = useState('');
+    const pending = useRef(new Set());
+    const mutationVersion = useRef(0);
     useEffect(() => {
-        try {
-            localStorage.setItem('sb_project_tasks', JSON.stringify(completedTasks));
-        } catch (e) {
-            console.error('Failed to save project tasks', e);
-        }
-    }, [completedTasks]);
-
-    useEffect(() => {
-        try {
-            localStorage.setItem('sb_project_submissions', JSON.stringify(submittedProjects));
-        } catch (e) {
-            console.error('Failed to save project submissions', e);
-        }
-    }, [submittedProjects]);
-
-    const toggleTask = (projectId, taskIndex, e) => {
+        let active = true;
+        const refresh = () => {
+        if (document.hidden || pending.current.size) return;
+        const version = mutationVersion.current;
+        api('/students/me/projects').then(({projects, reviewers: availableReviewers}) => {
+            if (!active || version !== mutationVersion.current) return;
+            setReviewers(availableReviewers || []);
+            const tasks = {}, submissions = {};
+            for (const project of projects) {
+                for (const [index, done] of Object.entries(project.tasks || {})) tasks[project.project_id + '_' + index] = done;
+                if (project.repository_url) submissions[project.project_id] = {url:project.repository_url,date:new Date(project.submitted_at).toLocaleDateString(),status:project.decision === 'approved' ? 'Faculty approved' : project.decision === 'changes_requested' ? 'Changes requested' : 'Pending review',feedback:project.feedback,reviewer:project.reviewer_name,reviewedAt:project.reviewed_at};
+            }
+            if (pending.current.size) return;
+            setCompletedTasks(tasks); setSubmittedProjects(submissions); setLoaded(true); setLastSynced(new Date()); setSyncError('');
+        }).catch(() => { if (active) setSyncError('Could not load saved projects. Refresh to retry.'); });
+        };
+        refresh();
+        const timer = setInterval(refresh, 15000);
+        window.addEventListener('focus', refresh);
+        return () => { active = false; clearInterval(timer); window.removeEventListener('focus', refresh); };
+    }, []);
+    const toggleTask = async (projectId, taskIndex, e) => {
         if (e) e.stopPropagation();
-        const key = String(projectId) + '_' + String(taskIndex);
-        setCompletedTasks((prev) => ({
-            ...prev,
-            [key]: !prev[key]
-        }));
+        const key = projectId + '_' + taskIndex;
+        if (!loaded || pending.current.has(key)) return;
+        pending.current.add(key); setSyncError('');
+        mutationVersion.current += 1;
+        const completed = !completedTasks[key];
+        try {
+            await api('/students/me/projects/' + projectId, {method:'PUT',body:{taskIndex,completed}});
+            setCompletedTasks(prev => ({...prev,[key]:completed}));
+        } catch { setSyncError('Milestone was not saved. Please try again.'); }
+        finally { pending.current.delete(key); }
     };
 
     const isTaskCompleted = (projectId, taskIndex) => {
@@ -98,23 +137,19 @@ export default function ProjectLab({
         }
     };
 
-    const handleSubmitRepo = (e) => {
+    const handleSubmitRepo = async (e) => {
         e.preventDefault();
-        if (!repoUrl.trim() || submitting || !selectedProject) return;
-        setSubmitting(true);
-        setTimeout(() => {
-            setSubmittedProjects((prev) => ({
-                ...prev,
-                [selectedProject.id]: {
-                    url: repoUrl.trim(),
-                    date: new Date().toLocaleDateString(),
-                    status: 'Verified'
-                }
-            }));
-            setSubmitting(false);
+        if (!loaded || !repoUrl.trim() || submitting || !selectedProject) return;
+        const projectId = selectedProject.id;
+        mutationVersion.current += 1;
+        pending.current.add('submission');
+        setSubmitting(true); setSubmissionSuccess(false); setSyncError('');
+        try {
+            const {project} = await api('/students/me/projects/' + projectId, {method:'PUT',body:{repositoryUrl:repoUrl.trim(),reviewerId,pilotConsent}});
+            setSubmittedProjects(prev => ({...prev,[projectId]:{url:project.repository_url,date:new Date(project.submitted_at).toLocaleDateString(),status:'Pending review'}}));
             setSubmissionSuccess(true);
-            setTimeout(() => setSubmissionSuccess(false), 4000);
-        }, 1200);
+        } catch (error) { setSyncError(error.message || 'Submission was not saved.'); }
+        finally { pending.current.delete('submission'); setSubmitting(false); }
     };
 
     const gaps = [...skills]
@@ -153,6 +188,7 @@ export default function ProjectLab({
             : 'Enterprise-ready REST API with modular controllers, JWT authentication, rate limiting, and automated integration testing.',
         duration: '8–12 hours',
         level: 'Intermediate',
+        liveUrl: null,
         tags: isFullStack
             ? ['React', 'Node.js', 'PostgreSQL', 'Auth', 'REST']
             : isFrontend
@@ -234,226 +270,138 @@ export default function ProjectLab({
     };
 
     const complementaryProjects = [
+        ...projectBriefs.map(project => ({...project, icon: FolderGit2})),
         {
-            id: 'proj_caching',
-            title: 'High-Throughput Caching & Rate Limiting Engine',
-            category: 'Systems Design & Performance',
-            desc: 'Implement low-latency in-memory caching and token-bucket rate limiting to protect mission-critical endpoints.',
-            duration: '6–8 hours',
-            level: 'Intermediate',
-            icon: Database,
-            tags: ['Redis', 'Performance', 'Concurrency', 'Sliding Window'],
+            id: 'proj_10kicks',
+            title: '10 Kicks: Luxury Sneaker Archive & E-Commerce Platform',
+            category: 'Full-Stack E-Commerce & Interactive Web Architecture',
+            track: 'Full-Stack & E-Commerce',
+            desc: 'Architect an ultra-luxury editorial sneaker marketplace with React 19, TypeScript, Tailwind CSS v4, GSAP motion choreography, Lenis smooth scrolling, product catalog, brand directory, cart, and checkout.',
+            duration: '10–14 hours',
+            level: 'Production-Grade',
+            icon: ShoppingBag,
+            liveUrl: null,
+            githubUrl: 'https://github.com/IrfanCodesBTW/10kicks',
+            githubRepo: 'IrfanCodesBTW/10kicks',
+            cloneCmd: 'git clone https://github.com/IrfanCodesBTW/10kicks.git',
+            localFolder: '10kicks-master',
+            tags: ['React 19', 'TypeScript', 'Tailwind CSS v4', 'GSAP Motion', 'Lenis Scroll', 'E-Commerce', 'Cart & Checkout'],
             architecturePillars: [
-                'In-Memory Store: Redis connection pooling with automated circuit-breaker fallback',
-                'Sliding Window Rate Limiter: Granular IP & API key request throttling to mitigate DDoS',
-                'Cache-Aside Pattern: Automatic TTL expiration and stale-while-revalidate invalidation'
+                'Modern Frontend Engine: React 19 + Vite 6 with TypeScript strict typing and modular component trees',
+                'Cinematic Motion Choreography: GSAP timeline choreographies combined with Lenis virtual smooth scrolling and 3D card tilt',
+                'Complete E-Commerce Lifecycle: Live search, brand directories, shopping cart, wishlist, and multi-step checkout with payment validation',
+                'Zero-Layout-Shift Overlays: Modal state management for Cart, Auth, Search, Size Guide, and Editorial Stories'
             ],
             milestones: [
                 {
-                    title: 'Initialize Redis client with graceful retry policies and offline memory fallback',
-                    targetFile: 'src/lib/redis.js',
-                    summary: 'Connect to Redis using ioredis with exponential backoff and a local in-memory Map fallback so services keep running even if Redis restarts.',
+                    title: 'Initialize modern React 19 + TypeScript workspace with Vite 6 and Tailwind CSS v4',
+                    targetFile: 'package.json & vite.config.ts',
+                    summary: 'Scaffold project with Vite 6, React 19, TypeScript, and @tailwindcss/vite plugin with path alias mapping for ultra-fast compilation.',
                     steps: [
-                        'Install ioredis: "npm install ioredis".',
-                        'Create "src/lib/redis.js" with host and port configuration from process.env.REDIS_URL.',
-                        'Configure maxRetriesPerRequest and retryStrategy with exponential backoff.',
-                        'Listen to "error" events to prevent unhandled promise rejections.'
+                        'Clone source repository: "git clone https://github.com/IrfanCodesBTW/10kicks.git" or initialize: "npm create vite@latest 10kicks -- --template react-ts".',
+                        'Install dependencies: "npm install @tailwindcss/vite tailwindcss gsap @gsap/react lenis lucide-react react-router-dom".',
+                        'Configure path aliases "@/*" pointing to root in "vite.config.ts" and "tsconfig.json".',
+                        'Import "@tailwindcss/vite" plugin in "vite.config.ts" and test "npm run dev".'
                     ],
-                    code: "// src/lib/redis.js - Resilient Redis Client\nimport Redis from 'ioredis';\n\nconst redisUrl = process.env.REDIS_URL || 'redis://localhost:6379';\n\nexport const redis = new Redis(redisUrl, {\n  maxRetriesPerRequest: 3,\n  retryStrategy(times) {\n    const delay = Math.min(times * 200, 2000);\n    return delay;\n  },\n  lazyConnect: true\n});\n\nredis.on('connect', () => console.log('✓ Redis connected successfully'));\nredis.on('error', (err) => console.warn('! Redis offline, using fallback:', err.message));",
-                    verification: "node -e \"import('./src/lib/redis.js').then(() => console.log('✓ Redis Loaded'))\""
+                    code: "// vite.config.ts - Modern Vite + React 19 + Tailwind CSS v4\nimport tailwindcss from '@tailwindcss/vite';\nimport react from '@vitejs/plugin-react';\nimport path from 'path';\nimport { defineConfig } from 'vite';\n\nexport default defineConfig({\n  plugins: [react(), tailwindcss()],\n  resolve: {\n    alias: {\n      '@': path.resolve(__dirname, '.'),\n    },\n  },\n  server: {\n    port: 3000,\n    host: '0.0.0.0'\n  }\n});",
+                    verification: 'npm run build && npm run dev (Visit http://localhost:3000)'
                 },
                 {
-                    title: 'Build sliding-window rate limiting middleware (allow 100 requests per 15-minute window)',
-                    targetFile: 'src/middleware/rateLimiter.js',
-                    summary: 'Implement sliding window log algorithm using Redis Sorted Sets (ZADD & ZREMRANGEBYSCORE) for accurate per-IP request throttling.',
+                    title: 'Build editorial sneaker grid with 3D card tilt (useTilt3D) and brand filtering',
+                    targetFile: 'components/products/ProductCard.tsx & app/page.tsx',
+                    summary: 'Design high-end luxury editorial sneaker cards with interactive 3D perspective tilt, live price tags, brand pills, and wishlist toggling.',
                     steps: [
-                        'Create "src/middleware/rateLimiter.js".',
-                        'Identify client by IP address or Authorization header.',
-                        'Execute an atomic Redis multi pipeline: prune old timestamps with zremrangebyscore and record new timestamp with zadd.',
-                        'Count entries with zcard; if count > maxRequests, respond with HTTP 429 Too Many Requests.'
+                        'Create "lib/data/products.ts" containing rich sneaker models (Nike, Jordan, Yeezy, Off-White, Travis Scott).',
+                        'Implement "useTilt3D" hook calculating mouse coordinates and dynamic CSS transforms (rotateX, rotateY, perspective).',
+                        'Render responsive ProductCard with hover zoom, quick-add button, and size selector.',
+                        'Connect wishlist toggle with instant visual feedback and local persistence.'
                     ],
-                    code: "// src/middleware/rateLimiter.js - Sliding-Window Rate Limiter\nimport { redis } from '../lib/redis.js';\n\nexport function slidingWindowLimiter({ windowMs = 15 * 60 * 1000, maxRequests = 100 } = {}) {\n  return async (req, res, next) => {\n    const ip = req.ip || req.connection.remoteAddress || 'unknown';\n    const key = 'ratelimit:' + ip;\n    const now = Date.now();\n    const windowStart = now - windowMs;\n\n    try {\n      const multi = redis.multi();\n      multi.zremrangebyscore(key, 0, windowStart);\n      multi.zadd(key, now, now.toString());\n      multi.zcard(key);\n      multi.expire(key, Math.ceil(windowMs / 1000));\n      const results = await multi.exec();\n\n      const requestCount = results[2][1];\n      res.setHeader('X-RateLimit-Limit', maxRequests);\n      res.setHeader('X-RateLimit-Remaining', Math.max(0, maxRequests - requestCount));\n\n      if (requestCount > maxRequests) {\n        return res.status(429).json({\n          error: 'Too Many Requests',\n          message: 'Rate limit exceeded. Please try again later.'\n        });\n      }\n      next();\n    } catch (err) {\n      next(); // Fail open if Redis is down\n    }\n  };\n}",
-                    verification: "curl -i http://localhost:4000/api/resources (Inspect X-RateLimit headers)"
+                    code: "// lib/animations/hooks/useTilt3D.ts - 3D Card Tilt Hook\nimport { useEffect, RefObject } from 'react';\n\nexport function useTilt3D(ref: RefObject<HTMLElement | null>, maxRotation = 12) {\n  useEffect(() => {\n    const element = ref.current;\n    if (!element) return;\n\n    const handleMouseMove = (e: MouseEvent) => {\n      const rect = element.getBoundingClientRect();\n      const x = e.clientX - rect.left;\n      const y = e.clientY - rect.top;\n      const centerX = rect.width / 2;\n      const centerY = rect.height / 2;\n      const rotateX = ((y - centerY) / centerY) * -maxRotation;\n      const rotateY = ((x - centerX) / centerX) * maxRotation;\n      element.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.02, 1.02, 1.02)`;\n    };\n\n    const handleMouseLeave = () => {\n      element.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)';\n    };\n\n    element.addEventListener('mousemove', handleMouseMove);\n    element.addEventListener('mouseleave', handleMouseLeave);\n    return () => {\n      element.removeEventListener('mousemove', handleMouseMove);\n      element.removeEventListener('mouseleave', handleMouseLeave);\n    };\n  }, [ref, maxRotation]);\n}",
+                    verification: 'Open browser, hover over any Sneaker Card and verify 3D perspective response'
                 },
                 {
-                    title: 'Wrap heavy database query endpoints with a cache-aside decorator and key hashing',
-                    targetFile: 'src/middleware/cacheAside.js',
-                    summary: 'Cache frequent GET responses in Redis with automatic TTL expiration to cut p95 database response latency by 80%.',
+                    title: 'Integrate GSAP timeline choreographies, Lenis virtual scroll, and magnetic cursor buttons',
+                    targetFile: 'components/animations/LenisProvider.tsx & GSAPProvider.tsx',
+                    summary: 'Elevate UX to native app quality using Lenis momentum scrolling synchronized with GSAP ScrollTrigger timelines and magnetic hover buttons.',
                     steps: [
-                        'Create "src/middleware/cacheAside.js".',
-                        'Generate unique cache key based on URL and query parameters.',
-                        'On Cache Hit: parse and return cached JSON with header "X-Cache: HIT".',
-                        'On Cache Miss: intercept res.json to cache the output in Redis before sending.'
+                        'Create "components/animations/LenisProvider.tsx" initializing Lenis with lerp: 0.1 for silky smooth momentum scrolling.',
+                        'Create "components/ui/MagneticButton.tsx" pulling button centers towards mouse cursor on hover.',
+                        'Synchronize Lenis scroll position with GSAP requestAnimationFrame loop.',
+                        'Add prefers-reduced-motion fallback for accessibility.'
                     ],
-                    code: "// src/middleware/cacheAside.js - Cache-Aside Decorator\nimport { redis } from '../lib/redis.js';\n\nexport function cacheAside(ttlSeconds = 60) {\n  return async (req, res, next) => {\n    if (req.method !== 'GET') return next();\n    const key = 'cache:' + req.originalUrl;\n\n    try {\n      const cached = await redis.get(key);\n      if (cached) {\n        res.setHeader('X-Cache', 'HIT');\n        return res.json(JSON.parse(cached));\n      }\n    } catch (err) {}\n\n    res.setHeader('X-Cache', 'MISS');\n    const originalJson = res.json.bind(res);\n    res.json = (body) => {\n      redis.set(key, JSON.stringify(body), 'EX', ttlSeconds).catch(() => {});\n      return originalJson(body);\n    };\n    next();\n  };\n}",
-                    verification: "curl -i http://localhost:4000/api/resources (Second request returns X-Cache: HIT)"
+                    code: "// components/animations/LenisProvider.tsx - Smooth Scroll Provider\nimport { useEffect } from 'react';\nimport Lenis from 'lenis';\n\nexport function LenisProvider({ children }: { children: React.ReactNode }) {\n  useEffect(() => {\n    const lenis = new Lenis({\n      duration: 1.2,\n      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),\n      smoothWheel: true,\n    });\n\n    function raf(time: number) {\n      lenis.raf(time);\n      requestAnimationFrame(raf);\n    }\n\n    const animFrame = requestAnimationFrame(raf);\n    return () => {\n      cancelAnimationFrame(animFrame);\n      lenis.destroy();\n    };\n  }, []);\n\n  return <>{children}</>;\n}",
+                    verification: 'Scroll the page smoothly and test magnetic pull on navigation buttons'
                 },
                 {
-                    title: 'Conduct benchmark load tests using k6 / autocannon to measure p95 latency improvements',
-                    targetFile: 'tests/benchmark.js',
-                    summary: 'Stress-test your cached endpoints under 100 concurrent virtual users to verify throughput and sub-20ms latency.',
+                    title: 'Implement global AppContext for Shopping Cart, Wishlist, and Search State',
+                    targetFile: 'lib/context/AppContext.tsx',
+                    summary: 'Manage e-commerce state globally with custom hooks (useCart, useWishlist, useUI) with localStorage persistence and instant toast notifications.',
                     steps: [
-                        'Install autocannon: "npm install -D autocannon".',
-                        'Create "tests/benchmark.js" running a 10-second concurrency test.',
-                        'Compare requests-per-second before and after Redis caching is active.'
+                        'Define interfaces for CartItem, WishlistItem, User, and UIContextState.',
+                        'Implement cart modifiers: addToCart, removeFromCart, updateQuantity, and subtotal calculation.',
+                        'Persist cart items and wishlist state to browser localStorage.',
+                        'Wire up modal overlays (Cart, Wishlist, Search, Size Guide, Auth) with zero layout shift.'
                     ],
-                    code: "// tests/benchmark.js - Concurrency Stress Test\nimport autocannon from 'autocannon';\n\nasync function runBenchmark() {\n  console.log('⚡ Starting 10-second concurrency benchmark...');\n  const result = await autocannon({\n    url: 'http://localhost:4000/api/resources',\n    connections: 100,\n    duration: 10\n  });\n\n  console.log('✓ Average Requests/sec:', Math.round(result.requests.average));\n  console.log('✓ p95 Latency:', result.latency.p95, 'ms');\n  console.log('✓ Total Requests Sent:', result.requests.total);\n}\n\nrunBenchmark();",
-                    verification: "node tests/benchmark.js"
+                    code: "// lib/context/AppContext.tsx - Global Cart & UI Context\nimport { createContext, useContext, useState, useEffect } from 'react';\n\ninterface CartItem { id: string; name: string; price: number; size: number; quantity: number; image: string; }\n\nexport function CartProvider({ children }) {\n  const [items, setItems] = useState<CartItem[]>(() => {\n    try {\n      const saved = localStorage.getItem('10kicks_cart');\n      return saved ? JSON.parse(saved) : [];\n    } catch { return []; }\n  });\n\n  const subtotal = items.reduce((acc, item) => acc + item.price * item.quantity, 0);\n\n  const addItem = (item: CartItem) => {\n    setItems(prev => {\n      const exists = prev.find(i => i.id === item.id && i.size === item.size);\n      if (exists) return prev.map(i => i === exists ? { ...i, quantity: i.quantity + item.quantity } : i);\n      return [...prev, item];\n    });\n  };\n\n  return <CartContext.Provider value={{ items, addItem, subtotal }}>{children}</CartContext.Provider>;\n}",
+                    verification: "Click 'Add to Cart' on any sneaker and verify cart drawer opens with updated subtotal"
+                },
+                {
+                    title: 'Build multi-step Checkout and Payment flow with Card, UPI, and COD validation',
+                    targetFile: 'components/overlays/Checkout.tsx & Success.tsx',
+                    summary: 'Create an intuitive checkout modal with customer contact details, delivery address validation, and simulated payment gateways.',
+                    steps: [
+                        'Create "components/overlays/Checkout.tsx" with customer details, address, and payment method tabs.',
+                        'Add validation for email, 10-digit phone, and postal code.',
+                        'Support payment channels: UPI ID, Credit/Debit Card, and Cash on Delivery.',
+                        'Display Order Confirmation Success modal with auto-generated order ID and order summary.'
+                    ],
+                    code: "// components/overlays/Checkout.tsx - Multi-Payment Checkout\nexport function CheckoutModal({ subtotal, onComplete, onClose }) {\n  const [tab, setTab] = useState<'upi' | 'card' | 'cod'>('upi');\n  const [loading, setLoading] = useState(false);\n\n  const handlePay = async () => {\n    setLoading(true);\n    setTimeout(() => {\n      setLoading(false);\n      onComplete({ orderId: 'ORD-' + Date.now().toString().slice(-6), total: subtotal + 50 });\n    }, 1500);\n  };\n\n  return (\n    <div className=\"checkout-flow\">\n      <h4>Payment Total: ₹{subtotal + 50}</h4>\n      <button onClick={handlePay} disabled={loading} className=\"btn-checkout\">\n        {loading ? 'Processing Transaction...' : `Complete Payment via ${tab.toUpperCase()}`}\n      </button>\n    </div>\n  );\n}",
+                    verification: 'Proceed through checkout, select UPI, click Place Order, and verify Success Modal'
+                },
+                {
+                    title: 'Production optimization, TypeScript validation, and multi-stage container deployment',
+                    targetFile: 'package.json & Dockerfile',
+                    summary: 'Verify production type check (tsc --noEmit), build optimized assets via Vite, and package into a lean Nginx web container.',
+                    steps: [
+                        'Run "npm run lint" (tsc --noEmit) to confirm zero TypeScript compile errors.',
+                        'Execute "npm run build" to produce optimized static assets under "dist/".',
+                        'Serve locally via "npm run preview" or deploy to Docker Nginx container on port 3000.'
+                    ],
+                    code: "# Dockerfile - 10 Kicks Production Nginx Container\nFROM node:20-alpine AS builder\nWORKDIR /app\nCOPY package*.json ./\nRUN npm ci\nCOPY . .\nRUN npm run build\n\nFROM nginx:alpine\nCOPY --from=builder /app/dist /usr/share/nginx/html\nEXPOSE 80\nCMD [\"nginx\", \"-g\", \"daemon off;\"]",
+                    verification: 'npm run build && docker build -t 10kicks-web:latest .'
                 }
             ],
-            starterCode: "// rateLimiter.js - Sliding-Window Rate Limiting Middleware\nexport function rateLimiter({ windowMs = 15 * 60 * 1000, maxRequests = 100 } = {}) {\n  const requests = new Map();\n\n  return (req, res, next) => {\n    const ip = req.ip || req.connection.remoteAddress;\n    const now = Date.now();\n    const timestamps = (requests.get(ip) || []).filter(t => now - t < windowMs);\n\n    if (timestamps.length >= maxRequests) {\n      return res.status(429).json({\n        error: 'Too Many Requests',\n        message: 'Rate limit exceeded. Please try again later.',\n        retryAfter: Math.ceil((timestamps[0] + windowMs - now) / 1000)\n      });\n    }\n\n    timestamps.push(now);\n    requests.set(ip, timestamps);\n    next();\n  };\n}"
-        },
-        {
-            id: 'proj_security',
-            title: 'OAuth2 & Role-Based Access Control Gateway',
-            category: 'Application Security',
-            desc: 'Secure distributed services with JWT token rotation, cryptographic validation, and granular role hierarchies.',
-            duration: '8–10 hours',
-            level: 'Intermediate',
-            icon: ShieldCheck,
-            tags: ['Security', 'OAuth2', 'JWT', 'RBAC'],
-            architecturePillars: [
-                'Stateless Auth: Asymmetric cryptographic validation of authorization bearer headers',
-                'Permission Matrix: Hierarchical RBAC declarative middleware (Admin > Student > Guest)',
-                'Token Lifecycle: Short-lived access tokens (15m) paired with rotating refresh tokens'
-            ],
-            milestones: [
-                {
-                    title: 'Configure cryptographic keypairs (RS256) for token signing and public verification',
-                    targetFile: 'src/config/keys.js',
-                    summary: 'Generate asymmetric RSA 2048-bit keys to sign tokens with the private key while microservices verify using only the public key.',
-                    steps: [
-                        'Create "src/config/keys.js" using Node built-in "crypto" module.',
-                        'Generate RSA keypair in PEM format (SPKI public, PKCS8 private).',
-                        'Export the public key for middleware validation.'
-                    ],
-                    code: "// src/config/keys.js - Cryptographic Key Generation\nimport crypto from 'crypto';\n\nexport function generateKeys() {\n  return crypto.generateKeyPairSync('rsa', {\n    modulusLength: 2048,\n    publicKeyEncoding: { type: 'spki', format: 'pem' },\n    privateKeyEncoding: { type: 'pkcs8', format: 'pem' }\n  });\n}",
-                    verification: "node -e \"console.log(require('./src/config/keys.js').generateKeys().publicKey.slice(0, 30))\""
-                },
-                {
-                    title: 'Build authentication middleware verifying bearer tokens and decoding claims',
-                    targetFile: 'src/middleware/auth.js',
-                    summary: 'Validate incoming HTTP Authorization Bearer tokens, check expiration, and attach authenticated claims to req.user.',
-                    steps: [
-                        'Create "src/middleware/auth.js".',
-                        'Parse "Authorization: Bearer <token>" from request headers.',
-                        'Verify token signature with JWT public key and decode payload.',
-                        'Attach decoded claims { id, role, email } to req.user.'
-                    ],
-                    code: "// src/middleware/auth.js - Bearer Token Verifier\nimport jwt from 'jsonwebtoken';\n\nexport function authenticateToken(publicKey) {\n  return (req, res, next) => {\n    const authHeader = req.headers['authorization'];\n    const token = authHeader && authHeader.split(' ')[1];\n\n    if (!token) {\n      return res.status(401).json({ error: 'Access token required' });\n    }\n\n    jwt.verify(token, publicKey, { algorithms: ['RS256'] }, (err, user) => {\n      if (err) {\n        return res.status(403).json({ error: 'Token invalid or expired' });\n      }\n      req.user = user;\n      next();\n    });\n  };\n}",
-                    verification: "curl -H \"Authorization: Bearer <token>\" http://localhost:4000/api/profile"
-                },
-                {
-                    title: "Implement declarative permission checker: requireRole(['admin', 'student'])",
-                    targetFile: 'src/middleware/rbac.js',
-                    summary: 'Declarative access control middleware that enforces role requirements and returns 403 Forbidden with clear rationale.',
-                    steps: [
-                        'Create "src/middleware/rbac.js".',
-                        'Accept an array of allowed roles (e.g. "admin", "student").',
-                        'Check if req.user.role exists in the allowed set.',
-                        'Reject unauthorized roles with HTTP 403.'
-                    ],
-                    code: "// src/middleware/rbac.js - Role-Based Access Control\nexport function requireRole(...allowedRoles) {\n  return (req, res, next) => {\n    if (!req.user) {\n      return res.status(401).json({ error: 'Unauthorized: Authentication required' });\n    }\n\n    if (!allowedRoles.includes(req.user.role)) {\n      return res.status(403).json({\n        error: 'Forbidden',\n        message: 'Requires one of: ' + allowedRoles.join(', ')\n      });\n    }\n\n    next();\n  };\n}",
-                    verification: "curl -H \"Authorization: Bearer <student-token>\" http://localhost:4000/api/admin-dashboard (Expect 403)"
-                },
-                {
-                    title: 'Write comprehensive security test suite simulating privilege escalation attacks',
-                    targetFile: 'tests/security.test.js',
-                    summary: 'Automate security test assertions to ensure tokens cannot be spoofed, tampered, or reused past expiration.',
-                    steps: [
-                        'Write Jest / Supertest assertions testing missing tokens, tampered signatures, and expired tokens.',
-                        'Verify unauthorized roles cannot execute sensitive administrative operations.',
-                        'Confirm all security barriers return proper status codes.'
-                    ],
-                    code: "// tests/security.test.js - Security Test Suite\nimport request from 'supertest';\nimport app from '../src/app.js';\n\ntest('Rejects request with forged JWT token', async () => {\n  const res = await request(app)\n    .get('/api/admin/secrets')\n    .set('Authorization', 'Bearer forged.token.here');\n  expect(res.status).toBe(403);\n});",
-                    verification: "npm test -- tests/security.test.js"
-                }
-            ],
-            starterCode: "// rbacMiddleware.js - Declarative Role-Based Access Control\nexport function requireRole(...allowedRoles) {\n  return (req, res, next) => {\n    const user = req.user;\n    if (!user) {\n      return res.status(401).json({ error: 'Unauthorized: Authentication required' });\n    }\n\n    if (!allowedRoles.includes(user.role)) {\n      return res.status(403).json({\n        error: 'Forbidden',\n        message: 'Requires one of: ' + allowedRoles.join(', ')\n      });\n    }\n\n    next();\n  };\n}"
-        },
-        {
-            id: 'proj_devops',
-            title: 'Containerized CI/CD & Automated Deployment',
-            category: 'Cloud & DevOps Engineering',
-            desc: 'Configure multi-stage Docker builds, automated linting, test suites, and zero-downtime deployment workflows.',
-            duration: '8–12 hours',
-            level: 'Advanced',
-            icon: Cpu,
-            tags: ['Docker', 'CI/CD', 'DevOps', 'GitHub Actions'],
-            architecturePillars: [
-                'Lean Containerization: Multi-stage Dockerfile keeping final production image < 90MB',
-                'Automated Quality Gate: GitHub Actions workflow enforcing lint, types, and unit tests',
-                'Resilient Orchestration: Healthcheck monitoring and container auto-restart policies'
-            ],
-            milestones: [
-                {
-                    title: 'Author multi-stage Dockerfile separating compilation dependencies from runtime artifacts',
-                    targetFile: 'Dockerfile',
-                    summary: 'Create a lightweight Docker image using Alpine Linux with multi-stage compilation to keep runtime size under 90MB.',
-                    steps: [
-                        'Create a new file named "Dockerfile" in the root directory of your project.',
-                        'Configure the "builder" stage based on "node:20-alpine" to install full dependencies and compile TypeScript/bundle assets.',
-                        'Configure the "runner" stage based on a fresh "node:20-alpine" image and install only production dependencies ("npm ci --only=production").',
-                        'Copy only the compiled "/app/dist" from the builder stage into the runner.',
-                        'Switch execution user from root to unprivileged "USER node" for security isolation.',
-                        'Define the HEALTHCHECK directive and startup command: CMD ["node", "dist/server.js"].'
-                    ],
-                    code: "# Stage 1: Build & Compile\nFROM node:20-alpine AS builder\nWORKDIR /app\nCOPY package*.json ./\nRUN npm ci\nCOPY . .\nRUN npm run build --if-present\n\n# Stage 2: Lean Production Runtime\nFROM node:20-alpine AS runner\nWORKDIR /app\nENV NODE_ENV=production\nCOPY package*.json ./\nRUN npm ci --only=production && npm cache clean --force\nCOPY --from=builder /app/dist ./dist\nUSER node\nEXPOSE 4000\nHEALTHCHECK --interval=30s --timeout=3s --retries=3 \\\n  CMD wget -qO- http://localhost:4000/api/health || exit 1\nCMD [\"node\", \"dist/server.js\"]",
-                    verification: "docker build -t skillbridge-app:v1 . && docker run -p 4000:4000 skillbridge-app:v1"
-                },
-                {
-                    title: 'Create docker-compose.yml orchestrating API service, PostgreSQL, and Redis containers',
-                    targetFile: 'docker-compose.yml',
-                    summary: 'Configure multi-container orchestration with persistent named volumes, isolated private networks, and health dependency ordering.',
-                    steps: [
-                        'Create "docker-compose.yml" in the root directory.',
-                        'Define services for "api", "postgres", and "redis" with custom healthchecks.',
-                        'Add "depends_on" with "condition: service_healthy" so the API only boots after database initialization.',
-                        'Set up persistent data volumes for PostgreSQL (postgres_data) and Redis (redis_data).',
-                        'Attach all containers to a shared internal bridge network (backend_net).'
-                    ],
-                    code: "version: '3.8'\nservices:\n  api:\n    build: .\n    ports:\n      - \"4000:4000\"\n    environment:\n      - NODE_ENV=production\n      - DATABASE_URL=postgresql://user:secret@postgres:5432/appdb\n      - REDIS_URL=redis://redis:6379\n    depends_on:\n      postgres:\n        condition: service_healthy\n      redis:\n        condition: service_healthy\n    networks:\n      - backend_net\n\n  postgres:\n    image: postgres:15-alpine\n    environment:\n      POSTGRES_USER: user\n      POSTGRES_PASSWORD: secret\n      POSTGRES_DB: appdb\n    volumes:\n      - postgres_data:/var/lib/postgresql/data\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U user -d appdb\"]\n      interval: 10s\n      timeout: 5s\n      retries: 5\n    networks:\n      - backend_net\n\n  redis:\n    image: redis:7-alpine\n    volumes:\n      - redis_data:/data\n    healthcheck:\n      test: [\"CMD\", \"redis-cli\", \"ping\"]\n      interval: 10s\n      timeout: 3s\n      retries: 3\n    networks:\n      - backend_net\n\nvolumes:\n  postgres_data:\n  redis_data:\n\nnetworks:\n  backend_net:\n    driver: bridge",
-                    verification: "docker compose up -d && docker compose ps"
-                },
-                {
-                    title: 'Implement automated GitHub Actions CI workflow running on every pull request',
-                    targetFile: '.github/workflows/ci.yml',
-                    summary: 'Set up automated continuous integration to run linter, type checks, unit tests, and build verification on every pull request.',
-                    steps: [
-                        'Create directory ".github/workflows" and add "ci.yml".',
-                        'Configure triggers for push to main and pull_request against main.',
-                        'Set up Node.js 20 with package-lock caching (cache: "npm").',
-                        'Execute "npm ci", "npm run lint", "npm test", and "docker build" verification steps.'
-                    ],
-                    code: "name: CI Pipeline\n\non:\n  push:\n    branches: [ main ]\n  pull_request:\n    branches: [ main ]\n\njobs:\n  validate-and-test:\n    runs-on: ubuntu-latest\n\n    steps:\n      - name: Checkout Source Code\n        uses: actions/checkout@v4\n\n      - name: Setup Node.js Environment\n        uses: actions/setup-node@v4\n        with:\n          node-version: 20\n          cache: 'npm'\n\n      - name: Install Clean Dependencies\n        run: npm ci\n\n      - name: Code Quality & Lint Check\n        run: npm run lint --if-present\n\n      - name: Automated Unit & Integration Tests\n        run: npm test --if-present\n\n      - name: Verify Dockerfile Build\n        run: docker build . --file Dockerfile --tag test-build:latest",
-                    verification: 'git add .github/workflows/ci.yml && git commit -m "ci: add workflow"'
-                },
-                {
-                    title: 'Verify container health probes and graceful signal termination (SIGTERM/SIGINT)',
-                    targetFile: 'src/server.js',
-                    summary: 'Handle POSIX shutdown signals properly so in-flight requests finish cleanly without dropping database connections when container stops.',
-                    steps: [
-                        'In your main server file, capture SIGTERM and SIGINT process signals.',
-                        'Call server.close() to stop accepting new HTTP connections while waiting for active requests to finish.',
-                        'Close database connection pools and Redis clients gracefully.',
-                        'Add a 10s safety timeout to force exit if cleanup hangs.'
-                    ],
-                    code: "// src/server.js - Graceful Shutdown Handler\nfunction setupGracefulShutdown(server, dbPool, redisClient) {\n  const shutdown = async (signal) => {\n    console.log('Received ' + signal + '. Initiating graceful shutdown...');\n\n    server.close(async () => {\n      console.log('HTTP server closed.');\n      try {\n        if (dbPool?.end) await dbPool.end();\n        if (redisClient?.quit) await redisClient.quit();\n        console.log('Connections closed cleanly.');\n        process.exit(0);\n      } catch (err) {\n        console.error('Error during cleanup:', err);\n        process.exit(1);\n      }\n    });\n\n    setTimeout(() => {\n      console.error('Forced shutdown due to timeout.');\n      process.exit(1);\n    }, 10000);\n  };\n\n  process.on('SIGTERM', () => shutdown('SIGTERM'));\n  process.on('SIGINT', () => shutdown('SIGINT'));\n}",
-                    verification: "docker stop --time=10 <container-name> && docker logs <container-name>"
-                }
-            ],
-            starterCode: "# Dockerfile - Production Multi-Stage Node.js Build\nFROM node:20-alpine AS builder\nWORKDIR /app\nCOPY package*.json ./\nRUN npm ci\nCOPY . .\nRUN npm run build --if-present\n\nFROM node:20-alpine AS runner\nWORKDIR /app\nENV NODE_ENV=production\nCOPY package*.json ./\nRUN npm ci --only=production && npm cache clean --force\nCOPY --from=builder /app/dist ./dist\nUSER node\nEXPOSE 4000\nHEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://localhost:4000/api/health || exit 1\nCMD [\"node\", \"dist/server.js\"]"
+            starterCode: "// App.tsx - 10 Kicks Luxury Sneaker Archive\nimport { BrowserRouter, Routes, Route } from 'react-router-dom';\nimport RootLayout from '@/app/layout';\nimport Page from '@/app/page';\nimport BrandsPage from '@/app/brands/page';\nimport BrandCatalogPage from '@/app/brand/[slug]/page';\nimport NotFound from '@/app/not-found';\nimport '@/app/globals.css';\n\nexport default function App() {\n  return (\n    <BrowserRouter>\n      <RootLayout>\n        <Routes>\n          <Route path=\"/\" element={<Page />} />\n          <Route path=\"/brands\" element={<BrandsPage />} />\n          <Route path=\"/brand/:slug\" element={<BrandCatalogPage />} />\n          <Route path=\"*\" element={<NotFound />} />\n        </Routes>\n      </RootLayout>\n    </BrowserRouter>\n  );\n}"
         }
     ];
 
+    const allCategories = [
+        { id: 'All', label: 'All Projects', count: complementaryProjects.length },
+        { id: 'Full-Stack & E-Commerce', label: 'Full-Stack & E-Commerce', count: complementaryProjects.filter((p) => p.track === 'Full-Stack & E-Commerce').length },
+        { id: 'Backend & Cloud', label: 'Backend & Cloud', count: complementaryProjects.filter((p) => p.track === 'Backend & Cloud').length },
+        { id: 'AI & Machine Learning', label: 'AI & Machine Learning', count: complementaryProjects.filter((p) => p.track === 'AI & Machine Learning').length }
+    ];
+    const categories = [...allCategories.filter((cat) => cat.count > 0 || cat.id === 'All'), ...['Frontend & Accessibility', 'Data & Analytics'].map(track => ({id:track,label:track,count:complementaryProjects.filter(p=>p.track===track).length}))];
+
+    const categoryProjects = activeCategory === 'All'
+        ? complementaryProjects
+        : complementaryProjects.filter((p) => p.track === activeCategory);
+    const displayedProjects = categoryProjects.filter(p => [p.title,p.desc,...p.tags].join(' ').toLowerCase().includes(projectSearch.toLowerCase()));
+
     const openProject = (project) => {
         setSelectedProject(project);
+        setRepoUrl(submittedProjects[project.id]?.url || '');
+        setReviewerId(''); setSubmissionSuccess(false);
         setActiveTab('overview');
-        setExpandedMilestone(0);
+        setExpandedSteps({ 0: true });
     };
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-6 practice-lab">
+            <header className="practice-hero"><div><span className="practice-eyebrow">BUILD SOMETHING THAT MATTERS</span><h1>Project Lab</h1><p>Real-world briefs. Your implementation. Evidence a reviewer can inspect.</p></div><div className="practice-sync">{lastSynced ? 'Synced ' + lastSynced.toLocaleTimeString() : 'Connecting…'}<small>Review status refreshes every 15 seconds</small></div></header>
+            <div className="practice-metrics"><div><strong>{Object.values(completedTasks).filter(Boolean).length}</strong><span>Milestones recorded</span></div><div><strong>{Object.values(submittedProjects).filter(p=>p.status==='Pending review').length}</strong><span>Awaiting review</span></div><div><strong>{Object.values(submittedProjects).filter(p=>p.status==='Faculty approved').length}</strong><span>Faculty approved</span></div></div>
+            <p role="status" className="rounded-xl border p-4 text-sm">{syncError || (loaded ? 'Progress saved to your account. Submissions await review; submission alone does not verify a skill.' : 'Loading saved projects…')}</p>
+            <button type="button" className="text-xs underline text-slate-500" onClick={async()=>{try{await api('/students/me/pilot-consent',{method:'DELETE'});setPilotConsent(false);setSyncError('Pilot consent withdrawn for all projects. Future reports will exclude your data.');}catch(error){setSyncError(error.message);}}}>Withdraw pilot consent for all projects</button>
             {/* Featured Capstone Card */}
             <section className="sb-project">
                 <div className="sb-project-top">
@@ -510,6 +458,8 @@ export default function ProjectLab({
                         <ArrowRight size={16} />
                     </button>
 
+                    <span className="text-xs text-slate-500">Build and run this blueprint in your own repository.</span>
+
                     {getProjectProgress(capstoneProject) > 0 && (
                         <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-tealLight text-teal border border-teal/20">
                             {getProjectProgress(capstoneProject)}% Completed
@@ -519,25 +469,59 @@ export default function ProjectLab({
                     {submittedProjects[capstoneProject.id] && (
                         <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 inline-flex items-center gap-1.5">
                             <CheckCircle2 size={13} />
-                            Verified Evidence
+                            {submittedProjects[capstoneProject.id].status}
                         </span>
                     )}
                 </div>
             </section>
 
+            <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-3" aria-label="Your learning journey">
+                <h4 className="font-semibold text-ink">Turn practice into demonstrated progress</h4>
+                <p className="text-sm text-slate-600">{gaps.length ? 'Your largest tracked gaps: ' + gaps.map(skill => skill.name + ' (' + skill.gap + ' points)').join(', ') + '. Prioritize milestones that practise these skills.' : 'Complete a baseline assessment to identify which skills need practice.'}</p>
+                <p className="text-xs text-slate-500">Gap = target level minus current level. Milestone checkmarks record practice, not assessed proficiency. Reassess after practice and compare your results.</p>
+                <div className="flex flex-wrap gap-3">
+                    <button type="button" className="text-sm font-semibold text-teal underline" onClick={() => navigate('/student/assessments')}>Assess or reassess skills</button>
+                    <button type="button" className="text-sm font-semibold text-teal underline" onClick={() => navigate('/student/learn')}>Continue learning roadmap</button>
+                    <button type="button" className="text-sm font-semibold text-teal underline" onClick={() => navigate('/student')}>View career readiness</button>
+                </div>
+            </section>
             {/* Complementary Projects Grid */}
             <div>
                 <div className="mb-4">
-                    <h4 className="display text-xl font-semibold text-ink">
-                        Complementary Portfolio Challenges
-                    </h4>
-                    <p className="text-xs text-slate-500 mt-1">
-                        High-signal projects designed to validate hands-on competencies employers look for. Click Start to view step-by-step instructions.
-                    </p>
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                        <div>
+                            <h4 className="display text-xl font-semibold text-ink">
+                                Choose your next build
+                            </h4>
+                            <p className="text-xs text-slate-500 mt-1">
+                                Choose a brief, build against its acceptance checks, and submit your own repository for review.
+                            </p>
+                        </div>
+                    </div>
+
+                    <label className="practice-search">Find a project<input value={projectSearch} onChange={e=>setProjectSearch(e.target.value)} placeholder="Search skills, projects or problems…" /></label>
+                    {/* Track Filter Tabs */}
+                    <div className="flex items-center gap-2 overflow-x-auto pb-1 mt-4 scrollbar-none">
+                        {categories.map((cat) => (
+                            <button
+                                key={cat.id}
+                                type="button"
+                                onClick={() => setActiveCategory(cat.id)}
+                                className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+                                    activeCategory === cat.id
+                                        ? 'bg-ink text-white shadow-sm'
+                                        : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 hover:text-ink'
+                                }`}
+                            >
+                                {cat.label} ({cat.count})
+                            </button>
+                        ))}
+                    </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    {complementaryProjects.map((proj) => {
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4.5">
+                    {!displayedProjects.length && <p role="status">No matching projects. Try another search or category.</p>}
+                    {displayedProjects.map((proj) => {
                         const IconComponent = proj.icon;
                         const progress = getProjectProgress(proj);
                         const isSubmitted = Boolean(submittedProjects[proj.id]);
@@ -552,10 +536,43 @@ export default function ProjectLab({
                                         <div className="w-9 h-9 rounded-xl bg-tealLight text-teal flex items-center justify-center">
                                             <IconComponent size={18} />
                                         </div>
-                                        <div className="flex items-center gap-2">
+                                        <div className="flex items-center gap-2 flex-wrap justify-end">
+                                            {proj.track && (
+                                                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+                                                    {proj.track}
+                                                </span>
+                                            )}
+                                            {proj.liveUrl && (
+                                                <a
+                                                    href={proj.liveUrl}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-300 inline-flex items-center gap-1 hover:bg-emerald-100 transition shadow-xs"
+                                                    onClick={(e) => e.stopPropagation()}
+                                                    title={`Open live localhost output on ${proj.liveUrl}`}
+                                                >
+                                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                                                    Live Output ({proj.liveUrl.replace('http://localhost:', ':')})
+                                                    <ExternalLink size={10} />
+                                                </a>
+                                            )}
+                                            {proj.githubUrl && (
+                                                <a
+                                                    href={proj.githubUrl}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-300 inline-flex items-center gap-1 hover:bg-slate-200 transition"
+                                                    onClick={(e) => e.stopPropagation()}
+                                                    title="View repository on GitHub"
+                                                >
+                                                    <Github size={10} />
+                                                    GitHub
+                                                    <ExternalLink size={9} />
+                                                </a>
+                                            )}
                                             {isSubmitted ? (
                                                 <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                                    Verified
+                                                    {submittedProjects[proj.id].status}
                                                 </span>
                                             ) : progress > 0 ? (
                                                 <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-tealLight text-teal border border-teal/20">
@@ -639,22 +656,50 @@ export default function ProjectLab({
                                 </div>
                             </div>
 
-                            <button
-                                type="button"
-                                onClick={() => setSelectedProject(null)}
-                                className="p-1.5 rounded-lg text-slate-400 hover:text-ink hover:bg-slate-200 transition-all cursor-pointer"
-                                aria-label="Close"
-                            >
-                                <X size={20} />
-                            </button>
+                            <div className="flex items-center gap-2">
+                                {selectedProject.githubUrl && (
+                                    <a
+                                        href={selectedProject.githubUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white shadow-sm transition"
+                                        title="View source repository on GitHub"
+                                    >
+                                        <Github size={13} />
+                                        GitHub Repo
+                                        <ExternalLink size={11} />
+                                    </a>
+                                )}
+                                {selectedProject.liveUrl && (
+                                    <a
+                                        href={selectedProject.liveUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition"
+                                        title={`Open live localhost output on ${selectedProject.liveUrl}`}
+                                    >
+                                        <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                                        Preview Live ({selectedProject.liveUrl.replace('http://localhost:', ':')})
+                                        <ExternalLink size={12} />
+                                    </a>
+                                )}
+                                <button
+                                    type="button"
+                                    onClick={() => setSelectedProject(null)}
+                                    className="p-1.5 rounded-lg text-slate-400 hover:text-ink hover:bg-slate-200 transition-all cursor-pointer"
+                                    aria-label="Close"
+                                >
+                                    <X size={20} />
+                                </button>
+                            </div>
                         </div>
 
                         {/* Modal Tabs */}
-                        <div className="flex items-center gap-6 px-6 border-b border-slate-200 text-xs font-semibold bg-white">
+                        <div className="flex items-center gap-6 px-6 border-b border-slate-200 text-xs font-semibold bg-white overflow-x-auto scrollbar-none">
                             <button
                                 type="button"
                                 onClick={() => setActiveTab('overview')}
-                                className={`py-3 border-b-2 transition-all cursor-pointer ${
+                                className={`py-3 border-b-2 transition-all cursor-pointer whitespace-nowrap ${
                                     activeTab === 'overview'
                                         ? 'border-teal text-teal'
                                         : 'border-transparent text-slate-500 hover:text-ink'
@@ -662,21 +707,35 @@ export default function ProjectLab({
                             >
                                 Step-by-Step Creation Guide
                             </button>
+                            {selectedProject.liveUrl && (
+                                <button
+                                    type="button"
+                                    onClick={() => setActiveTab('preview')}
+                                    className={`py-3 border-b-2 transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+                                        activeTab === 'preview'
+                                            ? 'border-emerald-600 text-emerald-700 font-bold'
+                                            : 'border-transparent text-slate-500 hover:text-ink'
+                                    }`}
+                                >
+                                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                                    Live Localhost Output ({selectedProject.liveUrl.replace('http://localhost:', ':')})
+                                </button>
+                            )}
                             <button
                                 type="button"
                                 onClick={() => setActiveTab('code')}
-                                className={`py-3 border-b-2 transition-all cursor-pointer ${
+                                className={`py-3 border-b-2 transition-all cursor-pointer whitespace-nowrap ${
                                     activeTab === 'code'
                                         ? 'border-teal text-teal'
                                         : 'border-transparent text-slate-500 hover:text-ink'
                                 }`}
                             >
-                                Full Boilerplate Code
+                                Starter / README
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setActiveTab('submit')}
-                                className={`py-3 border-b-2 transition-all cursor-pointer ${
+                                className={`py-3 border-b-2 transition-all cursor-pointer whitespace-nowrap ${
                                     activeTab === 'submit'
                                         ? 'border-teal text-teal'
                                         : 'border-transparent text-slate-500 hover:text-ink'
@@ -690,6 +749,43 @@ export default function ProjectLab({
                         <div className="p-6 overflow-y-auto space-y-5 flex-1 bg-white">
                             {activeTab === 'overview' && (
                                 <>
+                                    {selectedProject.liveUrl && (
+                                        <div className="p-3.5 bg-emerald-50/80 border border-emerald-200 rounded-xl flex items-center justify-between gap-4">
+                                            <div className="flex items-center gap-3">
+                                                <div className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold shrink-0">
+                                                    <Server size={16} />
+                                                </div>
+                                                <div>
+                                                    <div className="text-xs font-bold text-emerald-950 flex items-center gap-2">
+                                                        Live Localhost Output Available
+                                                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                                                    </div>
+                                                    <div className="text-[11px] text-emerald-800 font-mono mt-0.5">
+                                                        {selectedProject.liveUrl}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div className="flex items-center gap-2 shrink-0">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setActiveTab('preview')}
+                                                    className="px-3 py-1.5 bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-300 rounded-lg text-xs font-bold transition cursor-pointer shadow-2xs"
+                                                >
+                                                    View Live Output Tab
+                                                </button>
+                                                <a
+                                                    href={selectedProject.liveUrl}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow-2xs"
+                                                >
+                                                    Open Port
+                                                    <ExternalLink size={12} />
+                                                </a>
+                                            </div>
+                                        </div>
+                                    )}
+
                                     <div>
                                         <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">
                                             Project Objective
@@ -697,6 +793,7 @@ export default function ProjectLab({
                                         <p className="text-sm text-slate-700 leading-relaxed">
                                             {selectedProject.desc}
                                         </p>
+                                        <ul className="mt-4 space-y-2 text-sm text-slate-600">{selectedProject.architecturePillars?.map(item => <li key={item}>• {item}</li>)}</ul>
                                     </div>
 
                                     <div>
@@ -704,15 +801,30 @@ export default function ProjectLab({
                                             <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider">
                                                 Step-by-Step Execution Milestones
                                             </h4>
-                                            <span className="text-xs text-teal font-semibold">
-                                                Click any step to expand full guide
-                                            </span>
+                                            <button
+                                                type="button"
+                                                onClick={toggleExpandAll}
+                                                className="text-xs text-teal hover:text-tealHover font-semibold inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-tealLight/60 hover:bg-tealLight border border-teal/30 hover:border-teal/50 transition cursor-pointer shadow-2xs group select-none"
+                                                title="Click to toggle expanding all milestone guides"
+                                            >
+                                                {allMilestonesExpanded ? (
+                                                    <>
+                                                        <ChevronsDownUp size={14} className="text-teal group-hover:scale-110 transition-transform" />
+                                                        <span>Collapse all guides</span>
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <ChevronsUpDown size={14} className="text-teal group-hover:scale-110 transition-transform" />
+                                                        <span>Click any step to expand full guide</span>
+                                                    </>
+                                                )}
+                                            </button>
                                         </div>
 
                                         <div className="space-y-3">
                                             {selectedProject.milestones?.map((milestone, idx) => {
                                                 const completed = isTaskCompleted(selectedProject.id, idx);
-                                                const isExpanded = expandedMilestone === idx;
+                                                const isExpanded = Boolean(expandedSteps[idx]);
                                                 const snippetId = String(selectedProject.id) + '_' + String(idx);
 
                                                 return (
@@ -728,8 +840,16 @@ export default function ProjectLab({
                                                     >
                                                         {/* Milestone Header */}
                                                         <div
-                                                            onClick={() => setExpandedMilestone(isExpanded ? null : idx)}
-                                                            className="p-3.5 flex items-start gap-3 cursor-pointer select-none"
+                                                            role="button"
+                                                            tabIndex={0}
+                                                            onClick={() => toggleStep(idx)}
+                                                            onKeyDown={(e) => {
+                                                                if (e.key === 'Enter' || e.key === ' ') {
+                                                                    e.preventDefault();
+                                                                    toggleStep(idx);
+                                                                }
+                                                            }}
+                                                            className="p-3.5 flex items-start gap-3 cursor-pointer select-none hover:bg-slate-50/70 transition-colors"
                                                         >
                                                             <button
                                                                 type="button"
@@ -760,12 +880,19 @@ export default function ProjectLab({
                                                                 </h5>
                                                             </div>
 
-                                                            <div className="shrink-0 text-slate-400 hover:text-ink transition-colors mt-0.5 flex items-center gap-1.5">
-                                                                <span className="text-[11px] font-medium text-teal hidden sm:inline">
-                                                                    {isExpanded ? 'Hide' : 'View Guide'}
+                                                            <button
+                                                                type="button"
+                                                                onClick={(e) => {
+                                                                    e.stopPropagation();
+                                                                    toggleStep(idx);
+                                                                }}
+                                                                className="shrink-0 text-slate-500 hover:text-ink transition-colors mt-0.5 flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-tealLight/40 hover:bg-tealLight/80 border border-teal/20 text-teal cursor-pointer font-semibold text-xs"
+                                                            >
+                                                                <span>
+                                                                    {isExpanded ? 'Hide Guide' : 'View Guide'}
                                                                 </span>
-                                                                {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-                                                            </div>
+                                                                {isExpanded ? <ChevronUp size={14} className="text-teal" /> : <ChevronDown size={14} className="text-teal" />}
+                                                            </button>
                                                         </div>
 
                                                         {/* Milestone Expanded Body */}
@@ -827,7 +954,7 @@ export default function ProjectLab({
                                                                     <div className="p-2.5 rounded-lg bg-tealLight/40 border border-teal/20 text-xs">
                                                                         <span className="font-semibold text-teal flex items-center gap-1.5 mb-0.5">
                                                                             <Terminal size={13} />
-                                                                            Command to Verify:
+                                                                            Acceptance check:
                                                                         </span>
                                                                         <code className="text-[11px] font-mono text-ink font-medium">
                                                                             {milestone.verification}
@@ -852,7 +979,12 @@ export default function ProjectLab({
                                                                     {idx < selectedProject.milestones.length - 1 && (
                                                                         <button
                                                                             type="button"
-                                                                            onClick={() => setExpandedMilestone(idx + 1)}
+                                                                            onClick={() => {
+                                                                                setExpandedSteps((prev) => ({
+                                                                                    ...prev,
+                                                                                    [idx + 1]: true
+                                                                                }));
+                                                                            }}
                                                                             className="text-xs text-teal font-semibold hover:underline inline-flex items-center gap-1 cursor-pointer"
                                                                         >
                                                                             Next Step →
@@ -869,11 +1001,69 @@ export default function ProjectLab({
                                 </>
                             )}
 
+                            {activeTab === 'preview' && selectedProject.liveUrl && (
+                                <div className="space-y-4 animate-fade-in">
+                                    <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 bg-emerald-50/80 border border-emerald-200 rounded-xl">
+                                        <div className="flex items-center gap-2.5">
+                                            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
+                                            <span className="text-xs font-mono font-bold text-emerald-950">
+                                                {selectedProject.liveUrl}
+                                            </span>
+                                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold border border-emerald-300">
+                                                Active Localhost Process
+                                            </span>
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    const frame = document.getElementById('preview-iframe');
+                                                    if (frame?.contentWindow) frame.contentWindow.location.reload();
+                                                }}
+                                                className="px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-lg text-xs font-semibold transition cursor-pointer shadow-2xs"
+                                                title="Reload iframe preview"
+                                            >
+                                                Reload Frame 🔄
+                                            </button>
+                                            <a
+                                                href={selectedProject.liveUrl}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow-2xs"
+                                            >
+                                                Open in Full Window
+                                                <ExternalLink size={12} />
+                                            </a>
+                                        </div>
+                                    </div>
+
+                                    {/* Responsive iframe */}
+                                    <div className="w-full h-[540px] rounded-xl overflow-hidden border border-slate-200 bg-slate-900 shadow-inner">
+                                        <iframe
+                                            id="preview-iframe"
+                                            src={selectedProject.liveUrl}
+                                            title={`${selectedProject.title} Live Output Preview`}
+                                            className="w-full h-full border-0 bg-white"
+                                            allow="clipboard-write; camera; microphone"
+                                        />
+                                    </div>
+
+                                    <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-500 flex items-center justify-between">
+                                        <span>
+                                            💡 You can interact with this live localhost server directly in this frame to test features and observe changes.
+                                        </span>
+                                        <span className="font-mono text-[11px] text-teal font-semibold">
+                                            Port: {selectedProject.liveUrl.replace('http://localhost:', '')}
+                                        </span>
+                                    </div>
+                                </div>
+                            )}
+
                             {activeTab === 'code' && (
                                 <div className="space-y-3">
                                     <div className="flex items-center justify-between">
                                         <span className="text-xs font-semibold text-slate-600">
-                                            Complete Production Starter Template
+                                            Illustrative starter code — implement and test before use
                                         </span>
                                         <button
                                             type="button"
@@ -903,10 +1093,43 @@ export default function ProjectLab({
                             {activeTab === 'submit' && (
                                 <div className="space-y-4">
                                     <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs text-slate-600 leading-relaxed">
-                                        Provide your public GitHub repository link containing the completed project code. Our automated evaluation pipeline checks architecture structure and logs evidence to your Digital Skill Passport.
+                                        Save a GitHub, GitLab or Bitbucket repository containing your project code. This records a submission only. Choose the college account that will review your work. Approved skill scores become faculty-reviewed passport evidence; the platform does not automatically inspect your repository.
                                     </div>
 
+                                    {selectedProject.githubUrl && (
+                                        <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between text-xs">
+                                            <div className="flex items-center gap-2.5">
+                                                <div className="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center shrink-0">
+                                                    <Github size={16} />
+                                                </div>
+                                                <div>
+                                                    <span className="font-semibold text-ink block">Source Repository</span>
+                                                    <span className="text-slate-500 font-mono text-[11px]">{selectedProject.githubRepo || selectedProject.githubUrl}</span>
+                                                </div>
+                                            </div>
+                                            <a
+                                                href={selectedProject.githubUrl}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs transition"
+                                            >
+                                                <GitFork size={13} />
+                                                Fork on GitHub ↗
+                                            </a>
+                                        </div>
+                                    )}
+
                                     <form onSubmit={handleSubmitRepo} className="space-y-3">
+                                        <label className="block text-sm">College reviewer
+                                            <select required value={reviewerId} onChange={e=>setReviewerId(e.target.value)} className="block w-full border rounded-lg p-2 mt-1">
+                                                <option value="">Choose your reviewer</option>
+                                                {reviewers.map(person=><option key={person.id} value={person.id}>{person.institution_name || person.name} — {person.name}</option>)}
+                                            </select>
+                                        </label>
+                                        {!reviewers.length && <p className="text-xs text-amber-700">No college accounts are available. A college reviewer must register before you can submit.</p>}
+                                        <label className="flex items-start gap-2 text-xs text-slate-600"><input type="checkbox" checked={pilotConsent} onChange={e=>setPilotConsent(e.target.checked)}/>Optional: include my stored assessment history and project outcomes in this reviewer’s pilot report. Reports use participant codes. Use Withdraw pilot consent to stop inclusion in future reports. Already downloaded reports cannot be recalled.</label>
+                                        <p className="text-xs text-slate-500">Submitting shares your name and repository with the selected reviewer. A new submission version requires a fresh review.</p>
+
                                         <div>
                                             <label className="block text-xs font-semibold text-slate-700 mb-1">
                                                 GitHub Repository URL
@@ -929,25 +1152,26 @@ export default function ProjectLab({
 
                                         <button
                                             type="submit"
-                                            disabled={submitting || !repoUrl.trim()}
+                                            disabled={!loaded || submitting || !repoUrl.trim() || !reviewerId}
                                             className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 bg-teal text-white rounded-xl text-xs font-semibold hover:bg-tealHover transition-all disabled:opacity-50 cursor-pointer"
                                         >
                                             {submitting ? (
-                                                'Validating Repository...'
+                                                'Saving submission...'
                                             ) : (
                                                 <>
                                                     <Send size={14} />
-                                                    Submit Project for Verification
+                                                    Save Project Submission
                                                 </>
                                             )}
                                         </button>
                                     </form>
 
+                                    {syncError && <p role="alert" className="text-red-700">{syncError}</p>}
                                     {submissionSuccess && (
                                         <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 flex items-center gap-2">
                                             <CheckCircle2 size={16} className="text-emerald-600" />
                                             <span>
-                                                Project submitted! Verification complete and evidence added to your passport.
+                                                Project saved. Pending review — no verified skill evidence has been awarded.
                                             </span>
                                         </div>
                                     )}
@@ -965,7 +1189,8 @@ export default function ProjectLab({
                                                 <ExternalLink size={12} />
                                             </a>
                                             <div className="text-[11px] text-slate-400 mt-1">
-                                                Submitted on {submittedProjects[selectedProject.id].date} · Status: Verified
+                                                Submitted on {submittedProjects[selectedProject.id].date} · Status: {submittedProjects[selectedProject.id].status}
+                                                {submittedProjects[selectedProject.id].feedback && <p className="mt-2 text-slate-700">Reviewer: {submittedProjects[selectedProject.id].reviewer} · {submittedProjects[selectedProject.id].feedback}</p>}
                                             </div>
                                         </div>
                                     )}

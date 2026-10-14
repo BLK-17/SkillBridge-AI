@@ -4,10 +4,15 @@ import jwt from 'jsonwebtoken';
 
 import { query } from '../services/db.js';
 import { authenticateToken } from '../middleware/authMiddleware.js';
+import { logAudit } from '../services/audit.js';
 
 const router = express.Router();
 
-const JWT_SECRET = process.env.JWT_SECRET || 'skillbridge_super_secret_key_2026_change_this';
+const JWT_SECRET = process.env.JWT_SECRET || (
+    process.env.NODE_ENV === 'production'
+        ? ''
+        : 'skillbridge_super_secret_key_2026_change_this'
+);
 
 const ALLOWED_ROLES = new Set([
     'student',
@@ -16,6 +21,8 @@ const ALLOWED_ROLES = new Set([
 ]);
 
 const DEFAULT_TARGET_ROLE = 'Backend Developer';
+
+const demoModeEnabled = process.env.DEMO_MODE === 'true' || process.env.NODE_ENV !== 'production';
 
 const DEMO_USERS = {
     'studentdemo@skillbridge.com': {
@@ -468,7 +475,7 @@ router.post(
                 console.warn('Database query during login failed:', dbErr.message);
             }
 
-            const demoMatch = DEMO_USERS[normalizedEmail];
+            const demoMatch = demoModeEnabled ? DEMO_USERS[normalizedEmail] : null;
             if (!user && demoMatch && demoMatch.password === String(password)) {
                 console.log(`Authenticated demo account: ${normalizedEmail}`);
                 const authenticatedUser = {
@@ -562,6 +569,15 @@ router.post(
                     authenticatedUser
                 );
 
+            /* Audit: log successful login */
+            logAudit({
+                userId: authenticatedUser.id,
+                userEmail: authenticatedUser.email,
+                userRole: normalizedRole,
+                action: 'LOGIN',
+                entityType: 'session',
+                ipAddress: req.ip || req.socket?.remoteAddress,
+            });
 
             return res.json({
 
@@ -585,7 +601,7 @@ router.post(
             );
 
             // Resilient demo login fallback
-            const demoMatch = DEMO_USERS[normalizeEmail(req.body?.email)];
+            const demoMatch = demoModeEnabled ? DEMO_USERS[normalizeEmail(req.body?.email)] : null;
             if (demoMatch && demoMatch.password === String(req.body?.password)) {
                 const authenticatedUser = {
                     id: demoMatch.id,
@@ -601,8 +617,8 @@ router.post(
                 });
             }
 
-            return res.status(500).json({
-                error: error.message || 'Login failed'
+            return res.status(503).json({
+                error: 'Authentication service is temporarily unavailable'
             });
 
         }
@@ -651,7 +667,7 @@ router.get(
             }
 
             if (!user) {
-                const demoMatch = DEMO_USERS[normalizeEmail(req.user?.email)];
+                const demoMatch = demoModeEnabled ? DEMO_USERS[normalizeEmail(req.user?.email)] : null;
                 if (demoMatch) {
                     return res.json({
                         user: publicUser(demoMatch)

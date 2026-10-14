@@ -11,7 +11,12 @@ const SQL_FILES = [
     '002_lmi_foundation.sql',
     '003_lmi_seed_data.sql',
     '004_lmi_demand_data.sql',
-    '006_demo_users.sql'
+    '005_college_curriculum.sql',
+    '006_demo_users.sql',
+    '008_governance.sql',
+    '009_mock_interviews.sql',
+    '010_project_progress.sql',
+    '011_project_reviews.sql'
 ];
 
 export async function initDatabase() {
@@ -26,7 +31,7 @@ export async function initDatabase() {
         }
 
         console.log(`📄 Executing ${file}...`);
-        const sql = fs.readFileSync(filePath, 'utf-8');
+        const sql = fs.readFileSync(filePath, 'utf-8').replace(/^\uFEFF/, '');
         try {
             await pool.query(sql);
             console.log(`✅ Successfully executed ${file}`);

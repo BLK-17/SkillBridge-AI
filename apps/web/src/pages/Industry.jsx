@@ -1,13 +1,18 @@
+import { compareRecordedSkills, numericRecord } from '../lib/institutionRecords';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { api } from '../lib/api';
+import { api, getCurrentUser } from '../lib/api';
+import WorkspaceWorkflow from '../components/WorkspaceWorkflow';
+import { recordedValue, accountStorageKey } from '../lib/workspaceRecords';
 import {
     Card,
     Header,
     Bar,
-    Stat
+    Stat,
+    QuickAction
 } from '../components/UI';
 import SkillDistrictHeatmap from '../components/heatmap/SkillDistrictHeatmap';
+import MaharashtraSkillHeatmap from '../components/college/MaharashtraSkillHeatmap';
 import {
     Search,
     Bookmark,
@@ -126,7 +131,11 @@ function downloadCSV(filename, rows) {
  * ============================================================
  */
 
-export default function Industry({
+export default function Industry(props) {
+    return <><WorkspaceWorkflow role="industry" section={props.section || 'talent'} /><IndustryPage {...props} /></>;
+}
+
+function IndustryPage({
     section = 'talent'
 }) {
     const navigate = useNavigate();
@@ -154,6 +163,7 @@ export default function Industry({
     const [candidates, setCandidates] = useState([]);
     const [colleges, setColleges] = useState([]);
     const [surveys, setSurveys] = useState([]);
+    const [institutionalSignals, setInstitutionalSignals] = useState([]);
 
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
@@ -168,7 +178,7 @@ export default function Industry({
 
     const [savedCandidates, setSavedCandidates] = useState(() => {
         try {
-            const raw = localStorage.getItem('skillbridge_saved_candidates');
+            const raw = localStorage.getItem(accountStorageKey('skillbridge_saved_candidates', getCurrentUser()?.id));
             return raw ? JSON.parse(raw) : [];
         } catch {
             return [];
@@ -177,7 +187,7 @@ export default function Industry({
 
     const [pipelineStages, setPipelineStages] = useState(() => {
         try {
-            const raw = localStorage.getItem('skillbridge_pipeline_stages');
+            const raw = localStorage.getItem(accountStorageKey('skillbridge_pipeline_stages', getCurrentUser()?.id));
             return raw ? JSON.parse(raw) : {};
         } catch {
             return {};
@@ -190,8 +200,10 @@ export default function Industry({
         setSavedCandidates(prev => {
             const updated = prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id];
             try {
-                localStorage.setItem('skillbridge_saved_candidates', JSON.stringify(updated));
-            } catch {}
+                localStorage.setItem(accountStorageKey('skillbridge_saved_candidates', getCurrentUser()?.id), JSON.stringify(updated));
+            } catch (storageError) {
+                void storageError;
+            }
             return updated;
         });
     }
@@ -200,8 +212,10 @@ export default function Industry({
         setPipelineStages(prev => {
             const updated = { ...prev, [id]: stage };
             try {
-                localStorage.setItem('skillbridge_pipeline_stages', JSON.stringify(updated));
-            } catch {}
+                localStorage.setItem(accountStorageKey('skillbridge_pipeline_stages', getCurrentUser()?.id), JSON.stringify(updated));
+            } catch (storageError) {
+                void storageError;
+            }
             return updated;
         });
     }
@@ -214,7 +228,7 @@ export default function Industry({
 
     const [jobDrafts, setJobDrafts] = useState(() => {
         try {
-            const raw = localStorage.getItem('skillbridge_job_drafts');
+            const raw = localStorage.getItem(accountStorageKey('skillbridge_job_drafts', getCurrentUser()?.id));
             return raw ? JSON.parse(raw) : [];
         } catch {
             return [];
@@ -240,8 +254,10 @@ export default function Industry({
         const updatedDrafts = [newDraft, ...jobDrafts.filter(d => d.title !== form.title)];
         setJobDrafts(updatedDrafts);
         try {
-            localStorage.setItem('skillbridge_job_drafts', JSON.stringify(updatedDrafts));
-        } catch {}
+            localStorage.setItem(accountStorageKey('skillbridge_job_drafts', getCurrentUser()?.id), JSON.stringify(updatedDrafts));
+        } catch (storageError) {
+            void storageError;
+        }
 
         setMessage(`Draft "${form.title}" saved successfully.`);
         setMessageType('success');
@@ -255,7 +271,7 @@ export default function Industry({
             districtId: draft.districtId || '',
             employmentType: draft.employmentType || 'Full-time',
             experienceMin: draft.experienceMin || 0,
-            experienceMax: draft.experienceMax || 5,
+            experienceMax: draft.experienceMax ?? 5,
             openings: draft.openings || 1,
             skills: safeArray(draft.skills)
         });
@@ -268,8 +284,10 @@ export default function Industry({
         const updated = jobDrafts.filter(d => d.id !== draftId);
         setJobDrafts(updated);
         try {
-            localStorage.setItem('skillbridge_job_drafts', JSON.stringify(updated));
-        } catch {}
+            localStorage.setItem(accountStorageKey('skillbridge_job_drafts', getCurrentUser()?.id), JSON.stringify(updated));
+        } catch (storageError) {
+            void storageError;
+        }
     }
 
     /*
@@ -351,6 +369,12 @@ export default function Industry({
         loadIndustryData();
     }, []);
 
+    useEffect(() => {
+        api('/industry/intelligence/skill-signals')
+            .then(payload => setInstitutionalSignals(safeArray(payload?.signals).slice(0, 8)))
+            .catch(() => setInstitutionalSignals([]));
+    }, []);
+
     async function loadIndustryData({
         showRefresh = false
     } = {}) {
@@ -370,10 +394,10 @@ export default function Industry({
                 api('/industry/job-roles'),
                 api('/industry/districts'),
                 api('/industry/skills'),
-                api('/industry/emerging').catch(() => []),
-                api('/industry/candidates').catch(() => []),
-                api('/intelligence/colleges').catch(() => []),
-                api('/industry/feedback/surveys').catch(() => [])
+                api('/industry/emerging'),
+                api('/industry/candidates'),
+                api('/intelligence/colleges'),
+                api('/industry/feedback/surveys')
             ]);
 
             const [
@@ -388,6 +412,13 @@ export default function Industry({
                 collegeRes,
                 surveyRes
             ] = results;
+
+            const names = ['Overview', 'Demand', 'Job postings', 'Roles', 'Districts', 'Skills', 'Emerging skills', 'Candidates', 'Colleges', 'Employer surveys'];
+            const unavailable = results.flatMap((result, index) => result.status === 'rejected' ? [names[index]] : []);
+            if (unavailable.length) {
+                setMessage(`Some records could not be loaded: ${unavailable.join(', ')}. Missing results do not mean there are no records. Refresh to retry.`);
+                setMessageType('warning');
+            }
 
             const overviewData = overviewRes.status === 'fulfilled' ? overviewRes.value : null;
             const demandData = demandRes.status === 'fulfilled' ? demandRes.value : [];
@@ -494,7 +525,7 @@ export default function Industry({
             const detected = safeArray(response?.skills);
             setExtractedSkills(detected);
             setDetectedRole(response?.role || '');
-            setRoleConfidence(Math.round((response?.roleConfidence || 0.85) * 100));
+            setRoleConfidence(numericRecord(response?.roleConfidence) == null ? null : Math.round(Number(response.roleConfidence) * 100));
 
             // Auto-select detected skills that match existing skills list
             const matchedIds = detected
@@ -707,37 +738,7 @@ export default function Industry({
             const requiredSkills = safeArray(activeTargetJob.skills || activeTargetJob.requiredSkills);
 
             return list.map(cand => {
-                const candSkills = safeArray(cand.skills);
-                const matching = requiredSkills.filter(reqSkill => {
-                    const reqName = (typeof reqSkill === 'string' ? reqSkill : reqSkill.name || '').toLowerCase();
-                    return candSkills.some(cs => cs.toLowerCase() === reqName);
-                });
-
-                const missing = requiredSkills.filter(reqSkill => {
-                    const reqName = (typeof reqSkill === 'string' ? reqSkill : reqSkill.name || '').toLowerCase();
-                    return !candSkills.some(cs => cs.toLowerCase() === reqName);
-                });
-
-                const matchPct = requiredSkills.length > 0
-                    ? Math.round((matching.length / requiredSkills.length) * 100)
-                    : Number(cand.score || 0);
-
-                let rationale = '';
-                if (matching.length === requiredSkills.length && requiredSkills.length > 0) {
-                    rationale = `Exceptional Match: Candidate possesses 100% of required skills (${matching.length}/${requiredSkills.length}).`;
-                } else if (matching.length > 0) {
-                    rationale = `Strong Competency: Possesses ${matching.length} of ${requiredSkills.length} required skills (${matchPct}% match).`;
-                } else {
-                    rationale = `Skill Gap: Candidate has foundational background but lacks target skills for this position.`;
-                }
-
-                return {
-                    ...cand,
-                    dynamicMatchScore: matchPct,
-                    matchingSkills: matching.map(m => typeof m === 'string' ? m : m.name),
-                    missingSkills: missing.map(m => typeof m === 'string' ? m : m.name),
-                    recommendationRationale: rationale
-                };
+                return { ...cand, ...compareRecordedSkills(requiredSkills, cand.skills) };
             }).sort((a, b) => b.dynamicMatchScore - a.dynamicMatchScore);
         }
 
@@ -835,11 +836,10 @@ export default function Industry({
 
         const exportData = processedCandidates.map(c => ({
             Name: c.name,
-            Email: c.email,
             TargetRole: c.role || 'Student',
             Degree: c.degree || 'B.Tech',
             Branch: c.branch || 'Engineering',
-            AcademicYear: c.academicYear || '2025-2026',
+            AcademicYear: c.academicYear || 'Not recorded',
             Score: activeTargetJob ? `${c.dynamicMatchScore}% (Job Match)` : `${c.score}% (Proficiency)`,
             MatchingSkills: (c.matchingSkills || c.skills || []).join('; '),
             MissingSkills: (c.missingSkills || []).join('; '),
@@ -890,7 +890,7 @@ export default function Industry({
                     <div className="flex items-center gap-3 py-6">
                         <div className="w-5 h-5 border-2 border-teal border-t-transparent rounded-full animate-spin"></div>
                         <p className="text-sm text-slate-600">
-                            Connecting to PostgreSQL and compiling live labor market intelligence...
+                            Loading saved hiring records and market signals...
                         </p>
                     </div>
                 </Card>
@@ -954,41 +954,83 @@ export default function Industry({
                     <Header
                         eyebrow="Industry · Executive Suite"
                         title="Workforce & talent intelligence"
+                        description="Use live hiring demand to source talent, strengthen college connections, and act on workforce shortages."
                     />
 
-                    {/* Quick Action Toolbar */}
-                    <div className="flex flex-wrap items-center gap-2">
-                        <button
-                            onClick={() => navigate('/industry/jobs')}
-                            className="btn btn-primary flex items-center gap-1.5 text-xs py-2 px-3"
-                        >
-                            <Plus className="w-3.5 h-3.5" />
-                            Post Job Opening
-                        </button>
-                        <button
-                            onClick={() => navigate('/industry/search')}
-                            className="btn btn-secondary flex items-center gap-1.5 text-xs py-2 px-3"
-                        >
-                            <Search className="w-3.5 h-3.5" />
-                            Search Verified Talent
-                        </button>
-                        <button
-                            onClick={() => navigate('/industry/feedback')}
-                            className="btn btn-secondary flex items-center gap-1.5 text-xs py-2 px-3"
-                        >
-                            <Send className="w-3.5 h-3.5" />
-                            Submit Shortage Survey
-                        </button>
-                        <button
-                            onClick={handleExportMarketDemand}
-                            className="btn btn-secondary flex items-center gap-1.5 text-xs py-2 px-3"
-                            title="Export live intelligence to CSV"
-                        >
-                            <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
-                            Export Data
-                        </button>
-                    </div>
+                    <section className="quick-actions" aria-labelledby="industry-quick-actions">
+                        <div className="quick-actions-heading">
+                            <div>
+                                <p className="workspace-eyebrow">Priority actions</p>
+                                <h2 id="industry-quick-actions">Act on the market signal</h2>
+                            </div>
+                        </div>
+                        <div className="quick-actions-grid">
+                            <QuickAction
+                                Icon={Plus}
+                                label="Post a job"
+                                description="Create a live opening"
+                                onClick={() => navigate('/industry/jobs')}
+                            />
+                            <QuickAction
+                                Icon={Search}
+                                label="Search talent"
+                                description="Find recorded candidates"
+                                onClick={() => navigate('/industry/search')}
+                            />
+                            <QuickAction
+                                Icon={Send}
+                                label="Submit shortage survey"
+                                description="Validate a demand signal"
+                                onClick={() => navigate('/industry/feedback')}
+                            />
+                            <QuickAction
+                                Icon={FileSpreadsheet}
+                                label="Export demand"
+                                description="Download live intelligence"
+                                onClick={handleExportMarketDemand}
+                            />
+                        </div>
+                    </section>
                 </div>
+
+                <Card>
+                    <div className="flex flex-col gap-1.5 mb-4 sm:flex-row sm:items-end sm:justify-between">
+                        <div>
+                            <p className="workspace-eyebrow">Demand to curriculum</p>
+                            <h2 className="text-lg font-semibold text-slate-900">Industry to college coverage</h2>
+                            <p className="text-xs muted mt-1">Actual job demand compared with aggregate mapped college curriculum coverage.</p>
+                        </div>
+                        <span className="text-[11px] font-semibold uppercase tracking-wide text-teal">Shared skills</span>
+                    </div>
+                    {institutionalSignals.length === 0 ? (
+                        <p className="text-xs muted">No combined industry and curriculum signals are available.</p>
+                    ) : (
+                        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                            {institutionalSignals.map(signal => (
+                                <div key={signal.skillId} className="rounded-lg border border-slate-200 bg-slate-50 p-3.5">
+                                    <div className="flex items-start justify-between gap-2">
+                                        <span className="text-sm font-semibold text-slate-800">{signal.skillName}</span>
+                                        <span className="text-[10px] font-bold uppercase text-slate-500">Skill</span>
+                                    </div>
+                                    <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
+                                        <div>
+                                            <dt className="text-slate-500">Demand score</dt>
+                                            <dd className="mono mt-0.5 font-semibold text-slate-900">{signal.demandScore}</dd>
+                                        </div>
+                                        <div>
+                                            <dt className="text-slate-500">Job postings</dt>
+                                            <dd className="mono mt-0.5 font-semibold text-slate-900">{signal.postingCount}</dd>
+                                        </div>
+                                        <div className="col-span-2 border-t border-slate-200 pt-2">
+                                            <dt className="text-slate-500">College coverage</dt>
+                                            <dd className="mt-0.5 font-semibold text-slate-800">{signal.collegeCoverage.status.replaceAll('_', ' ')}</dd>
+                                        </div>
+                                    </dl>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </Card>
 
                 <MessageBanner />
 
@@ -1008,11 +1050,11 @@ export default function Industry({
                     />
                     <Stat
                         value={formatNumber(overview.totalRoles)}
-                        label="Verified Job Roles"
+                        label="Recorded Job Roles"
                     />
                     <Stat
                         value={formatNumber(candidates.length)}
-                        label="Verified Student Pool"
+                        label="Recorded Student Pool"
                     />
                 </div>
 
@@ -1058,7 +1100,7 @@ export default function Industry({
                                             </span>
                                         </div>
                                         <p className="text-xs text-slate-500 mt-2">
-                                            Signal: {alert.postingCount || 1} active postings require this core competency ({alert.totalOpenings || alert.openings || 10}+ vacancies).
+                                            Signal: {recordedValue(alert.postingCount)} recorded postings - {recordedValue(alert.totalOpenings ?? alert.openings)} openings.
                                         </p>
                                     </div>
 
@@ -1089,7 +1131,7 @@ export default function Industry({
                     <Card className="p-4 bg-slate-50/70 border border-slate-200">
                         <p className="text-xs text-slate-500 font-medium uppercase tracking-wider">Candidate Pool</p>
                         <p className="text-2xl font-bold text-slate-900 mt-1">{candidates.length}</p>
-                        <p className="text-[11px] text-slate-500 mt-1">Verified student profiles ready for outreach</p>
+                        <p className="text-[11px] text-slate-500 mt-1">Recorded student profiles ready for outreach</p>
                     </Card>
                     <Card className="p-4 bg-slate-50/70 border border-slate-200">
                         <p className="text-xs text-slate-500 font-medium uppercase tracking-wider">Saved Talent</p>
@@ -1293,7 +1335,7 @@ export default function Industry({
                                 Post New Job Requirement
                             </h3>
                             <p className="text-xs muted mt-1">
-                                Publishes a live industry requirement into PostgreSQL, updating labor market demand scores.
+                                Publishes your requirement in SkillBridge and updates its demand calculations.
                             </p>
                         </div>
                         <span className="text-xs px-3 py-1 rounded-full bg-tealLight text-teal font-medium flex items-center gap-1">
@@ -1349,7 +1391,7 @@ export default function Industry({
                         {detectedRole && (
                             <div className="mt-3 flex items-center gap-3 text-xs text-slate-600">
                                 <span>Detected Role: <strong className="text-slate-900">{detectedRole}</strong></span>
-                                <span>Confidence: <strong className="text-teal">{roleConfidence}%</strong></span>
+                                <span>Confidence: <strong className="text-teal">{recordedValue(roleConfidence, '%')}</strong></span>
                             </div>
                         )}
                     </div>
@@ -1465,7 +1507,7 @@ export default function Industry({
                                     min="0"
                                     max="30"
                                     value={form.experienceMax}
-                                    onChange={e => updateForm('experienceMax', Number(e.target.value) || 5)}
+                                    onChange={e => updateForm('experienceMax', Number(e.target.value))}
                                     className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
                                 />
                             </div>
@@ -1807,7 +1849,7 @@ export default function Industry({
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                     <Header
                         eyebrow="Industry · Talent Marketplace"
-                        title="Verified talent discovery & matching"
+                        title="Recorded talent discovery & matching"
                     />
 
                     {/* Talent Export & Bookmarks Toolbar */}
@@ -1934,7 +1976,7 @@ export default function Industry({
 
                                 return (
                                     <Card
-                                        key={candidate.id || candidate.email || index}
+                                        key={candidate.id || index}
                                         className="border border-slate-200 hover:border-teal/40 transition-all flex flex-col justify-between"
                                     >
                                         <div>
@@ -1946,15 +1988,15 @@ export default function Industry({
                                                             {candidate.name || 'Student Candidate'}
                                                         </p>
                                                         <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded bg-slate-100 text-slate-700">
-                                                            {candidate.degree || 'B.Tech'}
+                                                            {candidate.degree || 'Degree not recorded'}
                                                         </span>
                                                     </div>
 
                                                     <p className="text-xs text-slate-600 mt-0.5">
-                                                        {candidate.role || 'Target Role'} · {candidate.branch || 'Computer Engineering'} ({candidate.academicYear || '2025-2026'})
+                                                        {candidate.role || 'Target Role'} · {candidate.branch || 'Branch not recorded'} ({candidate.academicYear || 'Year not recorded'})
                                                     </p>
                                                     <p className="text-[11px] text-slate-400 mt-0.5">
-                                                        {candidate.email}
+                                                        Contact is handled through SkillBridge
                                                     </p>
                                                 </div>
 
@@ -1979,7 +2021,7 @@ export default function Industry({
 
                                                         <div className="bg-tealLight px-2.5 py-1 rounded-lg text-center">
                                                             <p className="mono font-bold text-base text-teal leading-none">
-                                                                {matchScore ?? 0}%
+                                                                {recordedValue(matchScore, '%')}
                                                             </p>
                                                             <p className="text-[9px] text-teal-800 uppercase font-semibold mt-0.5">
                                                                 {activeTargetJob ? 'Job Match' : 'Score'}
@@ -2061,7 +2103,7 @@ export default function Industry({
                                         {/* PIPELINE STAGE SELECTOR & OUTREACH */}
                                         <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
                                             <div className="flex items-center gap-1.5">
-                                                <span className="text-slate-400">Pipeline:</span>
+                                                <span className="text-slate-400">Local note:</span>
                                                 <select
                                                     value={currentStage}
                                                     onChange={e => setCandidatePipelineStage(candidate.id, e.target.value)}
@@ -2075,13 +2117,10 @@ export default function Industry({
                                                 </select>
                                             </div>
 
-                                            <a
-                                                href={`mailto:${candidate.email}?subject=Invitation%20from%20SkillBridge%20Employer%20Partner`}
-                                                className="text-teal font-medium hover:underline flex items-center gap-1"
-                                            >
+                                            <span className="text-slate-500 font-medium flex items-center gap-1">
                                                 <Send className="w-3 h-3" />
-                                                Contact
-                                            </a>
+                                                Coordinate outreach separately
+                                            </span>
                                         </div>
                                     </Card>
                                 );
@@ -2276,7 +2315,7 @@ export default function Industry({
                     <div className="flex justify-between items-center mb-4">
                         <div>
                             <h3 className="font-semibold text-slate-900">
-                                Verified Employer Advisory Signals ({surveys.length})
+                                Recorded Employer Advisory Signals ({surveys.length})
                             </h3>
                             <p className="text-xs muted mt-0.5">Historical signals recorded in PostgreSQL</p>
                         </div>
@@ -2385,14 +2424,14 @@ export default function Industry({
                     <div className="mb-6 flex justify-between items-center">
                         <div>
                             <h3 className="font-semibold text-slate-900">
-                                Institutional Partners
+                                Institution directory
                             </h3>
                             <p className="text-sm muted mt-1">
-                                Partner institutions supplying graduate talent mapped to SkillBridge curricula.
+                                Institution profiles available in SkillBridge. A listing does not establish a partnership.
                             </p>
                         </div>
                         <span className="text-xs bg-slate-100 text-slate-700 px-3 py-1 rounded-full font-medium">
-                            {colleges.length} Institutions Connected
+                            {colleges.length} Institutions Listed
                         </span>
                     </div>
 
@@ -2413,7 +2452,7 @@ export default function Industry({
                                         <div className="flex justify-between items-start gap-2">
                                             <div>
                                                 <p className="font-bold text-slate-900 text-base">
-                                                    {college.institutionName || college.name || 'Accredited Institution'}
+                                                    {college.institutionName || college.name || 'Institution name not recorded'}
                                                 </p>
                                                 <p className="text-xs text-slate-500 mt-1 flex items-center gap-1">
                                                     <MapPin className="w-3 h-3 text-slate-400" />
@@ -2421,7 +2460,7 @@ export default function Industry({
                                                 </p>
                                             </div>
                                             <span className="text-xs bg-emerald-50 text-emerald-800 px-2.5 py-0.5 rounded-full font-medium">
-                                                Verified
+                                                Recorded
                                             </span>
                                         </div>
 
@@ -2429,29 +2468,30 @@ export default function Industry({
                                             <div className="bg-slate-50 rounded-lg p-3">
                                                 <p className="text-[11px] muted">Student Pool</p>
                                                 <p className="mono font-bold text-slate-900 mt-0.5">
-                                                    {college.studentCount || candidates.length || '250+'}
+                                                    {recordedValue(college.studentCount)}
                                                 </p>
                                             </div>
                                             <div className="bg-slate-50 rounded-lg p-3">
                                                 <p className="text-[11px] muted">Curriculum Alignment</p>
                                                 <p className="mono font-bold text-teal mt-0.5">
-                                                    {college.alignmentScore || '88'}%
+                                                    {recordedValue(college.alignmentScore, '%')}
                                                 </p>
                                             </div>
                                         </div>
                                     </div>
 
                                     <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
-                                        <span className="text-xs text-slate-400">MoU Ready</span>
+                                        <span className="text-xs text-slate-400">Contact details to be confirmed</span>
                                         <button
                                             onClick={() => {
-                                                setMessage(`Partnership inquiry dispatched to ${college.institutionName || 'institution'} placement cell.`);
-                                                setMessageType('success');
+                                                downloadCSV('partnership-inquiry-draft.csv', [{ Institution: college.institutionName || college.name || '', Purpose: 'Discuss placement collaboration', ProposedRole: '', ProposedDate: '', ContactEmail: '', Status: 'Draft only - not sent' }]);
+                                                setMessage('Inquiry draft downloaded. Add your role, date and confirmed contact details, then send it using your own email. Nothing has been sent by SkillBridge.');
+                                                setMessageType('info');
                                             }}
                                             className="btn btn-secondary text-xs py-1.5 px-3 flex items-center gap-1"
                                         >
                                             <Send className="w-3 h-3" />
-                                            Connect for Placements
+                                            Download inquiry draft
                                         </button>
                                     </div>
                                 </div>
@@ -2548,7 +2588,7 @@ export default function Industry({
                                             </div>
                                             <div className="bg-slate-50 rounded-lg p-3">
                                                 <p className="text-[11px] muted">Avg Importance</p>
-                                                <p className="mono font-semibold mt-0.5">{Number(item.averageImportance || 90).toFixed(1)}%</p>
+                                                <p className="mono font-semibold mt-0.5">{recordedValue(item.averageImportance, '%')}</p>
                                             </div>
                                         </div>
                                     </div>
@@ -2606,29 +2646,7 @@ export default function Industry({
         section === 'hiring-opportunity-map' ||
         section === 'heatmap'
     ) {
-        return (
-            <div className="p-6 lg:p-10 max-w-7xl space-y-6">
-                <Header
-                    eyebrow="Industry · Spatial Intelligence"
-                    title="Maharashtra hiring opportunity heatmap"
-                />
-
-                <MessageBanner />
-
-                <Card>
-                    <div className="mb-4">
-                        <h3 className="font-semibold text-slate-900">
-                            Geographic Skill & Hiring Density
-                        </h3>
-                        <p className="text-xs muted mt-1">
-                            Spatial concentration of talent demand across all 36 Maharashtra districts.
-                        </p>
-                    </div>
-
-                    <SkillDistrictHeatmap mode="industry" />
-                </Card>
-            </div>
-        );
+        return <MaharashtraSkillHeatmap mode="industry" />;
     }
 
     /*
@@ -2740,7 +2758,7 @@ function EmergingSkillsPage({
                         Rapidly Growing Industry Competencies
                     </h3>
                     <p className="text-xs muted mt-1">
-                        Skills exhibiting accelerated job posting velocity and technology adoption.
+                        Recorded emerging signals, or current demand when trend history is unavailable.
                     </p>
                 </div>
 
@@ -2750,7 +2768,7 @@ function EmergingSkillsPage({
                     <div className="grid md:grid-cols-2 gap-4">
                         {list.map(item => {
                             const value = demandValue(item);
-                            const growth = item.growth ?? 100;
+                            const growth = numericRecord(item.growth);
 
                             return (
                                 <div
@@ -2764,11 +2782,11 @@ function EmergingSkillsPage({
                                                     {item.skill || item.name}
                                                 </p>
                                                 <p className="text-xs text-slate-500 mt-1">
-                                                    Category: {item.category || 'Technology'} · {item.recentPostings ?? item.postingCount ?? 1} active postings
+                                                    Category: {item.category || 'Technology'} · {recordedValue(item.recentPostings ?? item.postingCount)} postings
                                                 </p>
                                             </div>
                                             <span className="mono font-bold text-sm bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded">
-                                                +{growth}% Velocity
+                                                {growth == null ? 'Growth not recorded' : `${growth > 0 ? '+' : ''}${growth}% growth`}
                                             </span>
                                         </div>
 

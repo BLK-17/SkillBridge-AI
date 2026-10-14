@@ -4,16 +4,26 @@ services:
     environment:
       POSTGRES_DB: skillbridge
       POSTGRES_USER: skillbridge
-      POSTGRES_PASSWORD: skillbridge
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
     ports:
       - "5432:5432"
     volumes:
       - "postgres_data:/var/lib/postgresql/data"
-      - "./infra/postgres/schema.sql:/docker-entrypoint-initdb.d/schema.sql"
+      - "./infra/postgres/schema.sql:/docker-entrypoint-initdb.d/001_schema.sql"
       - "./infra/postgres/002_lmi_foundation.sql:/docker-entrypoint-initdb.d/002_lmi_foundation.sql"
       - "./infra/postgres/003_lmi_seed_data.sql:/docker-entrypoint-initdb.d/003_lmi_seed_data.sql"
       - "./infra/postgres/004_lmi_demand_data.sql:/docker-entrypoint-initdb.d/004_lmi_demand_data.sql"
+      - "./infra/postgres/005_college_curriculum.sql:/docker-entrypoint-initdb.d/005_college_curriculum.sql"
       - "./infra/postgres/006_demo_users.sql:/docker-entrypoint-initdb.d/006_demo_users.sql"
+      - "./infra/postgres/008_governance.sql:/docker-entrypoint-initdb.d/008_governance.sql"
+      - "./infra/postgres/009_mock_interviews.sql:/docker-entrypoint-initdb.d/009_mock_interviews.sql"
+      - "./infra/postgres/010_project_progress.sql:/docker-entrypoint-initdb.d/010_project_progress.sql"
+      - "./infra/postgres/011_project_reviews.sql:/docker-entrypoint-initdb.d/011_project_reviews.sql"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U skillbridge -d skillbridge"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   mongo:
     image: mongo:7
@@ -39,25 +49,35 @@ services:
 
     environment:
       PORT: 4000
-      JWT_SECRET: skillbridge-super-secret-key-2026
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set}
 
       DB_HOST: postgres
       DB_PORT: 5432
       DB_NAME: skillbridge
       DB_USER: skillbridge
-      DB_PASSWORD: skillbridge
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
 
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-openrouter/free}
       GROQ_API_KEY: ${GROQ_API_KEY}
       GROQ_MODEL: ${GROQ_MODEL:-qwen/qwen3.8-27b}
       GEMINI_API_KEY: ${GEMINI_API_KEY}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      AI_PROVIDER_ROTATION: ${AI_PROVIDER_ROTATION:-openrouter,groq,gemini}
+      AI_PROVIDER_COOLDOWN_MS: ${AI_PROVIDER_COOLDOWN_MS:-60000}
+      AI_PROVIDER_TIMEOUT_MS: ${AI_PROVIDER_TIMEOUT_MS:-30000}
+      AI_MAX_PROVIDER_ATTEMPTS: ${AI_MAX_PROVIDER_ATTEMPTS:-3}
 
     ports:
       - "4000:4000"
 
     depends_on:
-      - postgres
-      - mongo
-      - qdrant
+      postgres:
+        condition: service_healthy
+      mongo:
+        condition: service_started
+      qdrant:
+        condition: service_started
 
   ai:
     build: ./services/ai

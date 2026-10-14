@@ -1,7 +1,10 @@
 import jwt from 'jsonwebtoken';
 
-const JWT_SECRET =
-    process.env.JWT_SECRET;
+const JWT_SECRET = process.env.JWT_SECRET || (
+    process.env.NODE_ENV === 'production'
+        ? ''
+        : 'skillbridge_super_secret_key_2026_change_this'
+);
 
 const ALLOWED_ROLES = new Set([
     'student',

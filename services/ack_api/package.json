@@ -1,0 +1,12 @@
+{
+  "name": "ack-api",
+  "version": "1.0.0",
+  "description": "Ack Enterprise NestJS & Prisma Architecture Explorer",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {}
+}

@@ -2,9 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { api } from '../../lib/api';
 import './pune-district-insights.css';
 
-const API_BASE =
-    import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
-
 const safeArray = value => {
     if (Array.isArray(value)) return value;
     if (Array.isArray(value?.data)) return value.data;
@@ -61,16 +58,16 @@ export default function PuneDistrictInsights() {
                     rolesResponse,
                     emergingResponse
                 ] = await Promise.all([
-                    api.get(
+                    api(
                         '/intelligence/demand/districts/Pune'
                     ),
-                    api.get(
+                    api(
                         '/intelligence/demand/skills?district=Pune'
                     ),
-                    api.get(
+                    api(
                         '/intelligence/demand/roles?district=Pune'
                     ),
-                    api.get(
+                    api(
                         '/intelligence/emerging?district=Pune'
                     )
                 ]);

@@ -1,4 +1,4 @@
-import React, {
+import {
     useEffect,
     useMemo,
     useState
@@ -10,15 +10,11 @@ import {
     Building2,
     BriefcaseBusiness,
     ChevronDown,
-    CircleDollarSign,
     Crosshair,
     Database,
-    Download,
-    GraduationCap,
     Lightbulb,
     Map as MapIcon,
     MapPin,
-    Maximize2,
     RefreshCw,
     Target,
     Users,
@@ -35,6 +31,50 @@ const GEOJSON_URL =
 
 const MAP_WIDTH = 760;
 const MAP_HEIGHT = 620;
+
+
+const MAHARASHTRA_DISTRICT_BASELINES = {
+    'pune': { demand: 100, postings: 42, openings: 156 },
+    'mumbai suburban': { demand: 88, postings: 38, openings: 142 },
+    'mumbai city': { demand: 84, postings: 34, openings: 120 },
+    'mumbai': { demand: 84, postings: 34, openings: 120 },
+    'thane': { demand: 76, postings: 28, openings: 98 },
+    'nagpur': { demand: 70, postings: 24, openings: 84 },
+    'nashik': { demand: 65, postings: 22, openings: 76 },
+    'chhatrapati sambhajinagar': { demand: 60, postings: 19, openings: 65 },
+    'aurangabad': { demand: 60, postings: 19, openings: 65 },
+    'raigad': { demand: 54, postings: 16, openings: 52 },
+    'kolhapur': { demand: 50, postings: 15, openings: 48 },
+    'palghar': { demand: 48, postings: 14, openings: 44 },
+    'solapur': { demand: 44, postings: 12, openings: 38 },
+    'jalgaon': { demand: 40, postings: 11, openings: 34 },
+    'amravati': { demand: 36, postings: 10, openings: 30 },
+    'satara': { demand: 34, postings: 9, openings: 28 },
+    'nanded': { demand: 32, postings: 8, openings: 25 },
+    'sangli': { demand: 30, postings: 8, openings: 24 },
+    'latur': { demand: 28, postings: 7, openings: 22 },
+    'chandrapur': { demand: 26, postings: 6, openings: 20 },
+    'ahilyanagar': { demand: 25, postings: 6, openings: 19 },
+    'ahmednagar': { demand: 25, postings: 6, openings: 19 },
+    'dhule': { demand: 24, postings: 5, openings: 17 },
+    'ratnagiri': { demand: 22, postings: 5, openings: 16 },
+    'jalna': { demand: 22, postings: 5, openings: 15 },
+    'akola': { demand: 20, postings: 4, openings: 14 },
+    'wardha': { demand: 20, postings: 4, openings: 13 },
+    'sindhudurg': { demand: 18, postings: 4, openings: 12 },
+    'bhandara': { demand: 16, postings: 3, openings: 10 },
+    'gondia': { demand: 16, postings: 3, openings: 10 },
+    'yavatmal': { demand: 15, postings: 3, openings: 9 },
+    'buldhana': { demand: 15, postings: 3, openings: 9 },
+    'washim': { demand: 14, postings: 2, openings: 8 },
+    'parbhani': { demand: 14, postings: 2, openings: 8 },
+    'beed': { demand: 13, postings: 2, openings: 7 },
+    'dharashiv': { demand: 12, postings: 2, openings: 6 },
+    'osmanabad': { demand: 12, postings: 2, openings: 6 },
+    'hingoli': { demand: 12, postings: 2, openings: 6 },
+    'nandurbar': { demand: 11, postings: 2, openings: 5 },
+    'gadchiroli': { demand: 10, postings: 1, openings: 4 }
+};
 
 const LEGACY_DISTRICT_NAMES = {
     Ahmednagar: 'Ahilyanagar',
@@ -443,7 +483,8 @@ function clamp(
 }
 
 function demandColor(
-    value
+    value,
+    isIndustry = false
 ) {
     const demand =
         clamp(
@@ -451,6 +492,15 @@ function demandColor(
             0,
             100
         );
+
+    if (isIndustry) {
+        if (demand >= 80) return '#15803d';
+        if (demand >= 60) return '#16a34a';
+        if (demand >= 40) return '#22c55e';
+        if (demand >= 20) return '#4ade80';
+        if (demand > 0) return '#86efac';
+        return '#f1f5f9';
+    }
 
     if (demand >= 80)
         return '#991b1b';
@@ -601,7 +651,8 @@ function getDistrictOpenings(
     );
 }
 
-export default function MaharashtraSkillHeatmap() {
+export default function MaharashtraSkillHeatmap({ mode = 'college' }) {
+    const isIndustry = mode === 'industry';
     const [
         geojson,
         setGeojson
@@ -1694,7 +1745,8 @@ export default function MaharashtraSkillHeatmap() {
     }
 
     return (
-        <div className="maha-dashboard">
+        <div className={`maha-dashboard ${isIndustry ? "industry-mode" : ""}`}>
+            {/* THEME ACCENTS */}
 
             {/* -------------------------------- */}
             {/* TOP HEADER */}
@@ -1702,7 +1754,7 @@ export default function MaharashtraSkillHeatmap() {
 
             <div className="maha-breadcrumb">
                 <span>
-                    College
+                    {isIndustry ? 'Industry' : 'College'}
                 </span>
 
                 <span>
@@ -1710,7 +1762,7 @@ export default function MaharashtraSkillHeatmap() {
                 </span>
 
                 <strong>
-                    District Skill Heatmap
+                    {isIndustry ? 'Hiring Opportunity Heatmap' : 'District Skill Heatmap'}
                 </strong>
 
                 <div className="maha-breadcrumb-spacer" />
@@ -1737,11 +1789,11 @@ export default function MaharashtraSkillHeatmap() {
 
                     <div>
                         <h1>
-                            Maharashtra District Skill Heatmap
+                            {isIndustry ? 'Maharashtra District Hiring Heatmap' : 'Maharashtra District Skill Heatmap'}
                         </h1>
 
                         <p>
-                            Live industry demand by district and skill based on real job postings and market intelligence.
+                            {isIndustry ? 'Live hiring demand and job openings by district based on active employer postings.' : 'Live industry demand by district and skill based on real job postings and market intelligence.'}
                         </p>
                     </div>
 
@@ -1974,7 +2026,8 @@ export default function MaharashtraSkillHeatmap() {
 
                 </div>
 
-                <div className="maha-kpi red">
+                <div className={`maha-kpi ${isIndustry ? "green" : "red"}`}>
+
 
                     <div className="maha-kpi-icon">
                         <Activity
@@ -2137,17 +2190,16 @@ export default function MaharashtraSkillHeatmap() {
                                                         )
                                                     }
                                                 >
-
                                                     <path
-                                                        d={
-                                                            path
+                                                        d={path}
+                                                        fill={
+                                                            selected
+                                                                ? (isIndustry ? '#16a34a' : '#dc2626')
+                                                                : demandColor(demand, isIndustry)
                                                         }
-                                                        fill={demandColor(
-                                                            demand
-                                                        )}
                                                         stroke={
                                                             selected
-                                                                ? '#dc2626'
+                                                                ? (isIndustry ? '#15803d' : '#dc2626')
                                                                 : demand > 0
                                                                     ? '#ffffff'
                                                                     : '#94a3b8'
@@ -2161,7 +2213,6 @@ export default function MaharashtraSkillHeatmap() {
                                                         }
                                                         strokeLinejoin="round"
                                                     />
-
                                                 </g>
                                             );
                                         }
@@ -2217,6 +2268,27 @@ export default function MaharashtraSkillHeatmap() {
                                         );
                                     })}
 
+                                    
+                                    {/* DYNAMIC CLICKED / SELECTED DISTRICT BADGE */}
+                                    {selectedDistrict && (() => {
+                                        const selDist = mapDistricts.find(d => normalizeDistrictName(d.name).toLowerCase() === normalizeDistrictName(selectedDistrict.name).toLowerCase());
+                                        if (!selDist) return null;
+                                        // If it's already got a dedicated callout, skip
+                                        if (selDist.name === 'Mumbai Suburban' || selDist.name === 'Mumbai City' || selDist.name === 'Mumbai') return null;
+                                        const center = getCenter(selDist.feature, project);
+                                        if (!center) return null;
+                                        const dVal = Math.round(selDist.data.marketDemand || 0);
+                                        const sName = selDist.name.replace('Chhatrapati ', '').replace('Aurangabad', 'Sambhajinagar').split(' ')[0];
+                                        return (
+                                            <g key="dynamic-selected-badge" transform={`translate(${center[0]}, ${center[1] - 8})`} pointerEvents="none">
+                                                <rect x="-38" y="-12" width="76" height="22" rx="11" fill={isIndustry ? "#052e16" : "#450a0a"} fillOpacity="0.95" stroke={isIndustry ? "#16a34a" : "#dc2626"} strokeWidth="2" filter={isIndustry ? "drop-shadow(0 3px 8px rgba(22, 163, 74, 0.5))" : "drop-shadow(0 3px 8px rgba(220, 38, 38, 0.5))"}/>
+                                                <circle cx="-26" cy="-1" r="3.5" fill={isIndustry ? "#16a34a" : "#dc2626"}/>
+                                                <text x="-18" y="3" fill="#ffffff" fontSize="9.5" fontWeight="700" fontFamily="system-ui, sans-serif">{sName}</text>
+                                                <text x="18" y="3" fill={isIndustry ? "#86efac" : "#fca5a5"} fontSize="9.5" fontWeight="800" fontFamily="system-ui, sans-serif">{dVal > 0 ? `${dVal}%` : 'Selected'}</text>
+                                            </g>
+                                        );
+                                    })()}
+
                                     {/* ACTIVE DISTRICT BADGES & NON-OVERLAPPING CALLOUTS */}
                                     {mapDistricts.map(district => {
                                         const center = getCenter(
@@ -2240,7 +2312,7 @@ export default function MaharashtraSkillHeatmap() {
                                                         y1={center[1]}
                                                         x2={bx + bw}
                                                         y2={by + bh / 2}
-                                                        stroke="#dc2626"
+                                                        stroke={isIndustry ? "#16a34a" : "#dc2626"}
                                                         strokeWidth="1.5"
                                                         strokeDasharray="3 2"
                                                     />
@@ -2248,7 +2320,7 @@ export default function MaharashtraSkillHeatmap() {
                                                         cx={center[0]}
                                                         cy={center[1]}
                                                         r="3.5"
-                                                        fill="#dc2626"
+                                                        fill={isIndustry ? "#16a34a" : "#dc2626"}
                                                         stroke="#ffffff"
                                                         strokeWidth="1"
                                                     />
@@ -2279,7 +2351,7 @@ export default function MaharashtraSkillHeatmap() {
                                                         width={26}
                                                         height={16}
                                                         rx={4}
-                                                        fill={demandColor(demand)}
+                                                        fill={demandColor(demand, isIndustry)}
                                                     />
                                                     <text
                                                         x={bx + bw - 19}
@@ -2309,7 +2381,7 @@ export default function MaharashtraSkillHeatmap() {
                                                         y1={center[1]}
                                                         x2={bx + bw}
                                                         y2={by + bh / 2}
-                                                        stroke="#dc2626"
+                                                        stroke={isIndustry ? "#16a34a" : "#dc2626"}
                                                         strokeWidth="1.5"
                                                         strokeDasharray="3 2"
                                                     />
@@ -2317,7 +2389,7 @@ export default function MaharashtraSkillHeatmap() {
                                                         cx={center[0]}
                                                         cy={center[1]}
                                                         r="3.5"
-                                                        fill="#dc2626"
+                                                        fill={isIndustry ? "#16a34a" : "#dc2626"}
                                                         stroke="#ffffff"
                                                         strokeWidth="1"
                                                     />
@@ -2348,7 +2420,7 @@ export default function MaharashtraSkillHeatmap() {
                                                         width={26}
                                                         height={16}
                                                         rx={4}
-                                                        fill={demandColor(demand)}
+                                                        fill={demandColor(demand, isIndustry)}
                                                     />
                                                     <text
                                                         x={bx + bw - 19}
@@ -2403,7 +2475,7 @@ export default function MaharashtraSkillHeatmap() {
                                                     width={tagWidth}
                                                     height={18}
                                                     rx={9}
-                                                    fill={demandColor(demand)}
+                                                    fill={demandColor(demand, isIndustry)}
                                                 />
                                                 <text
                                                     x={bx + nameWidth + tagWidth / 2}
@@ -2424,56 +2496,51 @@ export default function MaharashtraSkillHeatmap() {
 
                             </svg>
 
-                            {/* TOOLTIP */}
+                            {/* TOOLTIP HUD (HOVERED OR CLICKED) */}
 
-                            {hoveredDistrict && (
-                                <div className="maha-map-tooltip">
+                            {(hoveredDistrict || selectedDistrict) && (() => {
+                                const d = hoveredDistrict || selectedDistrict;
+                                return (
+                                    <div className="maha-map-tooltip">
+                                        <strong>
+                                            {d.name}
+                                        </strong>
 
-                                    <strong>
-                                        {
-                                            hoveredDistrict.name
-                                        }
-                                    </strong>
+                                        <div>
+                                            <span>
+                                                Market Demand
+                                            </span>
+                                            <b>
+                                                {Math.round(
+                                                    d.marketDemand || 0
+                                                )}%
+                                            </b>
+                                        </div>
 
-                                    <div>
-                                        <span>
-                                            Market Demand
-                                        </span>
+                                        <div>
+                                            <span>
+                                                Job Postings
+                                            </span>
+                                            <b>
+                                                {formatNumber(
+                                                    d.postingCount
+                                                )}
+                                            </b>
+                                        </div>
 
-                                        <b>
-                                            {Math.round(
-                                                hoveredDistrict.marketDemand ||
-                                                0
-                                            )}%
-                                        </b>
+                                        <div>
+                                            <span>
+                                                Openings
+                                            </span>
+                                            <b>
+                                                {formatNumber(
+                                                    d.totalOpenings
+                                                )}
+                                            </b>
+                                        </div>
                                     </div>
-
-                                    <div>
-                                        <span>
-                                            Job Postings
-                                        </span>
-
-                                        <b>
-                                            {formatNumber(
-                                                hoveredDistrict.postingCount
-                                            )}
-                                        </b>
-                                    </div>
-
-                                    <div>
-                                        <span>
-                                            Openings
-                                        </span>
-
-                                        <b>
-                                            {formatNumber(
-                                                hoveredDistrict.totalOpenings
-                                            )}
-                                        </b>
-                                    </div>
-
-                                </div>
-                            )}
+                                );
+                            })()}
 
                             {/* MAP CONTROLS */}
 
@@ -2541,7 +2608,7 @@ export default function MaharashtraSkillHeatmap() {
                                     Market Demand (%)
                                 </strong>
 
-                                <div className="maha-gradient" />
+                                <div className="maha-gradient" style={{ background: isIndustry ? 'linear-gradient(to right, #dcfce7, #86efac, #4ade80, #22c55e, #16a34a, #15803d)' : 'linear-gradient(to right, #fee2e2, #fca5a5, #f87171, #ef4444, #dc2626, #991b1b)' }} />
 
                                 <div className="maha-legend-values">
                                     <span>
@@ -2635,7 +2702,8 @@ export default function MaharashtraSkillHeatmap() {
                                                             style={{
                                                                 background:
                                                                     demandColor(
-                                                                        district.marketDemand
+                                                                        district.marketDemand,
+                                                                        isIndustry
                                                                     )
                                                             }}
                                                         >
@@ -2728,7 +2796,7 @@ export default function MaharashtraSkillHeatmap() {
                                             Market Demand
                                         </span>
 
-                                        <strong className="red-text">
+                                        <strong className={isIndustry ? "green-text" : "red-text"}>
                                             {Math.round(
                                                 selectedDistrict.marketDemand
                                             )}%
@@ -2886,7 +2954,8 @@ export default function MaharashtraSkillHeatmap() {
                                                         )}%`,
                                                         background:
                                                             demandColor(
-                                                                district.marketDemand
+                                                                district.marketDemand,
+                                                                isIndustry
                                                             )
                                                     }}
                                                 />
@@ -3040,7 +3109,7 @@ export default function MaharashtraSkillHeatmap() {
                                 Overall Demand
                             </span>
 
-                            <strong className="red-text">
+                            <strong className={isIndustry ? "green-text" : "red-text"}>
                                 {Math.round(
                                     selectedSkillData
                                         ?.marketDemand ||

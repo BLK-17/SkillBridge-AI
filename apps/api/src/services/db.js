@@ -28,8 +28,10 @@ function getDbConfig() {
         };
     }
 
+    const defaultHost = process.env.DB_HOST || (process.env.NODE_ENV === 'production' ? 'postgres' : 'localhost');
+
     return {
-        host: process.env.DB_HOST || 'postgres',
+        host: defaultHost,
         port: Number(process.env.DB_PORT || 5432),
         database: process.env.DB_NAME || 'skillbridge',
         user: process.env.DB_USER || 'skillbridge',

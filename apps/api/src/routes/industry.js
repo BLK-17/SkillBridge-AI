@@ -1,5 +1,6 @@
 import express from 'express';
 import { query, getClient } from '../services/db.js';
+import { getIndustrySkillSignals } from '../services/institutionalIntelligenceService.js';
 
 const industryRouter = express.Router();
 
@@ -409,6 +410,18 @@ industryRouter.get('/demand', async (req, res) => {
         res.status(500).json({
             error: 'Failed to calculate skill demand'
         });
+    }
+});
+
+industryRouter.get('/intelligence/skill-signals', async (req, res) => {
+    try {
+        return res.json({
+            source: 'PostgreSQL industry demand and aggregate college coverage',
+            signals: await getIndustrySkillSignals()
+        });
+    } catch (error) {
+        console.error('Industry skill signal intelligence error:', error);
+        return res.status(500).json({ error: 'Unable to load industry skill signals' });
     }
 });
 
@@ -956,7 +969,6 @@ industryRouter.get('/candidates', async (req, res) => {
             SELECT
                 u.id,
                 u.name,
-                u.email,
 
                 COALESCE(
                     sp.target_role,
@@ -1015,7 +1027,6 @@ industryRouter.get('/candidates', async (req, res) => {
             GROUP BY
                 u.id,
                 u.name,
-                u.email,
                 sp.target_role,
                 sp.degree,
                 sp.branch,
@@ -1030,7 +1041,6 @@ industryRouter.get('/candidates', async (req, res) => {
             result.rows.map(row => ({
                 id: row.id,
                 name: row.name,
-                email: row.email,
                 role: row.role,
                 degree: row.degree,
                 branch: row.branch,

@@ -624,6 +624,63 @@
     border-bottom: 0;
 }
 
+.adaptive-roadmap-card {
+    padding: 12px;
+    border: 1px solid #dbeafe;
+    border-radius: 12px;
+    background: #f8fbff;
+}
+
+.adaptive-roadmap-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.adaptive-roadmap-heading strong {
+    color: #0f172a;
+    font-size: 12px;
+}
+
+.adaptive-roadmap-heading span {
+    flex-shrink: 0;
+    color: #2563eb;
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.adaptive-roadmap-stats,
+.adaptive-roadmap-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 9px;
+}
+
+.adaptive-roadmap-stats span,
+.adaptive-roadmap-meta span {
+    padding: 4px 7px;
+    border-radius: 6px;
+    background: #e0ecff;
+    color: #1e3a8a;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.adaptive-roadmap-meta span {
+    background: #eef2f7;
+    color: #475569;
+    font-weight: 600;
+}
+
+.adaptive-roadmap-focus {
+    margin: 10px 0 0;
+    color: #475569;
+    font-size: 11px;
+    line-height: 1.45;
+}
+
 .insight-label {
     margin-bottom: 10px;
     color: #94a3b8;

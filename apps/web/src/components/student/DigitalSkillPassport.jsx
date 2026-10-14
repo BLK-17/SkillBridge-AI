@@ -55,6 +55,7 @@ const getMarketDemand = (skill) =>
 export default function DigitalSkillPassport({
     student = {},
     skills = [],
+    passport = null,
     readiness = 0,
     marketAlignedCount = 0,
     skillsToImprove = 0,
@@ -109,29 +110,26 @@ export default function DigitalSkillPassport({
         return 'SB-' + cleaned.toUpperCase();
     }, [studentId]);
 
-    const verificationUrl = useMemo(() => {
-        const base =
-            import.meta.env.VITE_PUBLIC_APP_URL ||
-            window.location.origin;
-
-        return `${base.replace(/\/$/, '')}/verify/passport/${studentId}`;
-    }, [studentId]);
+    const verificationUrl = useMemo(() => `${window.location.origin}/student`, []);
+    const passportSkills = passport?.skills || skills;
 
     const topSkills = useMemo(() => {
-        return [...skills]
+        return [...passportSkills]
             .sort((a, b) => {
                 const levelDiff = getLevel(b) - getLevel(a);
                 if (levelDiff !== 0) return levelDiff;
                 return getMarketDemand(b) - getMarketDemand(a);
             })
             .slice(0, 4);
-    }, [skills]);
+    }, [passportSkills]);
 
-    const issueDate = new Intl.DateTimeFormat('en-IN', {
+    const issueDate = passport?.evidenceFreshness?.latestEvidenceAt
+        ? new Intl.DateTimeFormat('en-IN', {
         day: '2-digit',
         month: 'short',
         year: 'numeric',
-    }).format(new Date());
+    }).format(new Date(passport.evidenceFreshness.latestEvidenceAt))
+        : 'Not available';
 
     const handlePrint = () => {
         window.print();
@@ -140,7 +138,7 @@ export default function DigitalSkillPassport({
     const handleShare = async () => {
         const shareData = {
             title: 'Digital Skill Passport',
-            text: `${studentName}'s verified SkillBridge Digital Skill Passport`,
+            text: `${studentName}'s SkillBridge evidence profile`,
             url: verificationUrl,
         };
 
@@ -258,11 +256,11 @@ export default function DigitalSkillPassport({
                         <div className="passport-heading-line" aria-hidden="true" />
                         <div>
                             <span className="passport-eyebrow">
-                                VERIFIED CAREER IDENTITY
+                                EVIDENCE-BACKED CAREER PROFILE
                             </span>
                             <h1>Digital Skill Passport</h1>
                             <p>
-                                Your portable SkillBridge profile showing verified skills, career readiness, and real-time market alignment.
+                                Your SkillBridge profile showing stored evidence, readiness, and current career alignment.
                             </p>
                         </div>
                     </div>
@@ -332,7 +330,7 @@ export default function DigitalSkillPassport({
                         {/* DOCUMENT HEADER */}
                         <div className="passport-document-title">
                             <h2>DIGITAL SKILL PASSPORT</h2>
-                            <p>VERIFIED & PORTABLE CAREER CREDENTIAL</p>
+                            <p>STUDENT SKILL EVIDENCE SUMMARY</p>
                         </div>
 
                         {/* PASSPORT BODY: PHOTO + DETAILS */}
@@ -351,14 +349,12 @@ export default function DigitalSkillPassport({
                                             <span>PHOTO ID</span>
                                         </div>
                                     )}
-                                    <span className="photo-verified" title="Identity Verified">
-                                        <CheckCircle2 size={15} />
-                                    </span>
+                                    <span className="photo-verified" title="Profile loaded from the authenticated account"><CheckCircle2 size={15} /></span>
                                 </div>
 
                                 <div className="passport-verified-student">
                                     <ShieldCheck size={14} />
-                                    <span>Verified Student</span>
+                                    <span>Authenticated profile</span>
                                 </div>
                             </div>
 
@@ -394,7 +390,7 @@ export default function DigitalSkillPassport({
                                 </div>
 
                                 <div className="passport-field">
-                                    <span>Issue Date</span>
+                                    <span>Latest Evidence</span>
                                     <strong>{issueDate}</strong>
                                 </div>
                             </div>
@@ -412,16 +408,16 @@ export default function DigitalSkillPassport({
                             </div>
 
                             <div className="passport-qr-copy">
-                                <strong>Scan to Verify</strong>
-                                <span>Official Digital Identity</span>
-                                <small>Instant Browser Auth</small>
+                                <strong>Open Profile</strong>
+                                <span>Authenticated student view</span>
+                                <small>Live profile route</small>
                             </div>
 
                             <div className="passport-seal-badge">
                                 <div className="seal-emblem">✦</div>
                                 <div className="seal-content">
-                                    <strong>STRONGER BHARAT</strong>
-                                    <span>Verified Credential</span>
+                                    <strong>SKILLBRIDGE PROFILE</strong>
+                                    <span>Evidence summary</span>
                                 </div>
                             </div>
                         </div>
@@ -438,12 +434,12 @@ export default function DigitalSkillPassport({
 
                             <div className="passport-india">
                                 <strong>भारत SkillBridge</strong>
-                                <small>TAMPER-EVIDENT VERIFICATION</small>
+                                <small>PROFILE LINK</small>
                             </div>
 
                             <span className="verification-status-pill">
                                 <span className="green-dot" />
-                                Active
+                                Authenticated
                             </span>
                         </div>
 
@@ -458,7 +454,7 @@ export default function DigitalSkillPassport({
                             <div className="verification-icon-box">
                                 <QrCode size={20} />
                             </div>
-                            <h2>SCAN TO VERIFY</h2>
+                            <h2>OPEN PROFILE</h2>
                             <p>
                                 Scan with any mobile camera to view and authenticate this student's real-time skill records.
                             </p>
@@ -506,10 +502,10 @@ export default function DigitalSkillPassport({
                                 type="button"
                                 className="verify-copy-btn"
                                 onClick={copyVerificationUrl}
-                                title="Copy public verification link"
+                                title="Copy student profile link"
                             >
                                 {copiedUrl ? <Check size={15} /> : <Copy size={15} />}
-                                <span>{copiedUrl ? 'Copied Link!' : 'Copy Verification URL'}</span>
+                                <span>{copiedUrl ? 'Copied Link!' : 'Copy Profile URL'}</span>
                             </button>
 
                             <button
@@ -518,7 +514,7 @@ export default function DigitalSkillPassport({
                                 onClick={startScanner}
                             >
                                 <Camera size={16} />
-                                <span>Verify with Camera</span>
+                                <span>Scan Profile QR</span>
                             </button>
                         </div>
                     </article>
@@ -533,7 +529,7 @@ export default function DigitalSkillPassport({
                                     <ShieldCheck size={20} />
                                 </div>
                                 <div>
-                                    <h2>Verified Skill Passport</h2>
+                                    <h2>Evidence-backed Skill Passport</h2>
                                     <p>Live PostgreSQL-backed profile</p>
                                 </div>
                             </div>
@@ -640,6 +636,17 @@ export default function DigitalSkillPassport({
                             </div>
                         </div>
 
+                        <section className="rounded-xl border border-slate-200 p-4 mb-4 space-y-3" aria-label="Faculty-reviewed project evidence">
+                            <h3 className="font-semibold">Faculty-reviewed projects</h3>
+                            <p className="text-xs text-slate-500">College account attestations for the current submission version. Readiness is an estimate, not a placement guarantee.</p>
+                            {!(passport?.skills || []).some(skill=>skill.evidence?.some(item=>item.source==='project_review')) && <p className="text-sm text-slate-500">No approved project evidence yet.</p>}
+                            {(passport?.skills || []).flatMap(skill=>(skill.evidence || []).filter(item=>item.source==='project_review').map(item=><div key={skill.skillId+'-'+item.sourceId} className="text-sm border-t pt-2">
+                                <strong>{skill.name}</strong> · {Math.round(item.proficiencySignal*100)}/100
+                                <p>{item.detail.reviewerName} · {new Date(item.timestamp).toLocaleDateString()} · {item.detail.rubricVersion}</p>
+                                <a className="text-teal underline" href={item.detail.repositoryUrl} target="_blank" rel="noreferrer">Reviewed repository</a>
+                                <p className="text-slate-600">{item.detail.feedback}</p>
+                            </div>))}
+                        </section>
                         {/* TOP SKILLS PROGRESS LIST */}
                         <div className="top-skills">
                             <div className="top-skills-heading">
@@ -675,6 +682,9 @@ export default function DigitalSkillPassport({
                                                     <span title={getSkillName(skill)}>
                                                         {getSkillName(skill)}
                                                     </span>
+                                                    <small className="text-[10px] uppercase text-slate-400">
+                                                        {String(skill.verificationStatus || 'unverified').replaceAll('_', ' ')}
+                                                    </small>
                                                 </div>
 
                                                 <div className="skill-progress">
@@ -695,7 +705,7 @@ export default function DigitalSkillPassport({
                             ) : (
                                 <div className="passport-empty-skills">
                                     <Sparkles size={16} />
-                                    <p>Add skills in your profile to display verified competency meters.</p>
+                                    <p>Add stored skills and evidence to display competency meters.</p>
                                     <button
                                         type="button"
                                         onClick={() => {
@@ -713,7 +723,7 @@ export default function DigitalSkillPassport({
                         <div className="passport-info-note">
                             <Sparkles size={15} />
                             <span>
-                                QR verification queries the student's live PostgreSQL record rather than a static snapshot.
+                                This profile reflects the authenticated student record and is not an external certification.
                             </span>
                         </div>
 
@@ -735,8 +745,8 @@ export default function DigitalSkillPassport({
                 <footer className="passport-benefits">
                     <Benefit
                         icon={<ShieldCheck size={20} />}
-                        title="Secure & Verifiable"
-                        text="Cryptographic QR identity with live verification"
+                        title="Evidence-backed"
+                        text="Stored PostgreSQL evidence with explicit verification status"
                     />
 
                     <Benefit
@@ -753,8 +763,8 @@ export default function DigitalSkillPassport({
 
                     <Benefit
                         icon={<GraduationCap size={20} />}
-                        title="Career Ready"
-                        text="Portable digital credential for hiring teams"
+                        title="Career profile"
+                        text="A factual profile for the student's own review"
                     />
                 </footer>
             </section>
@@ -775,8 +785,8 @@ export default function DigitalSkillPassport({
                         <div className="scanner-title">
                             <ScanLine size={24} />
                             <div>
-                                <h3>Verify Skill Passport</h3>
-                                <p>Hold any SkillBridge QR code in front of the camera.</p>
+                                <h3>Open Skill Profile</h3>
+                                <p>Hold a SkillBridge profile QR code in front of the camera.</p>
                             </div>
                         </div>
 

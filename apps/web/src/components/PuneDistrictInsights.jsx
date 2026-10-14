@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
     MapPin,
     BriefcaseBusiness,
@@ -71,7 +71,7 @@ export default function PuneDistrictInsights({
     const [refreshing, setRefreshing] = useState(false);
     const [error, setError] = useState('');
 
-    async function loadInsights(isRefresh = false) {
+    const loadInsights = useCallback(async function loadInsights(isRefresh = false) {
         try {
             setError('');
 
@@ -102,11 +102,11 @@ export default function PuneDistrictInsights({
             setLoading(false);
             setRefreshing(false);
         }
-    }
+    }, [districtName]);
 
     useEffect(() => {
         loadInsights();
-    }, [districtName]);
+    }, [loadInsights]);
 
     if (loading) {
         return (

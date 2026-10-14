@@ -8,18 +8,18 @@ export function Card({ children, className = '' }) {
 
 export function Header({ eyebrow, title, description, children }) {
     return (
-        <header className="workspace-header mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <header className="workspace-header mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div className="min-w-0 flex-1">
                 {eyebrow && (
                     <p className="workspace-eyebrow mb-1.5">
                         {eyebrow}
                     </p>
                 )}
-                <h1 className="display text-2xl sm:text-3xl font-semibold text-ink leading-snug tracking-tight">
+                <h1 className="display font-semibold text-ink leading-snug tracking-tight">
                     {title}
                 </h1>
                 {description && (
-                    <p className="text-sm text-slate-600 mt-1.5 leading-relaxed max-w-3xl">
+                    <p className="text-sm text-muted mt-1.5 leading-relaxed max-w-3xl">
                         {description}
                     </p>
                 )}
@@ -55,18 +55,38 @@ export function Bar({ value, need = 100, className = '' }) {
 export function Stat({ value, label, hint, className = '' }) {
     return (
         <div className={`workspace-stat bg-tealLight rounded-xl p-4 sm:p-5 text-center ${className}`}>
-            <div className="mono text-2xl sm:text-3xl font-bold text-teal leading-tight">
+            <div className="mono text-2xl sm:text-3xl font-semibold text-teal leading-tight">
                 {value}
             </div>
-            <div className="text-xs font-semibold text-slate-600 mt-1.5 tracking-wide">
+            <div className="text-xs font-semibold text-muted mt-1.5 tracking-wide">
                 {label}
             </div>
             {hint && (
-                <div className="text-[11px] text-slate-500 mt-1 font-normal leading-normal">
+                <div className="text-caption text-muted mt-1 font-normal leading-normal">
                     {hint}
                 </div>
             )}
         </div>
+    );
+}
+
+export function QuickAction({ Icon, label, description, onClick, className = '' }) {
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            className={`quick-action ${className}`}
+        >
+            <span className="quick-action-icon" aria-hidden="true">
+                <Icon size={17} strokeWidth={2} />
+            </span>
+            <span className="min-w-0 text-left">
+                <span className="quick-action-label">{label}</span>
+                {description && (
+                    <span className="quick-action-description">{description}</span>
+                )}
+            </span>
+        </button>
     );
 }
 

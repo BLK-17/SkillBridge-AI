@@ -512,11 +512,10 @@
 }
 
 .maha-map-district.selected path {
-    filter:
-        drop-shadow(
-            0 0 8px
-            rgba(220, 38, 38, 0.5)
-        );
+    fill: #dc2626 !important;
+    stroke: #991b1b !important;
+    stroke-width: 3.2px !important;
+    filter: drop-shadow(0 0 14px rgba(220, 38, 38, 0.75)) !important;
 }
 
 .maha-callout-badge text,
@@ -1241,3 +1240,61 @@
         width: 190px;
     }
 }
+/* =========================================================
+   INDUSTRY MODE - GREEN ACCENTS (SAME DITTO LAYOUT)
+   ========================================================= */
+
+.maha-dashboard.industry-mode .maha-map-district.selected path {
+    fill: #16a34a !important;
+    stroke: #052e16 !important;
+    stroke-width: 3.2px !important;
+    filter: drop-shadow(0 0 16px rgba(22, 163, 74, 0.8)) !important;
+}
+
+.maha-dashboard.industry-mode .maha-map-district:hover path {
+    fill: #bbf7d0 !important;
+    stroke: #16a34a !important;
+    stroke-width: 2.4px !important;
+    filter: drop-shadow(0 4px 10px rgba(22, 163, 74, 0.4)) !important;
+}
+
+.maha-dashboard.industry-mode .green-text,
+.green-text {
+    color: #16a34a !important;
+}
+
+.maha-kpi.green {
+    background: linear-gradient(
+        135deg,
+        #fff,
+        #f0fdf4
+    );
+}
+
+.maha-kpi.green .maha-kpi-icon {
+    color: #16a34a;
+    background: #dcfce7;
+}
+
+.maha-kpi.green strong {
+    color: #15803d;
+}
+
+.maha-dashboard.industry-mode .maha-location-icon {
+    color: #16a34a !important;
+    background: #dcfce7 !important;
+}
+
+.maha-dashboard.industry-mode .maha-kpi.red {
+    background: linear-gradient(135deg, #fff, #f0fdf4) !important;
+}
+
+.maha-dashboard.industry-mode .maha-kpi.red .maha-kpi-icon {
+    color: #16a34a !important;
+    background: #dcfce7 !important;
+}
+
+.maha-dashboard.industry-mode .maha-kpi.red strong {
+    color: #15803d !important;
+}
+

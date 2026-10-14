@@ -1,7 +1,73 @@
+import { getStudentJourney } from '../services/studentJourneyService.js';
 import express from 'express';
+import { practiceAssessments } from './practiceAssessments.js';
+import { listProjects } from '../services/projectReviewService.js';
 import { query } from '../services/db.js';
+import {
+    getStudentSkillGraph,
+    getStudentSkillGaps,
+    getSkillDependencies,
+    getJobSkillMatch
+} from '../services/skillIntelligenceService.js';
+import {
+    getStudentSkillEvidence,
+    getSkillEvidence
+} from '../services/skillEvidenceService.js';
+import { getStudentIndustryImpact } from '../services/institutionalIntelligenceService.js';
+import {
+    simulateSkillImprovement,
+    simulateSkillAddition,
+    simulateTargetRoleChange,
+    simulateStudyTimeChange
+} from '../services/careerSimulationService.js';
+import { getCareerOutcomeSummary } from '../services/careerOutcomeService.js';
 
 const router = express.Router();
+router.use('/me/practice-assessments', practiceAssessments);
+router.get('/me/journey',async(req,res,next)=>{try{res.json(await getStudentJourney(req.user.userId));}catch(error){next(error);}});
+router.delete('/me/pilot-consent', async (req, res, next) => {
+ try { await query('UPDATE student_project_progress SET pilot_consent=FALSE WHERE student_id=$1',[req.user.userId]); res.json({withdrawn:true}); }
+ catch(error) {next(error);}
+});
+router.get('/me/projects', async (req, res, next) => {
+ try {
+  const projects = await listProjects(req.user.userId);
+  const reviewers = await query("SELECT u.id, u.name, cp.institution_name FROM users u LEFT JOIN college_profiles cp ON cp.user_id=u.id WHERE u.role='college' ORDER BY u.name");
+  res.json({ projects, reviewers: reviewers.rows });
+ } catch (error) { next(error); }
+});
+router.put('/me/projects/:projectId', async (req, res, next) => {
+ try {
+  const { projectId } = req.params;
+  const { taskIndex, completed, repositoryUrl, reviewerId, pilotConsent = false } = req.body || {};
+  if (!/^[a-zA-Z0-9_-]{1,80}$/.test(projectId)) return res.status(400).json({error:'Invalid project identifier'});
+  let url = null;
+  if (repositoryUrl !== undefined) {
+   try {
+    const parsed = new URL(repositoryUrl);
+    if (typeof repositoryUrl !== 'string' || repositoryUrl.length > 2048 || parsed.protocol !== 'https:' || parsed.username || parsed.password || !['github.com','gitlab.com','bitbucket.org'].includes(parsed.hostname) || parsed.pathname.split('/').filter(Boolean).length < 2) throw new Error();
+    url = parsed.href;
+   } catch { return res.status(400).json({error:'Enter an HTTPS GitHub, GitLab or Bitbucket repository URL.'}); }
+  } else if (!Number.isInteger(taskIndex) || taskIndex < 0 || taskIndex > 100 || typeof completed !== 'boolean') return res.status(400).json({error:'Invalid milestone'});
+  if (url) {
+   if (typeof reviewerId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(reviewerId) || typeof pilotConsent !== 'boolean') return res.status(400).json({error:'Choose a college reviewer and valid consent.'});
+   const reviewer = await query("SELECT id FROM users WHERE id=$1 AND role='college'",[reviewerId]);
+   if (!reviewer.rows.length) return res.status(400).json({error:'College reviewer not found.'});
+  }
+  const tasks = url ? {} : {[taskIndex]:completed};
+  const result = await query(`INSERT INTO student_project_progress (student_id, project_id, tasks, repository_url, submitted_at, reviewer_id, revision, pilot_consent)
+   VALUES ($1,$2,$3::jsonb,$4,CASE WHEN $4::text IS NULL THEN NULL ELSE NOW() END,$5,CASE WHEN $4::text IS NULL THEN 0 ELSE 1 END,$6)
+   ON CONFLICT (student_id,project_id) DO UPDATE SET
+   tasks=student_project_progress.tasks || EXCLUDED.tasks,
+   repository_url=COALESCE(EXCLUDED.repository_url,student_project_progress.repository_url),
+   submitted_at=COALESCE(EXCLUDED.submitted_at,student_project_progress.submitted_at),
+   reviewer_id=CASE WHEN EXCLUDED.repository_url IS NULL THEN student_project_progress.reviewer_id ELSE EXCLUDED.reviewer_id END,
+   revision=student_project_progress.revision + CASE WHEN EXCLUDED.repository_url IS NULL THEN 0 ELSE 1 END,
+   pilot_consent=CASE WHEN EXCLUDED.repository_url IS NULL THEN student_project_progress.pilot_consent ELSE EXCLUDED.pilot_consent END
+   RETURNING *`,[req.user.userId,projectId,JSON.stringify(tasks),url,url?reviewerId:null,url?pilotConsent:false]);
+  res.json({project:result.rows[0]});
+ } catch (error) { next(error); }
+});
 
 
 // =========================================================
@@ -608,6 +674,27 @@ router.get(
     '/me/intelligence',
     async (req, res) => {
         try {
+            const graph = await getStudentSkillGraph(req.user.userId);
+            const skills = graph.gaps.map(gap => ({
+                skillId: gap.skillId,
+                skillName: gap.skillName,
+                currentLevel: gap.currentLevel,
+                targetLevel: gap.targetLevel,
+                gap: gap.gap,
+                marketDemand: gap.demandScore,
+                postingCount: gap.postingCount,
+                totalOpenings: gap.totalOpenings,
+                recommendationScore: Math.round((gap.gap * 0.6) + (gap.demandScore * 0.4))
+            }));
+
+            return res.json({
+                targetRole: graph.targetRole?.name || graph.student.targetRole,
+                recommendation: skills[0] || null,
+                skills,
+                generatedFrom: graph.generatedFrom
+            });
+
+            /* Legacy response construction retained below for compatibility history. */
             const userId =
                 req.user.userId;
 
@@ -881,6 +968,155 @@ router.get(
     }
 );
 
+router.get('/me/intelligence/graph', async (req, res) => {
+    try {
+        const graph = await getStudentSkillGraph(req.user.userId);
+        const evidence = await getStudentSkillEvidence(req.user.userId);
+        const evidenceBySkill = new Map(evidence.skills.map(skill => [skill.skillId, skill]));
+        return res.json({
+            ...graph,
+            skills: graph.skills.map(skill => ({
+                ...skill,
+                evidence: evidenceBySkill.get(skill.skillId) || null
+            })),
+            evidenceRules: evidence.evidenceRules,
+            availableEvidenceSources: evidence.availableSources,
+            unavailableEvidenceSources: evidence.unavailableSources
+        });
+    } catch (error) {
+        console.error('Get student skill graph error:', error);
+        return res.status(error.statusCode || 500).json({
+            error: error.statusCode ? error.message : 'Unable to load student skill graph'
+        });
+    }
+});
+
+router.get('/me/intelligence/evidence', async (req, res) => {
+    try {
+        return res.json(await getStudentSkillEvidence(req.user.userId));
+    } catch (error) {
+        console.error('Get student skill evidence error:', error);
+        return res.status(error.statusCode || 500).json({
+            error: error.statusCode ? error.message : 'Unable to load student skill evidence'
+        });
+    }
+});
+
+router.get('/me/intelligence/skills/:skillId/evidence', async (req, res) => {
+    try {
+        return res.json(await getSkillEvidence(req.user.userId, req.params.skillId));
+    } catch (error) {
+        console.error('Get skill evidence error:', error);
+        return res.status(error.statusCode || 500).json({
+            error: error.statusCode ? error.message : 'Unable to load skill evidence'
+        });
+    }
+});
+
+router.get('/me/intelligence/gaps', async (req, res) => {
+    try {
+        const gaps = await getStudentSkillGaps(req.user.userId);
+        return res.json(gaps);
+    } catch (error) {
+        console.error('Get student skill gaps error:', error);
+        return res.status(error.statusCode || 500).json({
+            error: error.statusCode ? error.message : 'Unable to load student skill gaps'
+        });
+    }
+});
+
+router.get('/me/intelligence/industry-impact', async (req, res) => {
+    try {
+        return res.json(await getStudentIndustryImpact(req.user.userId));
+    } catch (error) {
+        console.error('Get student industry impact error:', error);
+        return res.status(error.statusCode || 500).json({
+            error: error.statusCode ? error.message : 'Unable to load student industry impact'
+        });
+    }
+});
+
+router.get('/me/passport', async (req, res) => {
+    try {
+        return res.json(await getCareerOutcomeSummary(req.user.userId));
+    } catch (error) {
+        console.error('Get student passport error:', error);
+        return res.status(error.statusCode || 500).json({ error: 'Unable to load student skill passport' });
+    }
+});
+
+router.get('/me/outcomes', async (req, res) => {
+    try {
+        const passport = await getCareerOutcomeSummary(req.user.userId);
+        return res.json({ studentId: passport.student.id, outcomes: passport.outcomes, trends: passport.trends });
+    } catch (error) {
+        console.error('Get student outcomes error:', error);
+        return res.status(error.statusCode || 500).json({ error: 'Unable to load career outcomes' });
+    }
+});
+
+router.post('/me/intelligence/simulation', async (req, res) => {
+    try {
+        const scenario = String(req.body?.scenario || '').trim();
+        const input = req.body || {};
+        const simulations = {
+            skill_improvement: simulateSkillImprovement,
+            skill_addition: simulateSkillAddition,
+            target_role_change: simulateTargetRoleChange,
+            study_time_change: simulateStudyTimeChange
+        };
+        if (!simulations[scenario]) {
+            return res.status(400).json({
+                error: 'Unsupported simulation scenario',
+                supportedScenarios: Object.keys(simulations)
+            });
+        }
+        return res.json(await simulations[scenario](req.user.userId, input));
+    } catch (error) {
+        console.error('Student career simulation error:', error);
+        return res.status(error.statusCode || 500).json({
+            error: error.statusCode ? error.message : 'Unable to run career simulation'
+        });
+    }
+});
+
+router.get('/me/intelligence/skills/:skillId', async (req, res) => {
+    try {
+        const graph = await getStudentSkillGraph(req.user.userId);
+        const skill = graph.skills.find(item => item.skillId === req.params.skillId);
+        if (!skill) {
+            return res.status(404).json({ error: 'Skill not found in student profile' });
+        }
+
+        const dependencies = await getSkillDependencies(req.params.skillId);
+        return res.json({
+            skill,
+            evidence: await getSkillEvidence(req.user.userId, req.params.skillId),
+            dependencies,
+            demand: graph.demandSignals.find(item => item.skillId === req.params.skillId) || null,
+            roadmapLinks: graph.roadmapLinks.filter(item => item.skill_id === req.params.skillId),
+            assessmentEvidence: graph.assessmentEvidence.filter(item => item.skill_id === req.params.skillId)
+        });
+    } catch (error) {
+        console.error('Get student skill intelligence error:', error);
+        return res.status(error.statusCode || 500).json({
+            error: error.statusCode ? error.message : 'Unable to load student skill intelligence'
+        });
+    }
+});
+
+router.get('/me/intelligence/jobs/:jobId/match', async (req, res) => {
+    try {
+        const match = await getJobSkillMatch(req.user.userId, req.params.jobId);
+        return res.json(match);
+    } catch (error) {
+        console.error('Get student job skill match error:', error);
+        return res.status(error.statusCode || 500).json({
+            error: error.statusCode ? error.message : 'Unable to calculate job skill match'
+        });
+    }
+});
+
 
 // =========================================================
 // UPDATE CAREER CONTEXT
@@ -1095,6 +1331,29 @@ router.post('/me/skills', async (req, res) => {
             }
         }
 
+        /*
+         * ── Skill Alias Deduplication (QuizHub pattern) ──
+         * Check if the entered skill name matches a known alias.
+         * If "ReactJS" is entered but canonical "React" exists, use that instead.
+         */
+        let resolvedName = name.trim();
+        try {
+            const aliasCheck = await query(
+                `SELECT s.name AS canonical_name
+                 FROM skill_aliases sa
+                 JOIN skills s ON s.id = sa.skill_id
+                 WHERE LOWER(sa.alias) = LOWER($1)
+                 LIMIT 1`,
+                [resolvedName]
+            );
+            if (aliasCheck.rows.length > 0) {
+                resolvedName = aliasCheck.rows[0].canonical_name;
+            }
+        } catch (aliasErr) {
+            // Alias check is non-critical — proceed with original name
+            console.warn('Skill alias check skipped:', aliasErr.message);
+        }
+
         const skillResult =
             await query(
                 `
@@ -1126,7 +1385,7 @@ router.post('/me/skills', async (req, res) => {
                     description
                 `,
                 [
-                    name.trim(),
+                    resolvedName,
                     category || null,
                     description || null
                 ]

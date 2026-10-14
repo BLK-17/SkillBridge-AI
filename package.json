@@ -7,6 +7,7 @@
   ],
   "scripts": {
     "dev": "concurrently \"npm --workspace apps/web run dev\" \"npm --workspace apps/api run dev\"",
+    "test": "npm --workspace apps/api test && npm --workspace apps/web test",
     "build": "npm --workspace apps/web run build && npm --workspace apps/api run build",
     "lint": "npm --workspace apps/web run lint && npm --workspace apps/api run lint"
   },
