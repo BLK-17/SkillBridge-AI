@@ -29,36 +29,51 @@ SkillBridge AI is a full-stack platform designed for three core personas:
 
 ---
 
-## Architecture
+## Architecture & How It Works
 
 ```mermaid
-flowchart LR
-    Users["Students / Colleges / Industry"] --> Web["React 19 SPA<br/>(apps/web)"]
-    Web -->|REST API + JWT| API["Express 5 API<br/>(apps/api)"]
-
-    API -->|Primary Data & Auth| PG[("PostgreSQL 18")]
-    API -->|AI Requests| AI["FastAPI AI Service<br/>(services/ai)"]
-    AI -->|Multi-Provider Fallback| LLM["Gemini / Groq / NVIDIA / OpenRouter"]
-
-    API -.->|Optional Docs| Mongo[("MongoDB")]
-    API -.->|Optional Vectors| Qdrant[("Qdrant")]
-
-    subgraph Microservices ["Supporting Microservices (services/)"]
-        RAG["RAG Chatbot<br/>(FAISS + LangChain)"]
-        ML["ML Microservice<br/>(Scikit-learn)"]
-        Studio["GenAI Studio"]
-        Hub["Streamlit Hub"]
+flowchart TB
+    subgraph Client ["1. Frontend — React 19 SPA (apps/web)"]
+        S["Student Portal<br/>Roadmaps, Mock Interview, Skill Passport"]
+        C["College Portal<br/>Enrollment, Verification, District Heatmap"]
+        I["Industry Portal<br/>LMI, Talent Pipeline, Forecasting"]
     end
 
-    API -.-> Microservices
+    subgraph Backend ["2. Backend — Express 5 API (apps/api)"]
+        MW["Auth (JWT) + Role Guard + Rate Limiter"]
+        SVC["Domain Services<br/>Roadmap, Interview, Enrollment, Skill Evidence"]
+        PROV["AI Provider Router<br/>(Fallback Chain + Guided Fallback)"]
+    end
+
+    subgraph Data ["3. Persistence — PostgreSQL 18"]
+        PG[("PostgreSQL 18<br/>Users, Roadmaps, Interviews, Skill Evidence")]
+    end
+
+    subgraph AI ["4. AI & Microservices (services/)"]
+        FAST["FastAPI AI Service (services/ai)"]
+        LLM["Gemini → Groq → NVIDIA → OpenRouter"]
+        MICRO["RAG Chatbot · ML Service · GenAI Studio · Streamlit Hub"]
+    end
+
+    S & C & I -->|HTTPS / REST + JWT| MW
+    MW --> SVC
+    SVC -->|SQL Queries & Migrations| PG
+    SVC -->|AI Generation & Evaluation| PROV
+    PROV -->|HTTP| FAST
+    FAST --> LLM
+    SVC -.->|Optional Tools| MICRO
 ```
 
-### How the Layers Connect
-1. **Frontend (`apps/web`)** — Single-page React 19 app providing separate portals for Students (roadmaps, mock interviews, Digital Skill Passport), Colleges (curriculum alignment, heatmaps), and Industry (LMI & talent pipeline).
-2. **Backend API (`apps/api`)** — Express 5 server handling authentication (JWT), role-based access control, rate limiting, SQL migrations, and business logic.
-3. **Database (`PostgreSQL 18`)** — Primary relational store for users, enrollments, roadmaps, skill evidence, and interview sessions (with optional MongoDB & Qdrant for documents and vector search).
-4. **AI Service (`services/ai`)** — FastAPI service that routes roadmap generation, project recommendations, and interview evaluations across multiple LLM providers with automatic fallback.
-5. **Microservices (`services/`)** — Independent Python and Node.js services for RAG document chat, ML predictions, and Streamlit-based data/GenAI tools.
+### Runtime Flow (Step by Step)
+1. **Authentication & Role Routing:** Users sign in through the React SPA (`apps/web`). The Express API (`apps/api`) verifies credentials against PostgreSQL 18, issues a JWT, and enforces role-based access (`student`, `college`, `industry`).
+2. **Student Workflow (Roadmaps & Mock Interviews):**
+   - When a student requests a learning roadmap or starts a mock interview (text or voice), the API creates/updates session state in PostgreSQL 18 and syncs progress every 15 seconds.
+   - AI requests go through the provider router, which tries configured LLM providers in sequence (**Gemini → Groq → NVIDIA → OpenRouter**) and falls back to guided/deterministic responses if providers are unavailable.
+   - Completed interviews and projects update the student's **Skill Evidence** and **Digital Skill Passport**.
+3. **College & Industry Workflows:**
+   - **Colleges** manage student enrollments, trigger verification events, and inspect district-level skill heatmaps backed by aggregated PostgreSQL queries.
+   - **Industry** partners view talent visibility, readiness scores, and labor market intelligence derived from verified student skill evidence.
+4. **Supporting Microservices (`services/`):** Specialized services (`rag_chatbot` with FAISS/LangChain, `ml_microservice`, `genai_studio`, `streamlit_hub`) run alongside the core stack for document Q&A, ML predictions, and interactive data tools.
 
 ---
 
