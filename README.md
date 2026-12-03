@@ -32,22 +32,33 @@ SkillBridge AI is a full-stack platform designed for three core personas:
 ## Architecture
 
 ```mermaid
-graph TD
-    Client[React SPA] -->|REST API| API[Express API]
-    API -->|SQL| PG[(PostgreSQL 18)]
-    API -->|Documents| Mongo[(MongoDB)]
-    API -->|AI Calls| AI[FastAPI AI Service]
-    AI -->|LLM| Gemini[Google Gemini]
-    AI -->|Fast LLM| Groq[Groq API]
-    API -->|Vectors| Qdrant[(Qdrant)]
+flowchart LR
+    Users["Students / Colleges / Industry"] --> Web["React 19 SPA<br/>(apps/web)"]
+    Web -->|REST API + JWT| API["Express 5 API<br/>(apps/api)"]
 
-    subgraph Microservices
-        RAG[RAG Chatbot]
-        ML[ML Microservice]
-        Studio[GenAI Studio]
-        Hub[Streamlit Hub]
+    API -->|Primary Data & Auth| PG[("PostgreSQL 18")]
+    API -->|AI Requests| AI["FastAPI AI Service<br/>(services/ai)"]
+    AI -->|Multi-Provider Fallback| LLM["Gemini / Groq / NVIDIA / OpenRouter"]
+
+    API -.->|Optional Docs| Mongo[("MongoDB")]
+    API -.->|Optional Vectors| Qdrant[("Qdrant")]
+
+    subgraph Microservices ["Supporting Microservices (services/)"]
+        RAG["RAG Chatbot<br/>(FAISS + LangChain)"]
+        ML["ML Microservice<br/>(Scikit-learn)"]
+        Studio["GenAI Studio"]
+        Hub["Streamlit Hub"]
     end
+
+    API -.-> Microservices
 ```
+
+### How the Layers Connect
+1. **Frontend (`apps/web`)** — Single-page React 19 app providing separate portals for Students (roadmaps, mock interviews, Digital Skill Passport), Colleges (curriculum alignment, heatmaps), and Industry (LMI & talent pipeline).
+2. **Backend API (`apps/api`)** — Express 5 server handling authentication (JWT), role-based access control, rate limiting, SQL migrations, and business logic.
+3. **Database (`PostgreSQL 18`)** — Primary relational store for users, enrollments, roadmaps, skill evidence, and interview sessions (with optional MongoDB & Qdrant for documents and vector search).
+4. **AI Service (`services/ai`)** — FastAPI service that routes roadmap generation, project recommendations, and interview evaluations across multiple LLM providers with automatic fallback.
+5. **Microservices (`services/`)** — Independent Python and Node.js services for RAG document chat, ML predictions, and Streamlit-based data/GenAI tools.
 
 ---
 
@@ -142,20 +153,6 @@ npm --workspace apps/api run db:init
 # Start frontend + backend in dev mode
 npm run dev
 ```
-
----
-
-## Environment Variables
-
-| Variable | Description | Required |
-|----------|-------------|----------|
-| `JWT_SECRET` | Secret key for JWT token signing | ✅ |
-| `GEMINI_API_KEY` | Google Gemini API key (default model: `gemini-2.5-flash`) | ❌ |
-| `GROQ_API_KEY` | Groq API key (default model: `openai/gpt-oss-20b`) | ❌ |
-| `NVIDIA_API_KEY` | NVIDIA NIM API key (default model: `nvidia/nemotron-3.5-lightning-30b-a3b`) | ❌ |
-| `OPENROUTER_API_KEY` | OpenRouter API key (default model: `nvidia/nemotron-3.5-super-vl:free`) | ❌ |
-
-Omitted provider keys are automatically skipped by the multi-provider fallback chain.
 
 ---
 
