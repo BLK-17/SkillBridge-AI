@@ -29,39 +29,6 @@ SkillBridge AI is a full-stack platform designed for three core personas:
 
 ---
 
-## Architecture & How It Works
-
-```mermaid
-flowchart LR
-    subgraph Portals ["Three User Portals (React 19 — apps/web)"]
-        S["Student Side<br/>Roadmaps · Mock Interviews · Projects · Skill Passport"]
-        C["College Side<br/>Enrollments · Verifications · District Heatmap"]
-        I["Industry Side<br/>Talent Pipeline · LMI · Readiness Analytics"]
-    end
-
-    S & C & I -->|REST API + JWT| API["Express 5 Backend (apps/api)<br/>Auth · Role Guard · Business Logic"]
-    API -->|Save & Query| DB[("PostgreSQL 18<br/>Users · Roadmaps · Interviews · Skills")]
-    API -->|AI Requests| AI["FastAPI AI Service (services/ai)<br/>Gemini → Groq → NVIDIA → OpenRouter"]
-```
-
-### How Each Side Works
-
-- **1. Student Side**
-  - Logs into the Student Portal (`apps/web`) and receives a JWT session from `apps/api`.
-  - Requests an AI-generated **Learning Roadmap**, builds projects in **Project Lab**, and practices **Mock Interviews** (text or voice mode with live draft & 15-second progress sync).
-  - `services/ai` generates roadmaps and evaluates interview answers using the LLM fallback chain (**Gemini → Groq → NVIDIA → OpenRouter**).
-  - Completed milestones and interviews update the student's **Skill Evidence** and **Digital Skill Passport** in PostgreSQL 18.
-
-- **2. College Side**
-  - Logs into the College Portal to manage **Student Enrollments** and trigger **Verification Events** for student skills.
-  - Queries aggregated skill data from PostgreSQL 18 to view **Curriculum–Industry Alignment**, early-warning indicators, and the **Maharashtra District Skill Heatmap**.
-
-- **3. Industry Side**
-  - Logs into the Industry Portal to access **Labor Market Intelligence (LMI)** and workforce demand trends.
-  - Searches the **Talent Pipeline** backed by verified student skill evidence and readiness scores stored in PostgreSQL 18.
-
----
-
 ## Project Structure
 
 ```text
