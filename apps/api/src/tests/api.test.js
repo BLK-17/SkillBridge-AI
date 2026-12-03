@@ -326,17 +326,15 @@ async function runTests() {
         });
         assert.equal(status, 200);
         assert.ok(data?.answer);
-        assert.match(data.answer, /REST.?API error handling|Backend Developer/i);
+        assert.equal(data.success, true);
+        assert.equal(data.role, 'student');
+        // Providers may paraphrase technical terms; validate topic relevance, not a fixed sentence.
+        assert.match(data.answer, /REST|API|HTTP|status codes|exception|error handling/i);
     });
 
-    // 10. Mock interview startup fallback when AI provider is unavailable
-    await test('POST /api/ai/mock-interview/start still creates a real session when AI is unavailable', async () => {
-        const previousGroq = process.env.GROQ_API_KEY;
-        const previousGemini = process.env.GEMINI_API_KEY;
-        process.env.GROQ_API_KEY = '';
-        process.env.GEMINI_API_KEY = '';
-
-        try {
+    // 10. Live-server integration: provider configuration belongs to the API process.
+    await test('POST /api/ai/mock-interview/start creates a real session with the configured provider', async () => {
+        {
             const { status, data } = await request('/ai/mock-interview/start', {
                 method: 'POST',
                 headers: { Authorization: `Bearer ${studentToken}` },
@@ -350,22 +348,14 @@ async function runTests() {
             assert.ok(data?.sessionId);
             assert.ok(data?.startedAt);
             assert.ok(data?.question?.question);
-               assert.match(data.question.question, /introduce yourself|tell us .* yourself|projects|working on recently/i);
+               assert.match(data.question.question, /introduce yourself|tell us .* yourself|projects?|background|working on recently/i);
             assert.equal(data?.status, 'in_progress');
-        } finally {
-            process.env.GROQ_API_KEY = previousGroq;
-            process.env.GEMINI_API_KEY = previousGemini;
         }
     });
 
-    // 11. Mock interview answer processing should continue with a real follow-up question even when AI is unavailable
-    await test('POST /api/ai/mock-interview/answer creates a real follow-up question when AI is unavailable', async () => {
-        const previousGroq = process.env.GROQ_API_KEY;
-        const previousGemini = process.env.GEMINI_API_KEY;
-        process.env.GROQ_API_KEY = '';
-        process.env.GEMINI_API_KEY = '';
-
-        try {
+    // 11. Verify persisted interview answers and follow-up questions.
+    await test('POST /api/ai/mock-interview/answer creates a real follow-up question', async () => {
+        {
             const startReq = await request('/ai/mock-interview/start', {
                 method: 'POST',
                 headers: { Authorization: `Bearer ${studentToken}` },
@@ -391,20 +381,12 @@ async function runTests() {
             assert.equal(answerReq.status, 200);
             assert.equal(answerReq.data?.sessionId, sessionId);
             assert.ok(answerReq.data?.question?.question || answerReq.data?.isComplete === true);
-        } finally {
-            process.env.GROQ_API_KEY = previousGroq;
-            process.env.GEMINI_API_KEY = previousGemini;
         }
     });
 
     // 12. Strict two-step tab-switch flow: first warning, then termination on the second switch
     await test('POST /api/ai/mock-interview/end warns once and terminates on the second tab switch', async () => {
-        const previousGroq = process.env.GROQ_API_KEY;
-        const previousGemini = process.env.GEMINI_API_KEY;
-        process.env.GROQ_API_KEY = '';
-        process.env.GEMINI_API_KEY = '';
-
-        try {
+        {
             const startReq = await request('/ai/mock-interview/start', {
                 method: 'POST',
                 headers: { Authorization: `Bearer ${studentToken}` },
@@ -462,9 +444,6 @@ async function runTests() {
             assert.equal(repeatReq.status, 200);
             assert.equal(repeatReq.data?.status, 'terminated');
             assert.equal(repeatReq.data?.terminationReason, 'TAB_SWITCH_SECOND_OCCURRENCE');
-        } finally {
-            process.env.GROQ_API_KEY = previousGroq;
-            process.env.GEMINI_API_KEY = previousGemini;
         }
     });
 

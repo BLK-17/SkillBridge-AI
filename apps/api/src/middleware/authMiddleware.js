@@ -1,10 +1,6 @@
 import jwt from 'jsonwebtoken';
-
-const JWT_SECRET = process.env.JWT_SECRET || (
-    process.env.NODE_ENV === 'production'
-        ? ''
-        : 'skillbridge_super_secret_key_2026_change_this'
-);
+import { jwtSecret as JWT_SECRET } from '../config/env.js';
+import { isTokenRevoked } from '../services/sessionSecurity.js';
 
 const ALLOWED_ROLES = new Set([
     'student',
@@ -45,7 +41,7 @@ function normalizeRole(role) {
  * ============================================================
  */
 
-function authenticateToken(
+async function authenticateToken(
     req,
     res,
     next
@@ -155,8 +151,10 @@ function authenticateToken(
         const decoded =
             jwt.verify(
                 token,
-                JWT_SECRET
+                JWT_SECRET,
+                { algorithms: ['HS256'] }
             );
+        if (!Number.isFinite(decoded?.exp)) return res.status(401).json({ error: 'Authentication token expiry is required.' });
 
 
         /*
@@ -166,7 +164,8 @@ function authenticateToken(
          */
 
         if (
-            !decoded?.userId
+            typeof decoded?.userId !== 'string' ||
+            !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(decoded.userId)
         ) {
 
             return res.status(401).json({
@@ -222,6 +221,13 @@ function authenticateToken(
          * ------------------------------------
          */
 
+        try {
+            if (await isTokenRevoked(token)) return res.status(401).json({ error: 'This session has been signed out.', code: 'SESSION_REVOKED' });
+        } catch {
+            return res.status(503).json({ error: 'Session verification is temporarily unavailable.', code: 'SESSION_STORE_UNAVAILABLE' });
+        }
+        req.authToken = token;
+        req.authExpiresAt = decoded.exp;
         req.user = {
 
             userId:

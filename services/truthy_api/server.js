@@ -6,7 +6,7 @@
 import http from 'http';
 import url from 'url';
 
-const PORT = 3001;
+const PORT = Number(process.env.PORT ?? 3001);
 
 // In-Memory Database
 const users = [
@@ -58,7 +58,7 @@ const openApiSpec = {
                     }
                 },
                 responses: {
-                    '200': { description: 'Authentication successful with signed JWT access token' }
+                    '501': { description: 'Authentication is not implemented in this learning preview' }
                 }
             }
         },
@@ -116,7 +116,7 @@ const swaggerHtml = `
 </html>
 `;
 
-const server = http.createServer((req, res) => {
+export const server = http.createServer((req, res) => {
     const parsed = url.parse(req.url, true);
     const pathname = parsed.pathname;
 
@@ -132,7 +132,7 @@ const server = http.createServer((req, res) => {
 
     if (pathname === '/' || pathname === '/docs') {
         res.writeHead(200, { 'Content-Type': 'text/html' });
-        res.end(swaggerHtml);
+        res.end(swaggerHtml.replace('<body>', '<body><p style="padding:16px;background:#fff4cc">Learning preview: sample records only. Live authentication, persistence and RBAC are not implemented here.</p>'));
         return;
     }
 
@@ -146,8 +146,9 @@ const server = http.createServer((req, res) => {
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({
             status: 'healthy',
-            service: 'truthy-nestjs-microservice',
-            database: 'postgresql_connected',
+            service: 'truthy-learning-preview',
+            demo: true,
+            database: 'not_configured',
             entities: ['User', 'Role', 'Permission', 'AuditLog'],
             uptime_seconds: process.uptime()
         }));
@@ -167,17 +168,8 @@ const server = http.createServer((req, res) => {
     }
 
     if (pathname === '/api/v1/auth/login' && req.method === 'POST') {
-        let body = '';
-        req.on('data', chunk => body += chunk);
-        req.on('end', () => {
-            res.writeHead(200, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({
-                accessToken: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.' + Buffer.from(JSON.stringify({ sub: 'usr_1', email: 'admin@truthy.dev' })).toString('base64'),
-                tokenType: 'Bearer',
-                expiresIn: 3600,
-                user: users[0]
-            }));
-        });
+        res.writeHead(501, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'Authentication is not implemented in this learning preview. Use SkillBridge account authentication.', demo: true }));
         return;
     }
 
@@ -185,6 +177,6 @@ const server = http.createServer((req, res) => {
     res.end(JSON.stringify({ error: 'Endpoint Not Found', path: pathname }));
 });
 
-server.listen(PORT, () => {
+server.listen(PORT, '127.0.0.1', () => {
     console.log(`Truthy NestJS API running on http://localhost:${PORT}`);
 });

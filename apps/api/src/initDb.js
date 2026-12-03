@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { pool, query, closeDatabase } from './services/db.js';
+import { pool, closeDatabase } from './services/db.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -16,29 +16,52 @@ const SQL_FILES = [
     '008_governance.sql',
     '009_mock_interviews.sql',
     '010_project_progress.sql',
-    '011_project_reviews.sql'
+    '011_project_reviews.sql',
+    '012_talent_visibility.sql',
+    '013_roadmap_completion.sql',
+    '014_roadmap_activity.sql',
+    '015_interview_report.sql',
+    '016_security_coordination.sql',
+    '017_college_enrollment.sql',
+    '018_college_verification_events.sql',
+    '019_interview_voice_evaluation.sql'
 ];
 
-export async function initDatabase() {
+export async function initDatabase(database = pool, environment = process.env.NODE_ENV) {
     console.log('🔄 Checking database connection and initializing schema...');
     const sqlDir = path.join(__dirname, 'sql');
 
+    const client = await database.connect();
+    try {
+    await client.query('SELECT pg_advisory_lock(834725109)');
+    await client.query('CREATE TABLE IF NOT EXISTS skillbridge_migrations (name TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW())');
     for (const file of SQL_FILES) {
         const filePath = path.join(sqlDir, file);
-        if (!fs.existsSync(filePath)) {
-            console.warn(`⚠️ Warning: SQL file not found: ${filePath}`);
-            continue;
-        }
+        if (!fs.existsSync(filePath)) throw new Error(`Required SQL file is missing: ${file}`);
+        if (['004_lmi_demand_data.sql', '006_demo_users.sql'].includes(file) && environment === 'production') continue;
+        if ((await client.query('SELECT name FROM skillbridge_migrations WHERE name=$1', [file])).rows.length) continue;
 
         console.log(`📄 Executing ${file}...`);
         const sql = fs.readFileSync(filePath, 'utf-8').replace(/^\uFEFF/, '');
         try {
-            await pool.query(sql);
+            await client.query('BEGIN');
+            // Older deployments seeded market examples without a migration ledger.
+            // Baseline those samples rather than duplicating their job postings.
+            const seeded = file === '004_lmi_demand_data.sql'
+                ? await client.query("SELECT 1 FROM job_postings WHERE source='industry_demo' LIMIT 1") : { rows: [] };
+            if (!seeded.rows.length) await client.query(sql);
+            await client.query('INSERT INTO skillbridge_migrations(name) VALUES($1)', [file]);
+            await client.query('COMMIT');
             console.log(`✅ Successfully executed ${file}`);
         } catch (error) {
+            await client.query('ROLLBACK');
             console.error(`❌ Error executing ${file}:`, error.message);
-            // Continue executing other non-conflicting scripts if possible
+            throw error;
         }
+    }
+    } finally {
+        try { await client.query('SELECT pg_advisory_unlock(834725109)'); }
+        finally { client.release(); }
     }
 
     console.log('🎉 Database initialization complete!');

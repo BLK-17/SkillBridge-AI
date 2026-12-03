@@ -1,6 +1,6 @@
 # Truthy Enterprise API Microservice
 
-Enterprise-grade API microservice providing Role-Based Access Control (RBAC), user identity management, JWT authentication, and interactive Swagger UI documentation.
+Local learning preview with sample user/role records and Swagger UI. Authentication and persistence are not implemented: login returns 501 and never issues a token. Use the main SkillBridge API for real account authentication.
 
 ## Tech Stack
 - Node.js (v18+ LTS)

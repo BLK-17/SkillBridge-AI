@@ -6,7 +6,7 @@
 import http from 'http';
 import url from 'url';
 
-const PORT = 3002;
+const PORT = Number(process.env.PORT ?? 3002);
 
 const products = [
     { id: 'prd_01', name: 'Enterprise Cloud Gateway', sku: 'GW-8900', price: 1299.99, stock: 45, category: 'Hardware' },
@@ -170,7 +170,7 @@ const htmlUI = `
 </html>
 `;
 
-const server = http.createServer((req, res) => {
+export const server = http.createServer((req, res) => {
     const parsed = url.parse(req.url, true);
     const pathname = parsed.pathname;
 
@@ -186,7 +186,7 @@ const server = http.createServer((req, res) => {
 
     if (pathname === '/' || pathname === '/index.html') {
         res.writeHead(200, { 'Content-Type': 'text/html' });
-        res.end(htmlUI);
+        res.end(htmlUI.replace(/(<body\b[^>]*>)/, '$1<p style="padding:16px;background:#fff4cc;color:#17202a">Learning preview: sample products only. Token refresh and database persistence are not implemented.</p>'));
         return;
     }
 
@@ -197,22 +197,8 @@ const server = http.createServer((req, res) => {
     }
 
     if (pathname === '/api/v1/auth/refresh' && req.method === 'POST') {
-        const newAccessToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.' + Buffer.from(JSON.stringify({
-            userId: 'usr_8923',
-            scope: ['read:products', 'write:orders'],
-            exp: Math.floor(Date.now() / 1000) + 900
-        })).toString('base64');
-
-        const newRefreshToken = 'rt_' + Math.random().toString(36).substring(2) + '_' + Date.now();
-
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({
-            status: 'success',
-            message: 'Token rotated via Prisma user session',
-            accessToken: newAccessToken,
-            refreshToken: newRefreshToken,
-            expiresInSeconds: 900
-        }));
+        res.writeHead(501, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'Token refresh is not implemented in this learning preview.', demo: true }));
         return;
     }
 
@@ -220,9 +206,9 @@ const server = http.createServer((req, res) => {
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({
             status: 'online',
-            service: 'ack-nestjs-prisma',
-            orm: 'prisma-client-js 5.10+',
-            database: 'postgresql_ready'
+            service: 'ack-learning-preview',
+            demo: true,
+            database: 'not_configured'
         }));
         return;
     }
@@ -231,6 +217,6 @@ const server = http.createServer((req, res) => {
     res.end(JSON.stringify({ error: 'Endpoint Not Found' }));
 });
 
-server.listen(PORT, () => {
+server.listen(PORT, '127.0.0.1', () => {
     console.log(`Ack NestJS API running on http://localhost:${PORT}`);
 });

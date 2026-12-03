@@ -206,7 +206,8 @@ export async function getRoleSkillRequirements(roleId) {
         FROM job_postings jp
         INNER JOIN job_posting_skills jps ON jps.job_posting_id = jp.id
         INNER JOIN skills s ON s.id = jps.skill_id
-        LEFT JOIN skill_demand_scores sds
+        LEFT JOIN (SELECT skill_id,job_role_id,AVG(demand_score) AS demand_score
+            FROM skill_demand_scores GROUP BY skill_id,job_role_id) sds
             ON sds.skill_id = s.id
            AND sds.job_role_id = jp.job_role_id
         WHERE jp.job_role_id = $1
@@ -299,9 +300,9 @@ export async function getIndustrySkillSignal(skillId) {
 
     const result = await query(`
         SELECT
-            COALESCE(SUM(sds.demand_score), 0) AS demand_score,
-            COALESCE(SUM(sds.growth_score), 0) AS growth_score,
-            COALESCE(SUM(sds.shortage_score), 0) AS shortage_score,
+            COALESCE(MAX(sds.demand_score), 0) AS demand_score,
+            COALESCE(MAX(sds.growth_score), 0) AS growth_score,
+            COALESCE(MAX(sds.shortage_score), 0) AS shortage_score,
             COUNT(DISTINCT jp.id)::int AS posting_count,
             COALESCE(SUM(jp.openings), 0)::int AS total_openings,
             COALESCE(jsonb_agg(DISTINCT jsonb_build_object(
@@ -310,7 +311,8 @@ export async function getIndustrySkillSignal(skillId) {
                 'postingCount', role_postings.posting_count
             )) FILTER (WHERE jr.id IS NOT NULL), '[]'::jsonb) AS roles
         FROM skills s
-        LEFT JOIN skill_demand_scores sds ON sds.skill_id = s.id
+        LEFT JOIN (SELECT skill_id,AVG(demand_score) AS demand_score,AVG(growth_score) AS growth_score,
+            AVG(shortage_score) AS shortage_score FROM skill_demand_scores GROUP BY skill_id) sds ON sds.skill_id = s.id
         LEFT JOIN job_posting_skills jps ON jps.skill_id = s.id
         LEFT JOIN job_postings jp ON jp.id = jps.job_posting_id
         LEFT JOIN job_roles jr ON jr.id = jp.job_role_id
@@ -489,17 +491,14 @@ export async function getJobSkillMatch(studentId, jobId, options = {}) {
         const evidenceStrength = override ? Math.max(number(evidence.evidenceStrength, 0), confidence) : number(evidence.evidenceStrength, 0);
         const evidenceSources = override ? override.evidenceSources : Array.isArray(evidence.evidenceSources) ? evidence.evidenceSources : [];
         const hasEvidence = evidenceSources.length > 0 || evidence.evidenceCount > 0 || currentLevel > 0;
-        const requiredBand = Math.max(requiredLevel * 0.5, 20);
 
         let status = 'missing';
-        if (currentLevel >= requiredLevel && confidence >= 0.6) {
-            status = 'matched';
-        } else if (currentLevel > 0 && currentLevel >= requiredBand) {
-            status = 'weak';
-        } else if (hasEvidence && confidence < 0.6 && currentLevel < requiredLevel) {
+        if (hasEvidence && confidence < 0.6) {
             status = 'unverified';
-        } else if (currentLevel <= 0 && evidence.status === 'unverified' && evidenceSources.length === 0) {
-            status = 'missing';
+        } else if (hasEvidence && currentLevel >= requiredLevel) {
+            status = 'matched';
+        } else if (hasEvidence) {
+            status = 'weak';
         }
 
         if (currentLevel === 0 && evidenceSources.length > 0 && evidence.status !== 'verified') {
@@ -511,7 +510,7 @@ export async function getJobSkillMatch(studentId, jobId, options = {}) {
         if (status === 'matched') {
             reason = `${row.skill_name} is at or above the required skill level (${currentLevel} / ${requiredLevel}).`;
         } else if (status === 'weak') {
-            reason = `${row.skill_name} is close to the target but still below the required level (${currentLevel} / ${requiredLevel}).`;
+            reason = `${row.skill_name} is below the required proficiency (${currentLevel} / ${requiredLevel}).`;
         } else if (status === 'unverified') {
             reason = `${row.skill_name} shows partial or low-confidence evidence, so it needs verification before being counted as a strong match.`;
         } else {
@@ -643,7 +642,9 @@ export async function getStudentSkillGraph(studentId) {
                     COALESCE(MAX(sds.demand_score), 0) AS demand_score,
                     COALESCE(MAX(sds.growth_score), 0) AS growth_score,
                     COUNT(DISTINCT jp.id)::int AS posting_count,
-                    COALESCE(SUM(DISTINCT jp.openings), 0)::int AS total_openings
+                    (SELECT COALESCE(SUM(posting.openings), 0)::int
+                     FROM job_postings posting
+                     WHERE EXISTS (SELECT 1 FROM job_posting_skills mapping WHERE mapping.job_posting_id=posting.id AND mapping.skill_id=s.id)) AS total_openings
                 FROM skills s
                 LEFT JOIN skill_demand_scores sds ON sds.skill_id = s.id
                 LEFT JOIN job_posting_skills jps ON jps.skill_id = s.id

@@ -1,10 +1,13 @@
 import { GoogleGenAI } from '@google/genai';
+import { createHash } from 'node:crypto';
+import { AppError } from '../../middleware/errorHandler.js';
+import { sharedSecurityEnabled, runSharedGeneration } from '../sharedSecurityStore.js';
 
 const PROVIDER_DEFAULTS = {
     openrouter: {
         key: 'OPENROUTER_API_KEY',
         model: 'OPENROUTER_MODEL',
-        defaultModel: 'openrouter/free',
+        defaultModel: 'nvidia/nemotron-3.5-super-vl:free',
         url: 'https://openrouter.ai/api/v1/chat/completions'
     },
     groq: {
@@ -13,16 +16,10 @@ const PROVIDER_DEFAULTS = {
         defaultModel: 'openai/gpt-oss-20b',
         url: 'https://api.groq.com/openai/v1/chat/completions'
     },
-    mistral: {
-        key: 'MISTRAL_API_KEY',
-        model: 'MISTRAL_MODEL',
-        defaultModel: 'mistral-small-latest',
-        url: 'https://api.mistral.ai/v1/chat/completions'
-    },
     nvidia: {
         key: 'NVIDIA_API_KEY',
         model: 'NVIDIA_MODEL',
-        defaultModel: 'meta/llama-3.1-8b-instruct',
+        defaultModel: 'nvidia/nemotron-3.5-lightning-30b-a3b',
         url: 'https://integrate.api.nvidia.com/v1/chat/completions'
     },
     gemini: {
@@ -33,15 +30,17 @@ const PROVIDER_DEFAULTS = {
     }
 };
 
+const providerTimeoutMs = () => Math.max(500, Math.min(60000, Number(process.env.AI_PROVIDER_TIMEOUT_MS) || 30000));
+
 const PROVIDER_DISPLAY_NAMES = {
     openrouter: 'OpenRouter',
     groq: 'Groq',
-    mistral: 'Mistral',
     nvidia: 'NVIDIA',
     gemini: 'Gemini'
 };
 
 const providerHealth = new Map();
+const pendingGenerations = new Map();
 let providerRotationCursor = 0;
 let providerFailoverCount = 0;
 
@@ -72,7 +71,7 @@ export function resetProviderHealth() {
 }
 
 export function getProviderRotationOrder() {
-    const configured = String(process.env.AI_PROVIDER_ROTATION || 'groq,mistral,nvidia,openrouter,gemini')
+    const configured = String(process.env.AI_PROVIDER_ROTATION || 'groq,nvidia,openrouter,gemini')
         .split(',')
         .map((value) => String(value || '').trim().toLowerCase())
         .filter(Boolean);
@@ -106,13 +105,17 @@ export function classifyAiError(error) {
     const status = Number(error?.status || 0);
     const providerCode = String(error?.providerCode || '').toLowerCase();
 
-    if (!text) return 'UNKNOWN';
-    if (text.includes('missing') || text.includes('not configured') || text.includes('api key')) return 'MISSING_CONFIGURATION';
-    if (status === 429 || text.includes('rate limit') || text.includes('429') || text.includes('too many requests') || text.includes('quota') || providerCode.includes('resource_exhausted')) return 'RATE_LIMIT';
-    if (status === 401 || status === 403 || text.includes('unauthorized') || text.includes('forbidden') || text.includes('invalid api key') || text.includes('authentication') || providerCode.includes('permission')) return 'AUTH_ERROR';
+    if (status === 401 || status === 403 || text.includes('unauthorized') || text.includes('forbidden')
+        || /invalid api key|api key (?:not valid|invalid)|authentication/.test(text)
+        || /permission|unauthenticated|api_key_invalid|invalid_api_key/.test(providerCode)) return 'AUTH_ERROR';
+    if (status === 402 || error?.quotaExhausted || /insufficient_quota|billing|credit|budget|subscription/.test(providerCode)
+        || /quota|billing|credits? (?:exhausted|depleted)|insufficient credits|budget exceeded/.test(text)) return 'QUOTA_EXHAUSTED';
+    if (text.includes('missing') || text.includes('not configured')) return 'MISSING_CONFIGURATION';
+    if (status === 429 || text.includes('rate limit') || text.includes('429') || text.includes('too many requests') || providerCode.includes('resource_exhausted')) return 'RATE_LIMIT';
+    if (status === 404 || status === 410) return 'MODEL_UNAVAILABLE';
     if (text.includes('timeout') || text.includes('timed out') || text.includes('abort')) return 'TIMEOUT';
     if (text.includes('network') || text.includes('fetch failed') || text.includes('econnrefused') || text.includes('socket hang up') || text.includes('connection reset')) return 'NETWORK_ERROR';
-    if (text.includes('500') || text.includes('502') || text.includes('503') || text.includes('504') || text.includes('server error') || text.includes('temporarily unavailable') || text.includes('overloaded')) return 'SERVER_ERROR';
+    if (status >= 500 || text.includes('500') || text.includes('502') || text.includes('503') || text.includes('504') || text.includes('server error') || text.includes('temporarily unavailable') || text.includes('overloaded')) return 'SERVER_ERROR';
     if (error?.invalidResponse || text.includes('invalid json') || text.includes('empty response') || text.includes('malformed')) return 'INVALID_RESPONSE';
     return 'UNKNOWN';
 }
@@ -136,6 +139,15 @@ function parseRetryAfterMs(error) {
     return Math.ceil(amount * (match[2].toLowerCase() === 'ms' ? 1 : 1000));
 }
 
+function validateAssistantContent(result) {
+    const content = String(result.content || '').trim();
+    if (!content || /^(?:user|agent|assistant)\s+safety\s*:\s*(?:safe|unsafe)\b/i.test(content)
+        || /(?:content[-_ ]?safety|moderation|guardrail)/i.test(String(result.model || '')) || content.length > 200000) {
+        throw Object.assign(new Error('Provider returned an unusable assistant response'), { invalidResponse: true, status: 200, model: result.model });
+    }
+    return content;
+}
+
 async function readProviderJson(response, provider, model) {
     let data;
     let rawText = '';
@@ -151,7 +163,7 @@ async function readProviderJson(response, provider, model) {
             error.model = model;
             error.responseKeys = [];
             error.invalidResponse = true;
-            throw error;
+            if (response?.ok) throw error;
         }
     } else if (typeof response?.json === 'function') {
         try {
@@ -163,7 +175,7 @@ async function readProviderJson(response, provider, model) {
             error.model = model;
             error.responseKeys = [];
             error.invalidResponse = true;
-            throw error;
+            if (response?.ok) throw error;
         }
     } else {
         const error = new Error(`${provider} returned an invalid response object`);
@@ -180,13 +192,27 @@ async function readProviderJson(response, provider, model) {
         error.status = response?.status;
         error.provider = provider;
         error.model = model;
-        error.providerCode = data?.error?.code || data?.error?.status || '';
+        const safeToken = value => /^[a-z0-9_.:-]{1,80}$/i.test(String(value ?? '')) ? String(value) : '';
+        error.providerCode = safeToken(data?.error?.code ?? data?.code ?? data?.error?.status);
+        error.providerType = safeToken(data?.error?.type ?? data?.type);
+        error.rateLimits = {};
+        for (const name of ['x-ratelimit-limit-req-minute', 'x-ratelimit-remaining-req-minute',
+            'x-ratelimit-limit-tokens-minute', 'x-ratelimit-remaining-tokens-minute']) {
+            const value = response.headers?.get?.(name);
+            if (value != null && /^\d{1,12}$/.test(value)) error.rateLimits[name] = Number(value);
+        }
+        error.rateLimitUnavailable = Object.entries(error.rateLimits)
+            .some(([name, value]) => name.startsWith('x-ratelimit-limit-') && value === 0);
+        error.quotaExhausted = /quota|billing|credit|budget|subscription/i.test(String(data?.error?.message || data?.message || ''));
         error.responseKeys = Object.keys(data || {});
-        error.retryAfterMs = parseRetryAfterMs({
-            message: data?.error?.message,
+        const retryHeader = response.headers?.get?.('retry-after');
+        const headerMs = retryHeader == null ? 0 : /^\d+(?:\.\d+)?$/.test(retryHeader)
+            ? Number(retryHeader) * 1000 : Math.max(0, Date.parse(retryHeader) - Date.now()) || 0;
+        error.retryAfterMs = Math.max(headerMs, parseRetryAfterMs({
+            message: data?.error?.message || data?.message,
             retryDelay: data?.error?.details?.find?.((detail) => detail?.retryDelay)?.retryDelay,
             resetAt: data?.error?.metadata?.headers?.['X-RateLimit-Reset']
-        });
+        }));
         throw error;
     }
 
@@ -245,7 +271,7 @@ function markProviderFailure(provider, error) {
     if (failureType === 'TIMEOUT') health.timeoutCount += 1;
     if (failureType === 'RATE_LIMIT') health.rateLimitCount += 1;
 
-    if (failureType === 'RATE_LIMIT' || failureType === 'SERVER_ERROR' || failureType === 'TIMEOUT' || failureType === 'NETWORK_ERROR') {
+    if (['RATE_LIMIT', 'QUOTA_EXHAUSTED', 'AUTH_ERROR', 'MODEL_UNAVAILABLE', 'SERVER_ERROR', 'TIMEOUT', 'NETWORK_ERROR'].includes(failureType)) {
         health.cooldownUntil = now + Math.max(cooldownMs, retryAfterMs, 0);
     }
 }
@@ -263,11 +289,12 @@ function markProviderSuccess(provider, latencyMs = null) {
     }
 }
 
-async function fetchWithTimeout(url, options, timeoutMs) {
+export async function fetchWithTimeout(url, options, timeoutMs, consume = (response) => response) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
-        return await fetch(url, { ...options, signal: controller.signal });
+        const response = await fetch(url, { ...options, signal: controller.signal });
+        return await consume(response);
     } finally {
         clearTimeout(timer);
     }
@@ -279,7 +306,8 @@ async function callOpenAICompatible(provider, { system, user, temperature, maxTo
         throw new Error(`${PROVIDER_DEFAULTS[provider]?.key || provider} is not configured`);
     }
 
-    const response = await fetchWithTimeout(
+    const providerName = PROVIDER_DISPLAY_NAMES[provider] || provider;
+    const data = await fetchWithTimeout(
         config.url,
         {
             method: 'POST',
@@ -302,16 +330,14 @@ async function callOpenAICompatible(provider, { system, user, temperature, maxTo
                 ]
             })
         },
-        Number(process.env.AI_PROVIDER_TIMEOUT_MS || 30000)
+        providerTimeoutMs(),
+        (response) => readProviderJson(response, providerName, config.model)
     );
-
-    const providerName = PROVIDER_DISPLAY_NAMES[provider] || provider;
-    const data = await readProviderJson(response, providerName, config.model);
 
     const content = extractMessageContent(data?.choices?.[0]?.message);
     if (!content) {
         const error = new Error(`${providerName} returned an empty AI response`);
-        error.status = response.status;
+        error.status = 200;
         error.provider = providerName;
         error.model = config.model;
         error.responseKeys = Object.keys(data || {});
@@ -330,7 +356,6 @@ async function callOpenAICompatible(provider, { system, user, temperature, maxTo
 
 const callOpenRouter = (payload) => callOpenAICompatible('openrouter', payload);
 const callGroq = (payload) => callOpenAICompatible('groq', payload);
-const callMistral = (payload) => callOpenAICompatible('mistral', payload);
 const callNvidia = (payload) => callOpenAICompatible('nvidia', payload);
 
 async function callGemini({ system, user, temperature, maxTokens, jsonMode }) {
@@ -339,7 +364,7 @@ async function callGemini({ system, user, temperature, maxTokens, jsonMode }) {
         throw new Error('GEMINI_API_KEY is not configured');
     }
 
-    const gemini = new GoogleGenAI({ apiKey: config.apiKey });
+    const gemini = new GoogleGenAI({ apiKey: config.apiKey, httpOptions: { timeout: providerTimeoutMs() } });
     let response;
     try {
         response = await gemini.models.generateContent({
@@ -376,7 +401,6 @@ async function callGemini({ system, user, temperature, maxTokens, jsonMode }) {
 const PROVIDER_CALLERS = {
     openrouter: callOpenRouter,
     groq: callGroq,
-    mistral: callMistral,
     nvidia: callNvidia,
     gemini: callGemini
 };
@@ -392,9 +416,11 @@ export async function probeProvider(provider, payload = {}) {
             system: payload.system || 'You are a provider health check.',
             user: payload.user || 'Reply with the single word OK.',
             temperature: 0,
-            maxTokens: 8,
+            // Reasoning-capable providers consume part of this budget before visible text.
+            maxTokens: 256,
             jsonMode: false
         });
+        validateAssistantContent(result);
         markProviderSuccess(normalizedProvider);
         return { ...result, status: 'OK', http: 200, latencyMs: Date.now() - startedAt, errorType: null };
     } catch (error) {
@@ -406,50 +432,84 @@ export async function probeProvider(provider, payload = {}) {
             http: error.status || null,
             latencyMs: Date.now() - startedAt,
             errorType: classifyAiError(error),
+            diagnostics: {
+                providerCode: /^[a-z0-9_.:-]{1,80}$/i.test(String(error.providerCode || '')) ? String(error.providerCode) : null,
+                providerType: error.providerType || null,
+                retryAfterMs: parseRetryAfterMs(error),
+                requiresAccountReview: Boolean(error.rateLimitUnavailable),
+                rateLimits: error.rateLimits || {}
+            },
             error
         };
     }
 }
 
-export async function generateAI({
+async function generateAIRequest({
     system = '',
     user = '',
     temperature = 0.2,
     maxTokens = 1200,
-    jsonMode = false,
-    fallbackText
+    jsonMode = false
 }) {
     const rotation = getProviderRotationOrder();
-    const maxAttempts = Number(process.env.AI_MAX_PROVIDER_ATTEMPTS || 3);
+    const configuredAttempts = Number(process.env.AI_MAX_PROVIDER_ATTEMPTS || 3);
+    const maxAttempts = Number.isFinite(configuredAttempts) && configuredAttempts >= 1
+        ? Math.min(rotation.length, Math.floor(configuredAttempts)) : 3;
     const startIndex = providerRotationCursor % rotation.length;
     const attempted = new Set();
+    let calls = 0;
 
-    for (let offset = 0; offset < Math.min(rotation.length, maxAttempts); offset += 1) {
+    for (let offset = 0; offset < rotation.length && calls < maxAttempts; offset += 1) {
         const provider = rotation[(startIndex + offset) % rotation.length];
         if (!provider || attempted.has(provider)) continue;
-        attempted.add(provider);
 
         if (!isProviderAvailable(provider, true)) {
             continue;
         }
+        attempted.add(provider);
+        calls++;
 
         const startedAt = Date.now();
         const hadPreviousAttempt = attempted.size > 1;
         const health = getProviderHealth(provider);
         health.requestCount += 1;
         try {
-            const result = await PROVIDER_CALLERS[provider]({
+            let result;
+            const payload = {
                 system: String(system || ''),
                 user: String(user || ''),
                 temperature,
                 maxTokens,
                 jsonMode
-            });
+            };
+            const retries = Math.max(0, Math.min(2, Number(process.env.AI_RATE_LIMIT_RETRIES ?? 1) || 0));
+            for (let retry = 0; ; retry++) {
+                try { result = await PROVIDER_CALLERS[provider](payload); break; }
+                catch (error) {
+                    const wait = Math.max(parseRetryAfterMs(error), Math.min(1000, 250 * 2 ** retry + Math.floor(Math.random() * 250)));
+                    const hasFallback = rotation.some(candidate => candidate !== provider && !attempted.has(candidate) && isProviderAvailable(candidate, true));
+                    if (classifyAiError(error) !== 'RATE_LIMIT' || error.quotaExhausted || error.rateLimitUnavailable || retry >= retries || calls >= maxAttempts
+                        || hasFallback && calls + 1 >= maxAttempts || wait > 1000) throw error;
+                    // Retries consume the same total call budget as provider failover.
+                    calls++;
+                    health.requestCount++;
+                    await new Promise(resolve => setTimeout(resolve, wait));
+                }
+            }
+            const content = validateAssistantContent(result);
+            if (jsonMode) {
+                try {
+                    const parsed = JSON.parse(content.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, ''));
+                    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Expected a JSON object');
+                } catch {
+                    throw Object.assign(new Error('Provider returned malformed structured output'), { invalidResponse: true });
+                }
+            }
             markProviderSuccess(provider, Date.now() - startedAt);
             if (hadPreviousAttempt) providerFailoverCount += 1;
             providerRotationCursor = (providerRotationCursor + 1) % rotation.length;
             return {
-                content: String(result.content || '').trim(),
+                content,
                 model: result.model || provider,
                 provider: result.provider || provider,
                 usage: result.usage || null,
@@ -471,12 +531,30 @@ export async function generateAI({
         }
     }
 
-    const fallbackMessage = fallbackText || 'SkillBridge AI is temporarily unavailable. Please try again in a moment.';
-    return {
-        content: fallbackMessage,
-        model: 'skillbridge-platform-fallback',
-        provider: 'SkillBridge Platform Engine',
-        usage: null,
-        raw: null
-    };
+    // Route-level guided practice may handle this error explicitly and label its source.
+    // A provider outage itself is never a successful generated answer.
+    throw new AppError('AI generation is temporarily unavailable. Please retry shortly.', 503, 'AI_PROVIDERS_UNAVAILABLE');
+}
+
+export async function generateAI(options = {}) {
+    const { system = '', user = '', temperature = 0.2, maxTokens = 1200 } = options;
+    if (typeof system !== 'string' || typeof user !== 'string' || system.length + user.length > 200000
+        || !Number.isFinite(temperature) || temperature < 0 || temperature > 2
+        || !Number.isInteger(maxTokens) || maxTokens < 1 || maxTokens > 8192) {
+        throw new AppError('Invalid AI request content or generation limits.', 400, 'INVALID_AI_REQUEST');
+    }
+    // Hash configuration and prompts; retain only pending work, never completed personal answers.
+    const config = Object.entries(PROVIDER_DEFAULTS).map(([provider, settings]) =>
+        [provider, process.env[settings.key], process.env[settings.model]]);
+    const key = createHash('sha256').update(JSON.stringify([options, config,
+        process.env.AI_PROVIDER_ROTATION, process.env.AI_MAX_PROVIDER_ATTEMPTS, process.env.AI_PROVIDER_TIMEOUT_MS])).digest('hex');
+    if (pendingGenerations.has(key)) return structuredClone(await pendingGenerations.get(key));
+    if (pendingGenerations.size >= 256) throw new AppError('AI requests are busy. Please try again shortly.', 503, 'AI_BUSY');
+    const loader = () => generateAIRequest(options);
+    const callBudget = Math.max(1, Math.min(5, Number(process.env.AI_MAX_PROVIDER_ATTEMPTS) || 3));
+    const budgetMs = providerTimeoutMs() * callBudget + 3000;
+    const pending = sharedSecurityEnabled() ? runSharedGeneration(key, loader, { waitMs: budgetMs + 5000, leaseMs: budgetMs + 10000 }) : loader();
+    pendingGenerations.set(key, pending);
+    try { return structuredClone(await pending); }
+    finally { if (pendingGenerations.get(key) === pending) pendingGenerations.delete(key); }
 }

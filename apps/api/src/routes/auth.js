@@ -2,17 +2,15 @@ import express from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 
-import { query } from '../services/db.js';
+import { query, getClient } from '../services/db.js';
+import { jwtSecret as JWT_SECRET } from '../config/env.js';
 import { authenticateToken } from '../middleware/authMiddleware.js';
 import { logAudit } from '../services/audit.js';
+import { revokeAccessToken } from '../services/sessionSecurity.js';
+import { randomUUID } from 'node:crypto';
 
 const router = express.Router();
 
-const JWT_SECRET = process.env.JWT_SECRET || (
-    process.env.NODE_ENV === 'production'
-        ? ''
-        : 'skillbridge_super_secret_key_2026_change_this'
-);
 
 const ALLOWED_ROLES = new Set([
     'student',
@@ -22,38 +20,6 @@ const ALLOWED_ROLES = new Set([
 
 const DEFAULT_TARGET_ROLE = 'Backend Developer';
 
-const demoModeEnabled = process.env.DEMO_MODE === 'true' || process.env.NODE_ENV !== 'production';
-
-const DEMO_USERS = {
-    'studentdemo@skillbridge.com': {
-        id: '11111111-1111-1111-1111-111111111111',
-        name: 'Student Demo',
-        email: 'studentdemo@skillbridge.com',
-        role: 'student',
-        password: 'Student@123'
-    },
-    'collegedemo@skillbridge.com': {
-        id: '22222222-2222-2222-2222-222222222222',
-        name: 'College Demo',
-        email: 'collegedemo@skillbridge.com',
-        role: 'college',
-        password: 'College@123'
-    },
-    'industrydemo@skillbridge.com': {
-        id: '33333333-3333-3333-3333-333333333333',
-        name: 'Industry Demo',
-        email: 'industrydemo@skillbridge.com',
-        role: 'industry',
-        password: 'Industry@123'
-    },
-    'logintest@skillbridge.test': {
-        id: '44444444-4444-4444-4444-444444444444',
-        name: 'Dev Account',
-        email: 'logintest@skillbridge.test',
-        role: 'student',
-        password: 'SkillBridge123!'
-    }
-};
 
 
 /*
@@ -89,7 +55,8 @@ function createToken(user) {
             userId: user.id,
             email: user.email,
             role: user.role,
-            name: user.name
+            name: user.name,
+            jti: randomUUID()
         },
         JWT_SECRET,
         {
@@ -131,7 +98,7 @@ function validateUserRole(role) {
 router.post(
     '/register',
     async (req, res) => {
-
+        let client;
         try {
 
             const {
@@ -158,7 +125,7 @@ router.post(
              * ----------------------------------------
              */
 
-            if (!normalizedName) {
+            if (typeof name !== 'string' || !normalizedName || normalizedName.length > 200) {
 
                 return res.status(400).json({
                     error: 'Name is required'
@@ -167,7 +134,7 @@ router.post(
             }
 
 
-            if (!normalizedEmail) {
+            if (typeof email !== 'string' || normalizedEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
 
                 return res.status(400).json({
                     error: 'Email is required'
@@ -177,13 +144,14 @@ router.post(
 
 
             if (
-                !password ||
-                String(password).length < 8
+                typeof password !== 'string' ||
+                password.length < 8 ||
+                Buffer.byteLength(password, 'utf8') > 72
             ) {
 
                 return res.status(400).json({
                     error:
-                        'Password must contain at least 8 characters'
+                        'Password must contain at least 8 characters and at most 72 UTF-8 bytes'
                 });
 
             }
@@ -209,8 +177,12 @@ router.post(
              * ----------------------------------------
              */
 
+            client = await getClient();
+            await client.query('BEGIN');
+            // Serialize registration for the same normalized address, including mixed case.
+            await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [normalizedEmail]);
             const existingUser =
-                await query(
+                await client.query(
                     `
                     SELECT
                         id,
@@ -228,7 +200,7 @@ router.post(
             if (
                 existingUser.rows.length > 0
             ) {
-
+                await client.query('ROLLBACK');
                 return res.status(409).json({
                     error:
                         'An account with this email already exists'
@@ -257,7 +229,7 @@ router.post(
              */
 
             const result =
-                await query(
+                await client.query(
                     `
                     INSERT INTO users (
                         name,
@@ -296,7 +268,7 @@ router.post(
                 'student'
             ) {
 
-                await query(
+                await client.query(
                     `
                     INSERT INTO student_profiles (
                         user_id,
@@ -318,7 +290,7 @@ router.post(
                 'college'
             ) {
 
-                await query(
+                await client.query(
                     `
                     INSERT INTO college_profiles (
                         user_id
@@ -338,7 +310,7 @@ router.post(
                 'industry'
             ) {
 
-                await query(
+                await client.query(
                     `
                     INSERT INTO industry_profiles (
                         user_id
@@ -361,7 +333,7 @@ router.post(
 
             const token =
                 createToken(user);
-
+            await client.query('COMMIT');
 
             return res.status(201).json({
 
@@ -379,10 +351,11 @@ router.post(
 
             console.error(
                 'Registration error:',
-                error
+                error.code || error.name
             );
 
 
+            if (client) await client.query('ROLLBACK').catch(() => {});
             if (
                 error.code ===
                 '23505'
@@ -401,6 +374,8 @@ router.post(
                     'Registration failed'
             });
 
+        } finally {
+            client?.release();
         }
 
     }
@@ -430,8 +405,8 @@ router.post(
 
 
             if (
-                !normalizedEmail ||
-                !password
+                typeof email !== 'string' || !normalizedEmail || normalizedEmail.length > 254 ||
+                typeof password !== 'string' || !password || Buffer.byteLength(password, 'utf8') > 72
             ) {
 
                 return res.status(400).json({
@@ -472,24 +447,7 @@ router.post(
                     user = result.rows[0];
                 }
             } catch (dbErr) {
-                console.warn('Database query during login failed:', dbErr.message);
-            }
-
-            const demoMatch = demoModeEnabled ? DEMO_USERS[normalizedEmail] : null;
-            if (!user && demoMatch && demoMatch.password === String(password)) {
-                console.log(`Authenticated demo account: ${normalizedEmail}`);
-                const authenticatedUser = {
-                    id: demoMatch.id,
-                    name: demoMatch.name,
-                    email: demoMatch.email,
-                    role: demoMatch.role
-                };
-                const token = createToken(authenticatedUser);
-                return res.json({
-                    message: 'Login successful',
-                    token,
-                    user: publicUser(authenticatedUser)
-                });
+                throw dbErr;
             }
 
             if (!user) {
@@ -600,22 +558,6 @@ router.post(
                 error
             );
 
-            // Resilient demo login fallback
-            const demoMatch = demoModeEnabled ? DEMO_USERS[normalizeEmail(req.body?.email)] : null;
-            if (demoMatch && demoMatch.password === String(req.body?.password)) {
-                const authenticatedUser = {
-                    id: demoMatch.id,
-                    name: demoMatch.name,
-                    email: demoMatch.email,
-                    role: demoMatch.role
-                };
-                const token = createToken(authenticatedUser);
-                return res.json({
-                    message: 'Login successful',
-                    token,
-                    user: publicUser(authenticatedUser)
-                });
-            }
 
             return res.status(503).json({
                 error: 'Authentication service is temporarily unavailable'
@@ -663,18 +605,11 @@ router.get(
                     user = result.rows[0];
                 }
             } catch (dbErr) {
-                console.warn('Database query during /me failed:', dbErr.message);
+                throw dbErr;
             }
 
             if (!user) {
-                const demoMatch = demoModeEnabled ? DEMO_USERS[normalizeEmail(req.user?.email)] : null;
-                if (demoMatch) {
-                    return res.json({
-                        user: publicUser(demoMatch)
-                    });
-                }
-
-                return res.status(404).json({
+                return res.status(401).json({
                     error:
                         'User not found'
                 });
@@ -711,7 +646,7 @@ router.get(
             );
 
 
-            return res.status(500).json({
+            return res.status(503).json({
                 error:
                     'Unable to retrieve current user'
             });
@@ -721,6 +656,15 @@ router.get(
     }
 );
 
+
+router.post('/logout', authenticateToken, async (req, res) => {
+    try {
+        await revokeAccessToken(req.authToken, req.authExpiresAt);
+        return res.json({ signedOut: true });
+    } catch {
+        return res.status(503).json({ error: 'Unable to revoke this session. Please retry.', code: 'SESSION_STORE_UNAVAILABLE' });
+    }
+});
 
 export {
     router as authRouter

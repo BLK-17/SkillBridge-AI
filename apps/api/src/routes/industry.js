@@ -19,103 +19,29 @@ const clamp = (value, min = 0, max = 100) =>
 |--------------------------------------------------------------------------
 */
 
-export async function recalculateDemandScores() {
-    try {
-        await query(`
-            INSERT INTO skill_demand_scores (
-                skill_id,
-                job_role_id,
-                district_id,
-                demand_score,
-                growth_score,
-                shortage_score,
-                employer_validation_score,
-                demand_count,
-                calculated_at
-            )
-            SELECT
-                jps.skill_id,
-                jp.job_role_id,
-                jp.district_id,
-
-                LEAST(
-                    100,
-                    ROUND(
-                        (
-                            SUM(
-                                COALESCE(jp.openings, 1)
-                                * COALESCE(jps.importance, 50)
-                            )
-                            / NULLIF(
-                                SUM(COALESCE(jp.openings, 1)),
-                                0
-                            )
-                        )::numeric,
-                        2
-                    )
-                ),
-
-                LEAST(
-                    100,
-                    COUNT(*) * 8
-                ),
-
-                COALESCE(
-                    AVG(es.shortage_level),
-                    50
-                ),
-
-                COALESCE(
-                    AVG(es.demand_level),
-                    50
-                ),
-
-                COUNT(*),
-
-                NOW()
-
-            FROM job_postings jp
-
-            JOIN job_posting_skills jps
-                ON jps.job_posting_id = jp.id
-
-            LEFT JOIN employer_surveys es
-                ON es.skill_id = jps.skill_id
-                AND (
-                    es.job_role_id = jp.job_role_id
-                    OR es.job_role_id IS NULL
-                )
-
-            WHERE
-                jp.observed_at IS NULL
-                OR jp.observed_at >= NOW() - INTERVAL '180 days'
-
-            GROUP BY
-                jps.skill_id,
-                jp.job_role_id,
-                jp.district_id
-
-            ON CONFLICT (
-                skill_id,
-                job_role_id,
-                district_id
-            )
-
-            DO UPDATE SET
-                demand_score = EXCLUDED.demand_score,
-                growth_score = EXCLUDED.growth_score,
-                shortage_score = EXCLUDED.shortage_score,
-                employer_validation_score =
-                    EXCLUDED.employer_validation_score,
-                demand_count = EXCLUDED.demand_count,
-                calculated_at = NOW()
-        `);
-    } catch (error) {
-        console.error(
-            'Demand recalculation error:',
-            error.message
-        );
-    }
+export async function recalculateDemandScores(execute = query) {
+    // Aggregate postings before reading surveys so repeated employer responses do not multiply openings.
+    await execute(`INSERT INTO skill_demand_scores(skill_id,job_role_id,district_id,demand_score,growth_score,
+        shortage_score,employer_validation_score,demand_count,calculated_at)
+        SELECT jps.skill_id,jp.job_role_id,jp.district_id,
+            LEAST(100,ROUND((SUM(COALESCE(jp.openings,1)*COALESCE(jps.importance,50)) /
+                NULLIF(SUM(COALESCE(jp.openings,1)),0))::numeric,2)),
+            LEAST(100,COUNT(*)*8),
+            COALESCE((SELECT AVG(es.shortage_level) FROM employer_surveys es WHERE es.skill_id=jps.skill_id
+                AND (es.job_role_id=jp.job_role_id OR es.job_role_id IS NULL)),50),
+            COALESCE((SELECT AVG(es.demand_level) FROM employer_surveys es WHERE es.skill_id=jps.skill_id
+                AND (es.job_role_id=jp.job_role_id OR es.job_role_id IS NULL)),50),COUNT(*),NOW()
+        FROM job_postings jp JOIN job_posting_skills jps ON jps.job_posting_id=jp.id
+        WHERE jp.observed_at IS NULL OR jp.observed_at >= NOW()-INTERVAL '180 days'
+        GROUP BY jps.skill_id,jp.job_role_id,jp.district_id
+        ON CONFLICT(skill_id,job_role_id,district_id) DO UPDATE SET demand_score=EXCLUDED.demand_score,
+            growth_score=EXCLUDED.growth_score,shortage_score=EXCLUDED.shortage_score,
+            employer_validation_score=EXCLUDED.employer_validation_score,demand_count=EXCLUDED.demand_count,calculated_at=NOW()`);
+    await execute(`UPDATE skill_demand_scores score SET demand_score=0,growth_score=0,demand_count=0,calculated_at=NOW()
+        WHERE NOT EXISTS(SELECT 1 FROM job_postings jp JOIN job_posting_skills jps ON jps.job_posting_id=jp.id
+            WHERE jps.skill_id=score.skill_id AND jp.job_role_id IS NOT DISTINCT FROM score.job_role_id
+            AND jp.district_id IS NOT DISTINCT FROM score.district_id
+            AND (jp.observed_at IS NULL OR jp.observed_at >= NOW()-INTERVAL '180 days'))`);
 }
 
 /*
@@ -135,9 +61,9 @@ industryRouter.get('/overview', async (req, res) => {
                     0
                 ) AS total_openings,
 
-                COUNT(
-                    DISTINCT jps.skill_id
-                ) AS tracked_skills,
+                (SELECT COUNT(DISTINCT jps.skill_id) FROM job_posting_skills jps
+                 JOIN job_postings active ON active.id=jps.job_posting_id
+                 WHERE active.observed_at IS NULL OR active.observed_at >= NOW() - INTERVAL '180 days') AS tracked_skills,
 
                 COUNT(
                     DISTINCT jp.job_role_id
@@ -152,9 +78,6 @@ industryRouter.get('/overview', async (req, res) => {
                 ) AS employers
 
             FROM job_postings jp
-
-            LEFT JOIN job_posting_skills jps
-                ON jps.job_posting_id = jp.id
 
             WHERE
                 jp.observed_at IS NULL
@@ -178,14 +101,7 @@ industryRouter.get('/overview', async (req, res) => {
             error
         );
 
-        res.json({
-            totalJobs: 142,
-            totalOpenings: 580,
-            totalSkills: 48,
-            totalRoles: 18,
-            totalDistricts: 12,
-            totalIndustries: 35
-        });
+        res.status(503).json({ error: 'Industry overview is temporarily unavailable' });
     }
 });
 
@@ -1023,6 +939,7 @@ industryRouter.get('/candidates', async (req, res) => {
 
             WHERE
                 u.role = 'student'
+                AND sp.talent_visible = TRUE
 
             GROUP BY
                 u.id,
@@ -1248,7 +1165,16 @@ industryRouter.post('/job-postings', async (req, res) => {
             experienceMax,
             openings,
             skills
-        } = req.body;
+        } = req.body || {};
+
+        if (typeof title !== 'string' || title.length > 300 || typeof companyName !== 'string' || companyName.length > 300
+            || typeof jobRoleId !== 'string' || !jobRoleId.trim() || (districtId != null && typeof districtId !== 'string')
+            || (employmentType != null && (typeof employmentType !== 'string' || employmentType.length > 80))
+            || openings === null || (openings != null && (!Number.isInteger(Number(openings)) || Number(openings) < 1 || Number(openings) > 100000))
+            || [experienceMin,experienceMax].some(value => value != null && (!Number.isFinite(Number(value)) || Number(value) < 0 || Number(value) > 80))
+            || (experienceMin != null && experienceMax != null && Number(experienceMax) < Number(experienceMin))) {
+            return res.status(400).json({ error: 'Enter a valid title, company, role, openings and experience range.' });
+        }
 
         if (
             !title ||
@@ -1270,7 +1196,11 @@ industryRouter.post('/job-postings', async (req, res) => {
 
         if (
             !Array.isArray(skills) ||
-            skills.length === 0
+            skills.length === 0 || skills.length > 100 || skills.some(input =>
+                typeof input === 'string' ? !input.trim() || input.length > 200 :
+                    !input || typeof input !== 'object' || Array.isArray(input)
+                    || [input.requiredLevel,input.importance].some(value => value != null && (!Number.isFinite(Number(value)) || Number(value) < 0 || Number(value) > 100))
+                    || [input.name,input.skill].some(value => value != null && (typeof value !== 'string' || value.length > 200)))
         ) {
             return res.status(400).json({
                 error: 'At least one skill is required'
@@ -1281,121 +1211,15 @@ industryRouter.post('/job-postings', async (req, res) => {
          * Resolve role.
          */
 
-        let resolvedRoleId = null;
-
-        if (jobRoleId) {
-
-            if (isUUID(jobRoleId)) {
-
-                const result =
-                    await client.query(
-                        `
-                        SELECT id
-                        FROM job_roles
-                        WHERE id = $1
-                        LIMIT 1
-                        `,
-                        [jobRoleId]
-                    );
-
-                resolvedRoleId =
-                    result.rows[0]?.id || null;
-            }
-
-            if (!resolvedRoleId) {
-
-                const result =
-                    await client.query(
-                        `
-                        SELECT id
-                        FROM job_roles
-                        WHERE LOWER(name)
-                            = LOWER($1)
-                        LIMIT 1
-                        `,
-                        [
-                            String(jobRoleId).trim()
-                        ]
-                    );
-
-                resolvedRoleId =
-                    result.rows[0]?.id || null;
-            }
-        }
-
-        if (!resolvedRoleId) {
-
-            const fallback =
-                await client.query(`
-                    SELECT id
-                    FROM job_roles
-                    ORDER BY name
-                    LIMIT 1
-                `);
-
-            resolvedRoleId =
-                fallback.rows[0]?.id || null;
-        }
-
-        /*
-         * Resolve district.
-         */
-
-        let resolvedDistrictId = null;
-
-        if (districtId) {
-
-            if (isUUID(districtId)) {
-
-                const result =
-                    await client.query(
-                        `
-                        SELECT id
-                        FROM districts
-                        WHERE id = $1
-                        LIMIT 1
-                        `,
-                        [districtId]
-                    );
-
-                resolvedDistrictId =
-                    result.rows[0]?.id || null;
-            }
-
-            if (!resolvedDistrictId) {
-
-                const result =
-                    await client.query(
-                        `
-                        SELECT id
-                        FROM districts
-                        WHERE LOWER(name)
-                            = LOWER($1)
-                        LIMIT 1
-                        `,
-                        [
-                            String(districtId).trim()
-                        ]
-                    );
-
-                resolvedDistrictId =
-                    result.rows[0]?.id || null;
-            }
-        }
-
-        if (!resolvedDistrictId) {
-
-            const fallback =
-                await client.query(`
-                    SELECT id
-                    FROM districts
-                    ORDER BY name
-                    LIMIT 1
-                `);
-
-            resolvedDistrictId =
-                fallback.rows[0]?.id || null;
-        }
+        const resolvedRoleId = (await client.query(isUUID(jobRoleId)
+            ? 'SELECT id FROM job_roles WHERE id=$1 LIMIT 1'
+            : 'SELECT id FROM job_roles WHERE LOWER(name)=LOWER($1) LIMIT 1', [jobRoleId.trim()])).rows[0]?.id;
+        if (!resolvedRoleId) return res.status(400).json({ error: 'Select an existing job role.' });
+        if (typeof districtId !== 'string' || !districtId.trim()) return res.status(400).json({ error: 'Select a hiring district.' });
+        const resolvedDistrictId = (await client.query(isUUID(districtId)
+            ? 'SELECT id FROM districts WHERE id=$1 LIMIT 1'
+            : 'SELECT id FROM districts WHERE LOWER(name)=LOWER($1) LIMIT 1', [districtId.trim()])).rows[0]?.id;
+        if (!resolvedDistrictId) return res.status(400).json({ error: 'Select an existing district.' });
 
         const safeOpenings =
             Math.max(
@@ -1649,14 +1473,13 @@ industryRouter.post('/job-postings', async (req, res) => {
             );
         }
 
+        await recalculateDemandScores(client.query.bind(client));
         await client.query('COMMIT');
 
         /*
          * Recalculate intelligence immediately
          * after successful persistence.
          */
-
-        await recalculateDemandScores();
 
         res.status(201).json({
             message:
@@ -1712,10 +1535,10 @@ industryRouter.delete(
                 await query(
                     `
                     DELETE FROM job_postings
-                    WHERE id = $1
+                    WHERE id = $1 AND industry_user_id = $2
                     RETURNING id
                     `,
-                    [req.params.id]
+                    [req.params.id, req.user.userId]
                 );
 
             if (!result.rowCount) {

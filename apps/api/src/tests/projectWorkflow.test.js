@@ -61,10 +61,13 @@ test('database-backed submission, scoped review, evidence, revision and pilot wo
   const changeRequest=await request(reviewer,reviewPath,'POST',{...review,revision:2,decision:'changes_requested'});assert.equal(changeRequest.status,200);
   assert.equal((await request(student,'/students/me/projects')).data.projects[0].decision,'changes_requested');
  }finally{
+  try {
   await query('DELETE FROM users WHERE id=ANY($1::uuid[])',[[student,other]]);
   await query('DELETE FROM users WHERE id=ANY($1::uuid[])',[[reviewer,outsider]]);
   await query('DELETE FROM skills WHERE id=$1',[skill]);
+  } finally {
   await new Promise(r=>server.close(r));
+  }
  }
 });
 test.after(closeDatabase);

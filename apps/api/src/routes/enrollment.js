@@ -1,0 +1,14 @@
+import { Router } from 'express';
+import { requireAuth, requireRole } from '../middleware/authMiddleware.js';
+import { inviteStudent, acceptInvitation, changeEnrollment, listEnrollment, enrolledStudent } from '../services/enrollmentService.js';
+import { writeLimiter } from '../middleware/rateLimiter.js';
+export const enrollmentRouter = Router();
+enrollmentRouter.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
+enrollmentRouter.use(requireAuth, requireRole('student', 'college'));
+enrollmentRouter.use((req, res, next) => req.method === 'GET' ? next() : writeLimiter(req, res, next));
+const run = handler => async (req, res, next) => { try { await handler(req, res); } catch (error) { next(error); } };
+enrollmentRouter.get('/', run(async (req, res) => res.json(await listEnrollment(req.user.userId, req.user.role))));
+enrollmentRouter.post('/invitations', requireRole('college'), run(async (req, res) => res.status(201).json(await inviteStudent(req.user.userId, req.body))));
+enrollmentRouter.post('/accept', requireRole('student'), run(async (req, res) => res.status(201).json({ enrollment: await acceptInvitation(req.user.userId, req.body) })));
+enrollmentRouter.patch('/:id', run(async (req, res) => res.json({ enrollment: await changeEnrollment(req.user.userId, req.user.role, req.params.id, req.body) })));
+enrollmentRouter.get('/:id/student', requireRole('college'), run(async (req, res) => res.json({ student: await enrolledStudent(req.user.userId, req.params.id) })));

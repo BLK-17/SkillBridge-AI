@@ -1,6 +1,6 @@
 # Ack Architecture Explorer API
 
-Enterprise backend microservice demonstrating end-to-end type safety with Prisma ORM schema modeling, dual-token JWT cryptographic rotation, and live product catalog queries.
+Local learning preview with sample products. Prisma persistence and token refresh are not implemented; refresh returns 501 and never issues a token. Use the main SkillBridge API for real account authentication.
 
 ## Tech Stack
 - Node.js (v18+ LTS)

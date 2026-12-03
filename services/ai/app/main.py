@@ -1,5 +1,5 @@
 from fastapi import FastAPI
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
@@ -155,7 +155,15 @@ KNOWLEDGE_BASE = [
 
 
 class Chat(BaseModel):
-    message: str
+    message: str = Field(min_length=1, max_length=8000)
+
+    @field_validator("message")
+    @classmethod
+    def non_blank_message(cls, value):
+        value = value.strip()
+        if not value:
+            raise ValueError("Message must not be blank")
+        return value
 
 
 def build_documents():
@@ -165,19 +173,15 @@ def build_documents():
     ]
 
 
+VECTORIZER = TfidfVectorizer(lowercase=True, stop_words="english")
+DOCUMENT_MATRIX = VECTORIZER.fit_transform(build_documents())
+
+
 def find_best_topic(message: str):
-    documents = build_documents()
-
-    vectorizer = TfidfVectorizer(
-        lowercase=True,
-        stop_words="english",
-    )
-
-    matrix = vectorizer.fit_transform(documents + [message])
-
+    query_vector = VECTORIZER.transform([message])
     scores = cosine_similarity(
-        matrix[-1],
-        matrix[:-1],
+        query_vector,
+        DOCUMENT_MATRIX,
     ).flatten()
 
     index = int(scores.argmax())
@@ -197,7 +201,7 @@ def build_answer(topic, confidence):
     for number, step in enumerate(topic["steps"], start=1):
         answer += f"{number}. {step}\n"
 
-    answer += f"\n**AI confidence:** {confidence_percent}%"
+    answer += f"\n**Document similarity:** {confidence_percent}%"
 
     return answer
 

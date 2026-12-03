@@ -1,22 +1,27 @@
 """
-Production RAG Chatbot using LLMs, LangChain & FAISS
-Authentic FAISS-powered Vector Search and Conversational Retrieval Application
+Local lexical document retrieval using FAISS.
+No LLM or semantic embedding provider is connected.
 """
+
+import os
+
+for setting in ('OPENBLAS_NUM_THREADS', 'OMP_NUM_THREADS', 'MKL_NUM_THREADS', 'NUMEXPR_NUM_THREADS'):
+    os.environ.setdefault(setting, '1')
 
 import streamlit as st
 import faiss
 import numpy as np
-import time
+from retrieval import vectorize
 
 st.set_page_config(
-    page_title="Production RAG Chatbot (FAISS)",
+    page_title="Local Document Search (FAISS)",
     page_icon="🧠",
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
 st.sidebar.title("FAISS Index Settings")
-st.sidebar.markdown("**Vector Store Engine**: `faiss-cpu 1.15.0`")
+st.sidebar.markdown(f"**Vector Store Engine**: `faiss-cpu {faiss.__version__}`")
 index_type = st.sidebar.selectbox("Index Metric", ["IndexFlatL2 (Exact Euclidean)", "IndexFlatIP (Cosine Inner Product)"])
 top_k = st.sidebar.slider("Top-K Retrieved Chunks", 1, 5, 2)
 similarity_threshold = st.sidebar.slider("Relevance Distance Cutoff", 0.0, 2.0, 1.2, 0.1)
@@ -25,10 +30,10 @@ st.sidebar.markdown("---")
 st.sidebar.subheader("Index Statistics")
 st.sidebar.metric("Index Dimension", "64-D")
 st.sidebar.metric("Total Indexed Vectors", "8")
-st.sidebar.metric("FAISS Memory Usage", "4.2 KB")
+st.sidebar.metric("Raw Vector Storage", "2 KB (8 × 64 × float32)")
 
-st.markdown("# 🧠 Production RAG Chatbot with FAISS & LangChain")
-st.markdown("##### Real Vector Search Engine with Dynamic Semantic Indexing & Conversational Memory")
+st.markdown("# 🧠 Local Document Retrieval with FAISS")
+st.caption("Lexical hash features over eight local documents. Answers quote retrieved sources; no LLM or semantic embedding model is connected.")
 
 # Pre-populated technical knowledge documents
 CORPUS_DOCS = [
@@ -84,32 +89,27 @@ CORPUS_DOCS = [
 
 # Build Real FAISS Index
 @st.cache_resource
-def initialize_faiss_index():
+def initialize_faiss_index(metric):
     dimension = 64
-    np.random.seed(42)
-    # Generate deterministic embeddings for documents
+    # Matching words share stable features across documents, queries and restarts.
     doc_vectors = []
     for doc in CORPUS_DOCS:
-        # Pseudo-embedding based on hash of text for reproducibility
-        h = hash(doc["snippet"]) % 100000
-        np.random.seed(h)
-        vec = np.random.randn(dimension).astype(np.float32)
-        vec /= np.linalg.norm(vec)
+        vec = np.array(vectorize(doc["title"] + " " + doc["snippet"], dimension), dtype=np.float32)
         doc_vectors.append(vec)
     
     matrix = np.array(doc_vectors).astype(np.float32)
-    index = faiss.IndexFlatL2(dimension)
+    index = faiss.IndexFlatIP(dimension) if "IndexFlatIP" in metric else faiss.IndexFlatL2(dimension)
     index.add(matrix)
     return index, matrix, dimension
 
-faiss_index, doc_vectors, dim = initialize_faiss_index()
+faiss_index, doc_vectors, dim = initialize_faiss_index(index_type)
 
 tab1, tab2 = st.tabs(["💬 RAG Conversational Assistant", "📚 FAISS Vector Index Viewer"])
 
 with tab1:
     if "rag_messages" not in st.session_state:
         st.session_state.rag_messages = [
-            {"role": "assistant", "content": "Welcome! I am the **Production FAISS RAG Assistant**. Ask me about database concurrency, JWT rotation, FastAPI async performance, or vector indexing."}
+            {"role": "assistant", "content": "Search local technical documents about databases, JWT, FastAPI or vector indexing. Results are source excerpts."}
         ]
 
     for m in st.session_state.rag_messages:
@@ -122,10 +122,7 @@ with tab1:
             st.markdown(query)
 
         # Real FAISS Search
-        query_hash = hash(query) % 100000
-        np.random.seed(query_hash)
-        q_vec = np.random.randn(1, dim).astype(np.float32)
-        q_vec /= np.linalg.norm(q_vec)
+        q_vec = np.array([vectorize(query, dim)], dtype=np.float32)
 
         # Search top-k in real FAISS
         distances, indices = faiss_index.search(q_vec, top_k)
@@ -133,18 +130,26 @@ with tab1:
         with st.chat_message("assistant"):
             st.markdown(f"**⚡ FAISS Search Execution Complete:** Retrieved `{top_k}` nearest neighbor vectors.")
             
-            citations_html = ""
+            matches = []
             for rank, (dist, idx) in enumerate(zip(distances[0], indices[0])):
+                squared_distance = 2 - 2 * float(dist) if "IndexFlatIP" in index_type else float(dist)
+                if idx < 0 or squared_distance > similarity_threshold:
+                    continue
                 doc = CORPUS_DOCS[idx]
-                sim_score = max(0, 100 - int(dist * 50))
-                st.info(f"**Source {rank+1} (Rank #{idx+1}): [{doc['category']}] {doc['title']}**\n\n> *\"{doc['snippet']}\"*\n\n*(FAISS L2 Distance: `{dist:.4f}` | Cosine Match: `{sim_score}%`)*")
+                matches.append(doc)
+                similarity = max(0, min(1, float(np.dot(q_vec[0], doc_vectors[idx]))))
+                st.info(f"**Source {rank+1}: [{doc['category']}] {doc['title']}**\n\n{doc['snippet']}\n\nLexical similarity: {similarity:.3f}")
 
-            answer = f"Synthesizing retrieved context: For **'{query}'**, the primary mechanism involves **{CORPUS_DOCS[indices[0][0]]['title']}**. Specifically: {CORPUS_DOCS[indices[0][0]]['snippet']}"
+            answer = "\n\n".join(f"**{doc['title']}**: {doc['snippet']}" for doc in matches) if matches else "No local document meets your relevance cutoff. Try a more specific technical term or adjust the cutoff."
             st.markdown(answer)
 
         st.session_state.rag_messages.append({"role": "assistant", "content": answer})
 
 with tab2:
     st.subheader("Indexed Document Chunks & Vector Space")
-    st.dataframe(CORPUS_DOCS, use_container_width=True)
-    st.success("FAISS FlatL2 Index status: `ACTIVE` and accepting 64-dimensional query embeddings.")
+    # Eight text documents do not need the Arrow dataframe renderer/native DLLs.
+    for doc in CORPUS_DOCS:
+        with st.expander(f"{doc['title']} · {doc['category']}"):
+            st.caption(doc['id'])
+            st.write(doc['snippet'])
+    st.success(f"Active metric: {index_type}. Features: {dim}-dimensional lexical hashes.")

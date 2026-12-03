@@ -1,10 +1,11 @@
 import { Router } from 'express';
 import { pool } from '../services/db.js';
-import { requireAuth } from '../middleware/authMiddleware.js';
+import { requireAuth, requireRole } from '../middleware/authMiddleware.js';
+import { calculateRoadmapPriority, preserveRoadmapProgress, changeRoadmapStep, saveRoadmapPractice } from '../services/roadmapStateService.js';
 
 const router = Router();
 
-router.use(requireAuth);
+router.use(requireAuth, requireRole('student'));
 
 
 /*
@@ -668,8 +669,8 @@ async function getStudentContext(
         );
 
     const [jobResult, interviewsResult, roadmapProgressResult] =
-        await Promise.all([
-            client.query(
+        [
+            await client.query(
                 `
                 SELECT
                     jp.id,
@@ -688,7 +689,7 @@ async function getStudentContext(
                 `,
                 [profileResult.rows[0]?.target_role || 'Backend Developer']
             ),
-            client.query(
+            await client.query(
                 `
                 SELECT weak_skills, created_at
                 FROM interview_sessions
@@ -699,24 +700,26 @@ async function getStudentContext(
                 `,
                 [userId]
             ),
-            client.query(
+            await client.query(
                 `
                 SELECT
                     rn.skill_id,
                     rn.title,
                     rn.status,
                     rn.progress,
+                    rn.metadata,
+                    rn.completed_at,
+                    COALESCE(rn.activity_at,rn.updated_at) AS updated_at,
                     r.version
                 FROM roadmap_nodes rn
                 INNER JOIN roadmaps r ON r.id = rn.roadmap_id
                 WHERE r.user_id = $1
                   AND r.status <> 'archived'
-                  AND rn.skill_id IS NOT NULL
                 ORDER BY r.version DESC, rn.updated_at DESC
                 `,
                 [userId]
             )
-        ]);
+        ];
 
     const jobMatch = jobResult.rows[0]
         ? await (async () => {
@@ -760,7 +763,8 @@ async function getStudentContext(
 function calculateTimeline(
     totalHours,
     weeklyHours,
-    deadline
+    deadline,
+    targetWeeks
 ) {
     const safeWeeklyHours =
         Math.max(
@@ -776,7 +780,7 @@ function calculateTimeline(
         );
 
 
-    let availableWeeks = null;
+    let availableWeeks = Number(targetWeeks) > 0 ? Number(targetWeeks) : null;
 
 
     if (deadline) {
@@ -939,7 +943,10 @@ async function buildDynamicPlan(
     );
 
     const roadmapProgressMap = new Map();
+    const savedProgressByKey = new Map();
     (context.adaptive?.roadmapProgress || []).forEach(row => {
+        const key = row.metadata?.roadmapKey || row.title;
+        if (!savedProgressByKey.has(key)) savedProgressByKey.set(key, row);
         if (!roadmapProgressMap.has(row.skill_id)) {
             roadmapProgressMap.set(row.skill_id, clamp(row.progress));
         }
@@ -1256,7 +1263,7 @@ async function buildDynamicPlan(
                 );
                 evidenceConfidence = Math.max(
                     evidenceConfidence,
-                    Number(jobSkill.confidence) || 0
+                    (Number(jobSkill.confidence) || 0) * 100
                 );
             }
 
@@ -1317,6 +1324,8 @@ async function buildDynamicPlan(
         if (skillId && roadmapProgressMap.has(skillId)) {
             priorRoadmapProgress = roadmapProgressMap.get(skillId);
         }
+        const previousStep = savedProgressByKey.get(node.key) || savedProgressByKey.get(node.title);
+        if (previousStep) priorRoadmapProgress = previousStep.status === 'completed' ? 100 : clamp(previousStep.progress);
 
 
         const gap =
@@ -1338,28 +1347,8 @@ async function buildDynamicPlan(
                             ? 10
                             : 0;
 
-        const progressPenalty =
-            Math.min(20, priorRoadmapProgress * 0.2);
-
-        const priorityScore =
-            Math.round(
-                (
-                    gap * 0.35
-                ) +
-                (
-                    demand * 0.25
-                ) +
-                (
-                    jobUrgency * 0.25
-                ) +
-                (
-                    (interviewWeakness ? 100 : 0) * 0.1
-                ) +
-                (
-                    (100 - evidenceConfidence) * 0.05
-                ) -
-                progressPenalty
-            );
+        const priorityScore = calculateRoadmapPriority({ gap, demand, jobUrgency,
+            interviewWeakness, evidenceConfidence, priorRoadmapProgress });
 
 
         const priority =
@@ -1450,8 +1439,7 @@ async function buildDynamicPlan(
 
 
                     return (
-                        prerequisite.market.current >=
-                        prerequisite.market.target
+                        prerequisite.status === 'completed'
                     );
                 }
             );
@@ -1462,8 +1450,8 @@ async function buildDynamicPlan(
 
 
         if (
-            market.current >=
-            market.target
+            (savedProgressByKey.get(node.key) || savedProgressByKey.get(node.title))?.status === 'completed' ||
+            Number((savedProgressByKey.get(node.key) || savedProgressByKey.get(node.title))?.progress) >= 100
         ) {
             status =
                 'completed';
@@ -1631,7 +1619,8 @@ async function buildDynamicPlan(
         calculateTimeline(
             totalHours,
             profile.hours_per_week,
-            profile.deadline
+            profile.deadline,
+            profile.target_timeline_weeks
         );
 
 
@@ -1693,7 +1682,7 @@ async function buildDynamicPlan(
                         calculation.status,
 
                     priority:
-                        calculation.priority,
+                        market.priority,
 
                     priorityScore:
                         market.priorityScore,
@@ -1765,7 +1754,7 @@ async function buildDynamicPlan(
     return {
         targetRole,
 
-        nodes,
+        nodes: preserveRoadmapProgress(nodes, context.adaptive?.roadmapProgress || []),
 
         totalHours,
 
@@ -1838,16 +1827,22 @@ async function createRoadmap(
     userId,
     context,
     plan,
-    source
+    source,
+    reuseActive = false,
+    transactionClient = null
 ) {
-    const client =
-        await pool.connect();
+    const client = transactionClient || await pool.connect();
 
 
     try {
-        await client.query(
-            'BEGIN'
-        );
+        if (!transactionClient) await client.query('BEGIN');
+
+        await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`roadmap:${userId}`]);
+        const active = (await client.query("SELECT * FROM roadmaps WHERE user_id=$1 AND status='active' ORDER BY version DESC LIMIT 1", [userId])).rows[0];
+        const savedRows = active ? (await client.query('SELECT * FROM roadmap_nodes WHERE roadmap_id=$1 ORDER BY updated_at DESC', [active.id])).rows : [];
+        plan.nodes = preserveRoadmapProgress(plan.nodes, savedRows);
+        const existingRoadmap = reuseActive && active?.target_role === plan.targetRole ? active : null;
+        const existingNodes = new Map(savedRows.map(row => [row.metadata?.roadmapKey || row.title, row]));
 
 
         /*
@@ -1887,8 +1882,9 @@ async function createRoadmap(
 
             WHERE user_id = $1
               AND status = 'active'
+              AND ($2::uuid IS NULL OR id<>$2)
             `,
-            [userId]
+            [userId, existingRoadmap?.id || null]
         );
 
 
@@ -1896,6 +1892,9 @@ async function createRoadmap(
          * Create roadmap.
          */
         const roadmapResult =
+            existingRoadmap ? await client.query(`UPDATE roadmaps SET updated_at=NOW(),
+                optimization_summary=$2 WHERE id=$1 RETURNING *`, [existingRoadmap.id,
+                `Updated from current evidence and market requirements; ${plan.nodes.length} learning steps.`]) :
             await client.query(
                 `
                 INSERT INTO roadmaps (
@@ -1931,7 +1930,7 @@ async function createRoadmap(
 
                     version,
 
-                    source,
+                    ['system', 'ai', 'optimized', 'manual'].includes(source) ? source : 'system',
 
                     `Roadmap dynamically generated from the student's target role, current skill levels, live labour-market demand, skill gaps and prerequisites.`,
 
@@ -1959,6 +1958,7 @@ async function createRoadmap(
             of plan.nodes
         ) {
             const metadata = {
+                practiceProblems: node.practiceProblems || [],
                 roadmapKey:
                     node.key,
 
@@ -2026,6 +2026,13 @@ async function createRoadmap(
 
 
             const nodeResult =
+                existingRoadmap && existingNodes.has(node.key) ? await client.query(`UPDATE roadmap_nodes SET
+                    status=$2,progress=$3,priority=$4,reason=$5,metadata=$6,ai_recommended=$7,
+                    updated_at=CASE WHEN status IS DISTINCT FROM $2 OR progress IS DISTINCT FROM $3 THEN NOW() ELSE updated_at END,
+                    activity_at=CASE WHEN status IS DISTINCT FROM $2 OR progress IS DISTINCT FROM $3 THEN NOW() ELSE COALESCE(activity_at,updated_at) END,
+                    completed_at=CASE WHEN $2='completed' THEN COALESCE(completed_at,$8::timestamptz,NOW()) ELSE completed_at END
+                    WHERE id=$1 RETURNING id`, [existingNodes.get(node.key).id, node.status, node.progress,
+                    node.priority, node.reason, JSON.stringify(metadata), node.aiRecommended, node.completedAt]) :
                 await client.query(
                     `
                     INSERT INTO roadmap_nodes (
@@ -2105,6 +2112,9 @@ async function createRoadmap(
                     ]
                 );
 
+            if (node.status === 'completed') await client.query('UPDATE roadmap_nodes SET completed_at=COALESCE(completed_at,$2::timestamptz,NOW()) WHERE id=$1', [nodeResult.rows[0].id, node.completedAt]);
+            if (!existingRoadmap) await client.query('UPDATE roadmap_nodes SET activity_at=COALESCE($2::timestamptz,NOW()) WHERE id=$1', [nodeResult.rows[0].id, node.activityUpdatedAt]);
+
 
             nodeIdMap.set(
                 node.key,
@@ -2165,6 +2175,7 @@ async function createRoadmap(
                         'prerequisite',
                         NOW()
                     )
+                    ON CONFLICT (roadmap_id,source_node_id,target_node_id) DO NOTHING
                     `,
                     [
                         roadmap.id,
@@ -2176,22 +2187,18 @@ async function createRoadmap(
         }
 
 
-        await client.query(
-            'COMMIT'
-        );
+        if (!transactionClient) await client.query('COMMIT');
 
 
         return roadmap;
 
     } catch (error) {
-        await client.query(
-            'ROLLBACK'
-        );
+        if (!transactionClient) await client.query('ROLLBACK');
 
         throw error;
 
     } finally {
-        client.release();
+        if (!transactionClient) client.release();
     }
 }
 
@@ -2355,6 +2362,7 @@ async function getRoadmap(
                     },
 
                     data: {
+                        problems: metadata.practiceProblems || [],
                         id:
                             node.id,
 
@@ -2551,6 +2559,7 @@ async function getRoadmap(
         analysis: {
             careerReadiness: readiness,
             totalHours,
+            ...calculateTimeline(totalHours, adaptiveContext.profile.hours_per_week, adaptiveContext.profile.deadline, adaptiveContext.profile.target_timeline_weeks),
             recommendation: recommended
                 ? {
                     title: recommended.data.title,
@@ -2633,11 +2642,8 @@ router.get(
             }
 
 
-            const result =
-                await getRoadmap(
-                    userId,
-                    latestResult.rows[0].id
-                );
+            const refreshed = await refreshAdaptiveRoadmapForStudent(userId, 'system');
+            const result = await getRoadmap(userId, refreshed.id);
 
 
             return res.json(
@@ -2818,22 +2824,22 @@ router.post(
     }
 );
 
-export async function refreshAdaptiveRoadmapForStudent(userId, source = 'mock_interview') {
-    const client = await pool.connect();
+export async function refreshAdaptiveRoadmapForStudent(userId, source = 'system', transactionClient = null) {
+    const client = transactionClient || await pool.connect();
     try {
         const context = await getStudentContext(userId, client);
         const plan = await buildDynamicPlan(context, client);
-        const roadmap = await createRoadmap(userId, context, plan, source);
+        const roadmap = await createRoadmap(userId, context, plan, source, true, transactionClient);
         return {
             id: roadmap.id,
             version: roadmap.version,
             targetRole: roadmap.target_role,
-            nextFocus: plan.nextRecommendation?.node?.title || null,
+            nextFocus: plan.nextRecommendation?.title || null,
             nextReason: plan.nextRecommendation?.reason || null,
             adaptive: plan.adaptive
         };
     } finally {
-        client.release();
+        if (!transactionClient) client.release();
     }
 }
 
@@ -2964,193 +2970,17 @@ router.post(
 |--------------------------------------------------------------------------
 */
 
-router.post(
-    '/nodes/:nodeId/start',
-    async (
-        req,
-        res,
-        next
-    ) => {
-        try {
-            const userId =
-                req.user.userId;
+for (const action of ['start', 'complete']) {
+    router.post(`/nodes/:nodeId/${action}`, async (req, res, next) => {
+        try { res.json(await changeRoadmapStep(req.user.userId, req.params.nodeId, action)); }
+        catch (error) { next(error); }
+    });
+}
 
-            const nodeId =
-                req.params.nodeId;
-
-            const isUuid =
-                /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
-                    .test(nodeId);
-
-            if (!isUuid) {
-                return res.status(400).json({
-                    error:
-                        'This learning step belongs to a predefined roadmap and is tracked locally.'
-                });
-            }
-
-            const result =
-                await pool.query(
-                    `
-                    UPDATE roadmap_nodes rn
-
-                    SET
-                        status = 'in-progress',
-                        updated_at = NOW()
-
-                    FROM roadmaps r
-
-                    WHERE
-                        rn.id = $1
-                        AND rn.roadmap_id = r.id
-                        AND r.user_id = $2
-
-                    RETURNING
-                        rn.id,
-                        rn.roadmap_id,
-                        rn.skill_id,
-                        rn.title,
-                        rn.status,
-                        rn.progress
-                    `,
-                    [
-                        nodeId,
-                        userId
-                    ]
-                );
-
-            if (
-                result.rows.length === 0
-            ) {
-                return res.status(404).json({
-                    error:
-                        'Roadmap step not found.'
-                });
-            }
-
-            return res.json({
-                success: true,
-                node: result.rows[0]
-            });
-
-        } catch (error) {
-            console.error(
-                'POST /roadmap/nodes/:nodeId/start error:',
-                error
-            );
-
-            next(error);
-        }
-    }
-);
-
-
-/*
-|--------------------------------------------------------------------------
-| POST /roadmap/nodes/:nodeId/complete
-|--------------------------------------------------------------------------
-|
-| Completes a roadmap learning step for the current student, sets progress to 100%,
-| and unlocks subsequent dependent nodes.
-|--------------------------------------------------------------------------
-*/
-router.post(
-    '/nodes/:nodeId/complete',
-    async (req, res, next) => {
-        try {
-            const userId = req.user.userId;
-            const nodeId = req.params.nodeId;
-
-            const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(nodeId);
-            if (!isUuid) {
-                return res.status(400).json({
-                    error: 'This learning step belongs to a predefined roadmap and is tracked locally.'
-                });
-            }
-
-            const result = await pool.query(
-                `
-                UPDATE roadmap_nodes rn
-                SET
-                    status = 'completed',
-                    progress = 100,
-                    completed_at = NOW(),
-                    updated_at = NOW()
-                FROM roadmaps r
-                WHERE
-                    rn.id = $1
-                    AND rn.roadmap_id = r.id
-                    AND r.user_id = $2
-                RETURNING
-                    rn.id,
-                    rn.roadmap_id,
-                    rn.skill_id,
-                    rn.title,
-                    rn.status,
-                    rn.progress
-                `,
-                [nodeId, userId]
-            );
-
-            if (result.rows.length === 0) {
-                return res.status(404).json({
-                    error: 'Roadmap step not found.'
-                });
-            }
-
-            const completedNode = result.rows[0];
-
-            // Unlock dependent nodes in the same roadmap
-            const outgoingEdges = await pool.query(
-                `
-                SELECT target_node_id
-                FROM roadmap_edges
-                WHERE roadmap_id = $1 AND source_node_id = $2
-                `,
-                [completedNode.roadmap_id, nodeId]
-            );
-
-            const unlocked = [];
-            for (const row of outgoingEdges.rows) {
-                const targetNodeId = row.target_node_id;
-                const prereqCheck = await pool.query(
-                    `
-                    SELECT rn.status
-                    FROM roadmap_edges re
-                    JOIN roadmap_nodes rn ON rn.id = re.source_node_id
-                    WHERE re.roadmap_id = $1 AND re.target_node_id = $2
-                    `,
-                    [completedNode.roadmap_id, targetNodeId]
-                );
-
-                const allPrereqsDone = prereqCheck.rows.every(r => r.status === 'completed');
-                if (allPrereqsDone) {
-                    const unlockResult = await pool.query(
-                        `
-                        UPDATE roadmap_nodes
-                        SET status = 'available', updated_at = NOW()
-                        WHERE id = $1 AND status = 'locked'
-                        RETURNING id, title, status, progress
-                        `,
-                        [targetNodeId]
-                    );
-                    if (unlockResult.rows.length > 0) {
-                        unlocked.push(unlockResult.rows[0]);
-                    }
-                }
-            }
-
-            return res.json({
-                success: true,
-                node: completedNode,
-                unlocked
-            });
-        } catch (error) {
-            console.error('POST /roadmap/nodes/:nodeId/complete error:', error);
-            next(error);
-        }
-    }
-);
+router.put('/nodes/:nodeId/practice', async (req, res, next) => {
+    try { res.json(await saveRoadmapPractice(req.user.userId, req.params.nodeId, req.body)); }
+    catch (error) { next(error); }
+});
 
 export {
     router as roadmapRouter

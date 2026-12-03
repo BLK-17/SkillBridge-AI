@@ -1,11 +1,14 @@
 """
 LangChain GenAI Apps Studio
-Authentic Interactive Streamlit GenAI application with Multi-Model RAG & Vector Retrieval
+Local keyword-retrieval learning preview with illustrative model controls.
 """
 
+import os
+
+for setting in ('OPENBLAS_NUM_THREADS', 'OMP_NUM_THREADS', 'MKL_NUM_THREADS', 'NUMEXPR_NUM_THREADS'):
+    os.environ.setdefault(setting, '1')
+
 import streamlit as st
-import time
-import numpy as np
 
 st.set_page_config(
     page_title="LangChain GenAI Apps Studio",
@@ -14,16 +17,16 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-st.sidebar.image("https://python.langchain.com/img/brand/wordmark.png", width=180)
+st.sidebar.markdown("### SkillBridge local retrieval studio")
 st.sidebar.title("GenAI Configuration")
 
 provider = st.sidebar.selectbox("LLM Provider", ["Ollama (Local)", "OpenAI (GPT-4o)", "HuggingFace (Transformers)"])
 if provider == "Ollama (Local)":
-    model_name = st.sidebar.selectbox("Model", ["llama3:8b", "mistral:7b", "codellama:13b", "phi3:mini"])
+    model_name = st.sidebar.selectbox("Model", ["llama3:8b", "codellama:13b", "phi3:mini"])
 elif provider == "OpenAI (GPT-4o)":
     model_name = st.sidebar.selectbox("Model", ["gpt-4o", "gpt-4o-mini", "o1-preview"])
 else:
-    model_name = st.sidebar.selectbox("Model", ["meta-llama/Meta-Llama-3-8B-Instruct", "mistralai/Mistral-7B-v0.1"])
+    model_name = st.sidebar.selectbox("Model", ["meta-llama/Meta-Llama-3-8B-Instruct"])
 
 temperature = st.sidebar.slider("Temperature", 0.0, 1.0, 0.3, 0.05)
 max_tokens = st.sidebar.slider("Max Output Tokens", 64, 2048, 512, 64)
@@ -31,12 +34,11 @@ enable_rag = st.sidebar.toggle("Enable RAG Vector Retrieval", value=True)
 
 st.sidebar.markdown("---")
 st.sidebar.subheader("🗄️ ChromaDB Vector Store")
-st.sidebar.metric("Indexed Documents", "12")
-st.sidebar.metric("Embedding Dimension", "384 (all-MiniLM-L6-v2)")
-st.sidebar.metric("Similarity Metric", "Cosine Distance")
+st.sidebar.metric("Local Documents", "5")
+st.sidebar.caption("Retrieval uses keyword overlap. No embedding model or ChromaDB connection is configured.")
 
 st.markdown("# 🤖 LangChain GenAI Apps Studio")
-st.markdown("##### Production Full-Stack Generative AI Studio with LangChain, FastAPI & Streamlit")
+st.warning("Learning preview: provider/model selectors are examples. No live LLM, LangChain chain or ChromaDB instance is connected. Answers below are local source excerpts.")
 
 # Knowledge base documents for RAG
 KNOWLEDGE_BASE = [
@@ -51,7 +53,7 @@ tab_chat, tab_vector, tab_chains = st.tabs(["💬 Generative AI Chat", "🔍 Vec
 
 if "messages" not in st.session_state:
     st.session_state.messages = [
-        {"role": "assistant", "content": "Hello! I am your LangChain GenAI Assistant running with LCEL and ChromaDB retrieval. Ask me anything about backend systems, machine learning architectures, or full-stack development!"}
+        {"role": "assistant", "content": "Search five local technical documents. Matching source excerpts appear below; this preview does not call a language model."}
     ]
 
 with tab_chat:
@@ -80,38 +82,39 @@ with tab_chat:
 
             citations_md = ""
             if relevant_docs:
-                citations_md = "\n\n**📚 Retrieved Context Sources (ChromaDB):**\n"
+                citations_md = "\n\n**Local sources:**\n"
                 for doc, score in relevant_docs[:2]:
-                    citations_md += f"- **[{doc['category']}] {doc['title']}** (Relevance: {score * 32}%)\n"
+                    citations_md += f"- **[{doc['category']}] {doc['title']}** ({score} matched terms)\n"
 
-            response_text = f"Based on your query regarding **'{user_query}'**, here is the synthesized answer using **{model_name}** ({provider}):\n\n"
+            response_text = ""
             if relevant_docs:
                 top_doc = relevant_docs[0][0]
-                response_text += f"According to verified system architecture documentation, {top_doc['text']} This enables robust decoupled services with high throughput."
+                response_text += top_doc['text']
             else:
-                response_text += f"When designing modern production services with {model_name}, consider leveraging asynchronous task queues, modular API gateways, and rigorous integration testing suites."
+                response_text += "No local source matched this query. Try a documented technical term or enable local retrieval."
 
             response_text += citations_md
 
             full_response = ""
             for chunk in response_text.split(" "):
                 full_response += chunk + " "
-                time.sleep(0.04)
                 message_placeholder.markdown(full_response + "▌")
             message_placeholder.markdown(full_response)
 
         st.session_state.messages.append({"role": "assistant", "content": full_response})
 
 with tab_vector:
-    st.subheader("ChromaDB Vector Collection: `technical_corpus_v1`")
+    st.subheader("Local document collection")
     col1, col2 = st.columns([2, 1])
     with col1:
-        st.dataframe(KNOWLEDGE_BASE, use_container_width=True)
+        for doc in KNOWLEDGE_BASE:
+            with st.expander(f"{doc['title']} · {doc['category']}"):
+                st.write(doc['text'])
     with col2:
-        st.info("Embedding Model: `sentence-transformers/all-MiniLM-L6-v2`\nDistance metric: `Cosine`\nChunks: 5 documents, 128 token stride.")
+        st.info("Five local documents, searched with keyword overlap. No embedding service is configured.")
 
 with tab_chains:
-    st.subheader("LangChain Expression Language (LCEL) Execution Graph")
+    st.subheader("Illustrative LCEL example (not executed by this preview)")
     st.code("""
 # Real LCEL Pipeline Structure:
 retriever = vectorstore.as_retriever(search_type="similarity", search_kwargs={"k": 3})

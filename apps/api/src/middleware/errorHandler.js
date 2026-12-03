@@ -54,7 +54,9 @@ export class RateLimitError extends AppError {
 // ── Request ID Middleware ────────────────────────────────────
 
 export function requestId(req, _res, next) {
-  req.requestId = req.headers['x-request-id'] || randomUUID().slice(0, 8);
+  const supplied = req.headers['x-request-id'];
+  req.requestId = typeof supplied === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(supplied)
+    ? supplied : randomUUID();
   req.headers['x-request-id'] = req.requestId;
   _res.set('X-Request-ID', req.requestId);
   next();
@@ -93,6 +95,13 @@ export function errorHandler(err, req, res, _next) {
       },
       requestId,
     });
+  }
+
+  if (err.type === 'entity.too.large' || err.code === 'LIMIT_FILE_SIZE') {
+    return res.status(413).json({ success: false, error: { code: 'PAYLOAD_TOO_LARGE', message: 'Request exceeds the allowed size.' }, requestId });
+  }
+  if (err.name === 'MulterError') {
+    return res.status(400).json({ success: false, error: { code: 'INVALID_UPLOAD', message: 'Invalid upload fields or file count.' }, requestId });
   }
 
   // Unexpected errors — log with ID for debugging

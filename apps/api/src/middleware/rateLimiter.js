@@ -2,7 +2,8 @@
  * Rate Limiting Middleware
  * Pattern: QuizHub LoginRateLimitFilter → adapted for Express
  *
- * In-memory sliding-window rate limiter per IP and per user.
+ * Atomic fixed-window limiter per IP and per user. PostgreSQL shares state
+ * across deployments; the bounded memory backend is for development/tests.
  * Protects auth endpoints from brute-force and AI endpoints from quota exhaustion.
  *
  * Usage:
@@ -10,7 +11,8 @@
  *   router.post('/login', rateLimit({ windowMs: 60000, max: 20, keyBy: 'ip' }), handler);
  */
 
-import { RateLimitError } from './errorHandler.js';
+import { RateLimitError, AppError } from './errorHandler.js';
+import { consumeSharedLimit, sharedSecurityEnabled } from '../services/sharedSecurityStore.js';
 
 // ── In-Memory Store ──────────────────────────────────────────
 
@@ -33,8 +35,9 @@ setInterval(() => {
  * @param {'ip'|'user'|'both'} options.keyBy - Rate limit key strategy (default 'ip')
  * @param {string} [options.prefix] - Optional prefix for the rate limit key
  */
-export function rateLimit({ windowMs = 60000, max = 60, keyBy = 'ip', prefix = '' } = {}) {
-  return (req, res, next) => {
+export function rateLimit({ windowMs = 60000, max = 60, keyBy = 'ip', prefix = '', backend } = {}) {
+  if (!Number.isInteger(windowMs) || windowMs < 1 || !Number.isInteger(max) || max < 1) throw new RangeError('Invalid rate limit configuration');
+  return async (req, res, next) => {
     // Build rate limit key
     let key;
     if (keyBy === 'user' && req.user?.userId) {
@@ -50,11 +53,15 @@ export function rateLimit({ windowMs = 60000, max = 60, keyBy = 'ip', prefix = '
     let entry = store.get(key);
 
     // New window or expired
-    if (!entry || entry.resetAt <= now) {
+    if (backend === 'postgres' || backend !== 'memory' && sharedSecurityEnabled()) {
+      try { entry = await consumeSharedLimit(key, windowMs, max); }
+      catch { return next(new AppError('Security checks are temporarily unavailable. Retry shortly.', 503, 'SECURITY_STORE_UNAVAILABLE')); }
+    } else if (!entry || entry.resetAt <= now) {
+      if (store.size >= 10000) return next(new AppError('Rate limit capacity reached.', 503, 'SECURITY_STORE_BUSY'));
       entry = { count: 1, resetAt: now + windowMs };
       store.set(key, entry);
     } else {
-      entry.count++;
+      entry.count = Math.min(max + 1, entry.count + 1);
     }
 
     // Set rate limit headers
@@ -94,10 +101,11 @@ export const registerLimiter = rateLimit({
 /** AI endpoints: 60 req/min per user, enough for an active interview session */
 export const aiLimiter = rateLimit({
   windowMs: 60 * 1000,
-  max: 60,
+  max: Math.max(10, Math.min(300, Number(process.env.AI_USER_REQUESTS_PER_MINUTE) || 30)),
   keyBy: 'user',
   prefix: 'ai:',
 });
+export const aiIpLimiter = rateLimit({ windowMs: 60000, max: 90, keyBy: 'ip', prefix: 'ai-ip:' });
 
 /** General write endpoints: 60 req/min per user */
 export const writeLimiter = rateLimit({

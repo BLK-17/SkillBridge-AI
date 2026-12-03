@@ -1,6 +1,5 @@
 import { projectReviewRouter } from './projectReviews.js';
 import { Router } from 'express';
-import { store } from '../services/store.js';
 import { pool } from '../services/db.js';
 import { requireRole } from '../middleware/role.js';
 import { generateAI as centralGenerateAI } from '../services/ai/provider.js';
@@ -524,26 +523,27 @@ router.get(
                 [userId]
             );
 
-            const row = (result.rows && result.rows.length > 0) ? result.rows[0] : {};
+            const row = result.rows[0];
+            if (!row) return res.status(404).json({ error: 'College account not found' });
 
             return res.json({
                 source: 'PostgreSQL',
 
                 userId: row.user_id || userId,
 
-                email: row.email || req.user?.email || 'collegedemo@skillbridge.com',
+                email: row.email,
 
                 institutionName:
-                    row.institution_name || 'Pune Institute of Technology',
+                    row.institution_name || null,
 
                 institutionCode:
-                    row.institution_code || 'PIT-411001',
+                    row.institution_code || null,
 
                 department:
-                    row.department || 'Computer Engineering',
+                    row.department || null,
 
                 designation:
-                    row.designation || 'Head of Department',
+                    row.designation || null,
 
                 createdAt:
                     row.created_at,
@@ -558,17 +558,7 @@ router.get(
                 error
             );
 
-            return res.json({
-                source: 'Fallback',
-                userId: req.user?.userId || '22222222-2222-2222-2222-222222222222',
-                email: req.user?.email || 'collegedemo@skillbridge.com',
-                institutionName: 'Pune Institute of Technology',
-                institutionCode: 'PIT-411001',
-                department: 'Computer Engineering',
-                designation: 'Head of Department',
-                createdAt: new Date().toISOString(),
-                updatedAt: new Date().toISOString()
-            });
+            return res.status(503).json({ error: 'College profile is temporarily unavailable' });
         }
     }
 ); router.put(
@@ -721,86 +711,7 @@ router.get(
                     [userId]
                 );
 
-            if (
-                result.rows.length === 0
-            ) {
-                const college =
-                    store.getCollege(
-                        req.user
-                    );
-
-                const oldCourses =
-                    Array.isArray(
-                        college?.courses
-                    )
-                        ? college.courses
-                        : [];
-
-                for (
-                    const course
-                    of oldCourses
-                ) {
-                    const courseName =
-                        typeof course ===
-                            'string'
-                            ? course.trim()
-                            : String(
-                                course?.name ||
-                                ''
-                            ).trim();
-
-                    if (!courseName) {
-                        continue;
-                    }
-
-                    await pool.query(
-                        `
-                        INSERT INTO
-                            college_courses
-                            (
-                                college_user_id,
-                                name
-                            )
-
-                        VALUES
-                            ($1, $2)
-
-                        ON CONFLICT
-                            (
-                                college_user_id,
-                                name
-                            )
-
-                        DO NOTHING
-                        `,
-                        [
-                            userId,
-                            courseName
-                        ]
-                    );
-                }
-            }
-
-            const courses =
-                await pool.query(
-                    `
-                    SELECT
-                        id,
-                        name,
-                        description,
-                        created_at
-
-                    FROM college_courses
-
-                    WHERE
-                        college_user_id = $1
-
-                    ORDER BY
-                        created_at ASC,
-                        name ASC
-                    `,
-                    [userId]
-                );
+            const courses = result;
 
             return res.json({
                 source:
@@ -1838,7 +1749,7 @@ router.get(
             const studentsResult = await pool.query(`
                 SELECT
                     u.id AS student_id,
-                    u.email,
+                    ('Participant ' || LEFT(u.id::text, 8)) AS email,
 
                     sp.target_role,
 
@@ -1869,11 +1780,13 @@ router.get(
 
                 WHERE
                     u.role = 'student'
+                    AND EXISTS (SELECT 1 FROM student_project_progress shared
+                        WHERE shared.student_id=u.id AND shared.reviewer_id=$1 AND shared.pilot_consent=TRUE)
 
                 ORDER BY
                     u.email,
                     s.name
-            `);
+            `, [req.user.userId]);
 
             /*
              * Build market-demand map.
@@ -2669,6 +2582,7 @@ router.get(
                     columns,
                     [
                         'college_user_id',
+                        'institution_user_id',
                         'college_id',
                         'institution_id'
                     ]
@@ -2791,6 +2705,13 @@ router.get(
 
             const params = [];
             const where = [];
+            if (!collegeColumn) {
+                return res.json({ success: true, available: false, scopedToCollege: false,
+                    source: 'PostgreSQL placement_outcomes',
+                    message: 'Placement records need a college ownership column before they can be shared.',
+                    summary: { totalOutcomes: 0, placedStudents: null, placementRate: null, averagePackage: null, highestPackage: null },
+                    roleDistribution: [], outcomes: [] });
+            }
 
 
             if (

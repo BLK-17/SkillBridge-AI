@@ -1,9 +1,4 @@
-import dotenv from 'dotenv';
-import path from 'path';
-import { fileURLToPath } from 'url';
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
+import './config/env.js';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -16,6 +11,8 @@ import { aiRouter } from './routes/ai.js';
 import { authRouter } from './routes/auth.js';
 import { intelligenceRouter } from './routes/intelligence.js';
 import { roadmapRouter } from './routes/roadmap.js';
+import { enrollmentRouter } from './routes/enrollment.js';
+import { cleanupSecurityState } from './services/sharedSecurityStore.js';
 import {
     analyzeJobDescription,
     analyzeResumeText,
@@ -30,16 +27,19 @@ import {
     authenticateToken,
     requireRole
 } from './middleware/authMiddleware.js';
-import { closeDatabase } from './services/db.js';
+import { closeDatabase, pool } from './services/db.js';
+import { readinessHandler, serverLifecycle } from './services/serverLifecycle.js';
 import { initDatabase } from './initDb.js';
 import { getProviderHealthSnapshot } from './services/ai/provider.js';
 
 /* ── Cross-project governance (QuizHub → SkillBridge transfer) ── */
 import { requestId, errorHandler } from './middleware/errorHandler.js';
-import { authLimiter, registerLimiter, aiLimiter } from './middleware/rateLimiter.js';
+import { authLimiter, registerLimiter, aiLimiter, aiIpLimiter } from './middleware/rateLimiter.js';
 
 
 const app = express();
+let lifecycle;
+app.use(requestId);
 const requestMetrics = {
     total: 0,
     errors: 0,
@@ -89,7 +89,7 @@ app.use(
             ) {
                 return callback(null, true);
             }
-            return callback(new Error('Blocked by CORS policy'));
+            return callback(null, false);
         },
         credentials: true,
         methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
@@ -103,19 +103,6 @@ app.use(
     })
 );
 
-app.use((err, req, res, next) => {
-    if (err instanceof SyntaxError && (err.status === 400 || err.statusCode === 400) && 'body' in err) {
-        return res.status(400).json({
-            error: 'Malformed JSON payload syntax',
-            type: 'entity.parse.failed',
-            message: err.message
-        });
-    }
-    next(err);
-});
-
-/* Request ID for structured error correlation */
-app.use(requestId);
 
 app.use((req, res, next) => {
     const startedAt = Date.now();
@@ -167,10 +154,14 @@ app.get(
     }
 );
 
+app.get('/api/ready', readinessHandler({ pool, isDraining: () => lifecycle?.isDraining() || false }));
+
 app.get('/api/health/metrics', (_req, res) => {
     res.json({
         ok: true,
         uptimeSeconds: Math.round(process.uptime()),
+        databasePool: { total: pool.totalCount, idle: pool.idleCount, waiting: pool.waitingCount, max: pool.options.max },
+        memory: process.memoryUsage(),
         requests: {
             total: requestMetrics.total,
             errors: requestMetrics.errors,
@@ -219,6 +210,7 @@ app.use(
     '/api/auth',
     authRouter
 );
+app.use('/api/enrollment', enrollmentRouter);
 
 
 /*
@@ -526,6 +518,7 @@ app.use(
     '/api/ai',
     authenticateToken,
     aiLimiter,
+    aiIpLimiter,
     aiRouter
 );
 
@@ -669,43 +662,21 @@ app.use(errorHandler);
  * ============================================================
  */
 
-const server = app.listen(
-    port,
-    async () => {
-
-        console.log(
-            `SkillBridge API running on port ${port}`
-        );
-
-        if (process.env.AUTO_INIT_DB !== 'false') {
-            try {
-                await initDatabase();
-            } catch (initErr) {
-                console.warn('Auto DB init non-fatal error:', initErr.message);
-            }
-        }
-
-    }
-);
-
-function gracefulShutdown(signal) {
-    console.log(`Received ${signal}. Gracefully shutting down SkillBridge API...`);
-    server.close(async () => {
-        try {
-            await closeDatabase();
-            console.log('Database pool closed. Process terminating cleanly.');
-            process.exit(0);
-        } catch (err) {
-            console.error('Error during database pool closure:', err);
-            process.exit(1);
-        }
-    });
-
-    setTimeout(() => {
-        console.error('Forceful shutdown timeout reached.');
+if (process.env.AUTO_INIT_DB === 'true' || (process.env.NODE_ENV !== 'production' && process.env.AUTO_INIT_DB !== 'false')) {
+    try {
+        await initDatabase();
+    } catch (error) {
+        console.error('Database initialization failed; API startup aborted:', error.code || error.name);
+        await closeDatabase();
         process.exit(1);
-    }, 10000);
+    }
 }
+const server = app.listen(port, () => {
+    console.log(`SkillBridge API running on port ${port}`);
+});
+const securityCleanup = setInterval(() => cleanupSecurityState().catch(error => console.error('Security retention cleanup failed:', error.code || error.name)), 60000);
+securityCleanup.unref();
 
-process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
-process.on('SIGINT', () => gracefulShutdown('SIGINT'));
+lifecycle = serverLifecycle({ server, closeDatabase, onShutdown: () => clearInterval(securityCleanup) });
+process.on('SIGTERM', () => lifecycle.shutdown('SIGTERM'));
+process.on('SIGINT', () => lifecycle.shutdown('SIGINT'));

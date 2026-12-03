@@ -1,8 +1,9 @@
 import { query, getClient } from './db.js';
+import { AppError } from '../middleware/errorHandler.js';
 
 export const PROJECT_RUBRIC = Object.freeze({version:'project-v1', criteria:['functionality','codeQuality','testing','explanation'], minimum:60});
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-function fail(message, status=400) { const error=new Error(message); error.statusCode=status; throw error; }
+function fail(message, status=400) { throw new AppError(message, status, 'PROJECT_REVIEW_ERROR'); }
 export function validateReview(body) {
     if (!body || !['approved','changes_requested'].includes(body.decision)) fail('Choose a review decision.');
     if (!Number.isInteger(body.revision) || body.revision < 1) fail('Invalid submission version.');

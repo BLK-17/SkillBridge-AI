@@ -3,6 +3,7 @@ import express from 'express';
 import { practiceAssessments } from './practiceAssessments.js';
 import { listProjects } from '../services/projectReviewService.js';
 import { query } from '../services/db.js';
+import { saveStudentSkill } from '../services/studentSkillService.js';
 import {
     getStudentSkillGraph,
     getStudentSkillGaps,
@@ -118,7 +119,8 @@ router.get('/me', async (req, res) => {
                 sp.target_role,
                 sp.hours_per_week,
                 sp.target_timeline_weeks,
-                sp.deadline
+                sp.deadline,
+                sp.talent_visible
 
             FROM users u
 
@@ -137,19 +139,7 @@ router.get('/me', async (req, res) => {
         if (profileResult && profileResult.rows.length > 0) {
             student = profileResult.rows[0];
         } else {
-            student = {
-                id: userId,
-                name: req.user.name || 'Student Demo',
-                email: req.user.email || 'studentdemo@skillbridge.com',
-                role: 'student',
-                degree: 'B.Tech',
-                branch: 'Computer Science & Engineering',
-                academic_year: '3rd Year',
-                semester: 6,
-                target_role: 'Full Stack Developer',
-                hours_per_week: 15,
-                target_timeline_weeks: 12
-            };
+            return res.status(404).json({ error: 'Student account not found.' });
         }
 
         // -------------------------------------------------
@@ -185,7 +175,7 @@ router.get('/me', async (req, res) => {
                 [userId]
             );
         } catch (skillsErr) {
-            console.warn('Skills query error:', skillsErr.message);
+            throw skillsErr;
         }
 
 
@@ -562,6 +552,7 @@ router.get('/me', async (req, res) => {
 
             currentSituation:
                 student.current_situation,
+            talentVisible: student.talent_visible === true,
 
             targetRole:
                 student.target_role ||
@@ -627,36 +618,7 @@ router.get('/me', async (req, res) => {
             error
         );
 
-        return res.json({
-            id: req.user?.userId || '11111111-1111-1111-1111-111111111111',
-            name: req.user?.name || 'Student Demo',
-            email: req.user?.email || 'studentdemo@skillbridge.com',
-            role: 'student',
-            degree: 'B.Tech',
-            branch: 'Computer Science & Engineering',
-            academicYear: '3rd Year',
-            semester: 6,
-            graduationDate: '2026-06-30',
-            currentSituation: 'Preparing for placements',
-            targetRole: 'Full Stack Developer',
-            hoursPerWeek: 15,
-            targetTimelineWeeks: 12,
-            skills: [
-                { id: '1', name: 'React', category: 'Frontend', currentLevel: 70, targetLevel: 90, confidence: 85, have: 70, need: 90, gap: 20, marketDemand: 95 },
-                { id: '2', name: 'Node.js', category: 'Backend', currentLevel: 65, targetLevel: 85, confidence: 80, have: 65, need: 85, gap: 20, marketDemand: 90 },
-                { id: '3', name: 'PostgreSQL', category: 'Database', currentLevel: 60, targetLevel: 80, confidence: 75, have: 60, need: 80, gap: 20, marketDemand: 85 },
-                { id: '4', name: 'Python', category: 'AI/Data', currentLevel: 55, targetLevel: 85, confidence: 70, have: 55, need: 85, gap: 30, marketDemand: 88 }
-            ],
-            assessments: [],
-            readiness: {
-                readinessScore: 78,
-                verifiedSkillsCount: 4,
-                totalSkillsTracked: 4,
-                averageSkillLevel: 63,
-                topSkill: { name: 'React', level: 70 },
-                largestGapSkill: { name: 'Python', have: 55, need: 85, gap: 30, marketDemand: 88 }
-            }
-        });
+        return res.status(503).json({ error: 'Unable to load your student profile. Please try again.' });
     }
 });
 
@@ -1136,9 +1098,26 @@ router.put('/me/profile', async (req, res) => {
             targetRole,
             hoursPerWeek,
             targetTimelineWeeks,
-            deadline
-        } = req.body;
+            deadline,
+            talentVisible
+        } = req.body || {};
+        if (talentVisible !== undefined && typeof talentVisible !== 'boolean') {
+            return res.status(400).json({ error: 'Talent visibility must be a boolean.' });
+        }
 
+        for (const [value, maximum, integer] of [[semester, 20, true], [hoursPerWeek, 168, false], [targetTimelineWeeks, 520, true]]) {
+            if (value != null && value !== '' && (!Number.isFinite(Number(value)) || Number(value) <= 0 || Number(value) > maximum || (integer && !Number.isInteger(Number(value))))) {
+                return res.status(400).json({ error: 'Invalid semester, weekly hours or timeline' });
+            }
+        }
+        for (const value of [graduationDate, deadline]) {
+            if (value && (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || !Number.isFinite(Date.parse(value)) || new Date(value).toISOString().slice(0, 10) !== value)) {
+                return res.status(400).json({ error: 'Dates must be valid YYYY-MM-DD calendar dates' });
+            }
+        }
+        if ([degree, branch, academicYear, currentSituation, targetRole].some(value => value != null && (typeof value !== 'string' || value.length > 500))) {
+            return res.status(400).json({ error: 'Profile text fields must be strings of at most 500 characters' });
+        }
         const result = await query(
             `
             INSERT INTO student_profiles (
@@ -1152,10 +1131,11 @@ router.put('/me/profile', async (req, res) => {
                 target_role,
                 hours_per_week,
                 target_timeline_weeks,
-                deadline
+                deadline,
+                talent_visible
             )
             VALUES (
-                $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11
+                $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,COALESCE($12,FALSE)
             )
 
             ON CONFLICT (user_id)
@@ -1171,6 +1151,7 @@ router.put('/me/profile', async (req, res) => {
                 target_timeline_weeks =
                     EXCLUDED.target_timeline_weeks,
                 deadline = EXCLUDED.deadline,
+                talent_visible = COALESCE($12,student_profiles.talent_visible),
                 updated_at = NOW()
 
             RETURNING *
@@ -1186,7 +1167,8 @@ router.put('/me/profile', async (req, res) => {
                 targetRole || null,
                 hoursPerWeek || null,
                 targetTimelineWeeks || null,
-                deadline || null
+                deadline || null,
+                talentVisible ?? null
             ]
         );
 
@@ -1214,6 +1196,7 @@ router.put('/me/profile', async (req, res) => {
 
                 currentSituation:
                     profile.current_situation,
+                talentVisible: profile.talent_visible,
 
                 targetRole:
                     profile.target_role,
@@ -1263,14 +1246,15 @@ router.post('/me/skills', async (req, res) => {
             description,
             have = 0,
             need = 80,
-            confidence,
-            source = 'self_reported'
-        } = req.body;
+            confidence
+        } = req.body || {};
 
-        if (!name) {
+        if (!name || name.length > 120 || typeof (req.body?.name ?? req.body?.skillName ?? req.body?.skill) !== 'string'
+            || (category != null && (typeof category !== 'string' || category.length > 120))
+            || (description != null && (typeof description !== 'string' || description.length > 2000))) {
             return res.status(400).json({
                 error:
-                    'Skill name is required'
+                    'Enter a skill name (1–120 characters), valid category and description.'
             });
         }
 
@@ -1331,119 +1315,9 @@ router.post('/me/skills', async (req, res) => {
             }
         }
 
-        /*
-         * ── Skill Alias Deduplication (QuizHub pattern) ──
-         * Check if the entered skill name matches a known alias.
-         * If "ReactJS" is entered but canonical "React" exists, use that instead.
-         */
-        let resolvedName = name.trim();
-        try {
-            const aliasCheck = await query(
-                `SELECT s.name AS canonical_name
-                 FROM skill_aliases sa
-                 JOIN skills s ON s.id = sa.skill_id
-                 WHERE LOWER(sa.alias) = LOWER($1)
-                 LIMIT 1`,
-                [resolvedName]
-            );
-            if (aliasCheck.rows.length > 0) {
-                resolvedName = aliasCheck.rows[0].canonical_name;
-            }
-        } catch (aliasErr) {
-            // Alias check is non-critical — proceed with original name
-            console.warn('Skill alias check skipped:', aliasErr.message);
-        }
-
-        const skillResult =
-            await query(
-                `
-                INSERT INTO skills (
-                    name,
-                    category,
-                    description
-                )
-                VALUES ($1,$2,$3)
-
-                ON CONFLICT (name)
-                DO UPDATE SET
-                    category =
-                        COALESCE(
-                            EXCLUDED.category,
-                            skills.category
-                        ),
-
-                    description =
-                        COALESCE(
-                            EXCLUDED.description,
-                            skills.description
-                        )
-
-                RETURNING
-                    id,
-                    name,
-                    category,
-                    description
-                `,
-                [
-                    resolvedName,
-                    category || null,
-                    description || null
-                ]
-            );
-
-        const skill =
-            skillResult.rows[0];
-
-        const userSkillResult =
-            await query(
-                `
-                INSERT INTO user_skills (
-                    user_id,
-                    skill_id,
-                    current_level,
-                    target_level,
-                    confidence,
-                    source
-                )
-                VALUES (
-                    $1,$2,$3,$4,$5,$6
-                )
-
-                ON CONFLICT (
-                    user_id,
-                    skill_id
-                )
-
-                DO UPDATE SET
-                    current_level =
-                        EXCLUDED.current_level,
-
-                    target_level =
-                        EXCLUDED.target_level,
-
-                    confidence =
-                        EXCLUDED.confidence,
-
-                    source =
-                        EXCLUDED.source,
-
-                    updated_at =
-                        NOW()
-
-                RETURNING *
-                `,
-                [
-                    userId,
-                    skill.id,
-                    currentLevel,
-                    targetLevel,
-                    normalizedConfidence,
-                    source
-                ]
-            );
-
-        const userSkill =
-            userSkillResult.rows[0];
+        const { skill, userSkill } = await saveStudentSkill(userId, {
+            name, category, description, currentLevel, targetLevel, confidence: normalizedConfidence
+        });
 
         return res.status(201).json({
             message:
@@ -1576,7 +1450,7 @@ router.post(
                 metadata = {}
             } = req.body;
 
-            if (!name?.trim()) {
+            if (typeof name !== 'string' || !name.trim() || name.length > 200) {
                 return res.status(400).json({
                     error:
                         'Assessment name is required'
@@ -1590,14 +1464,14 @@ router.post(
                 Number(maxScore);
 
             if (
-                Number.isNaN(
+                !Number.isFinite(
                     numericScore
                 ) ||
-                Number.isNaN(
+                !Number.isFinite(
                     numericMaxScore
                 ) ||
                 numericScore < 0 ||
-                numericMaxScore <= 0 ||
+                numericMaxScore <= 0 || numericMaxScore > 100 ||
                 numericScore >
                     numericMaxScore
             ) {
@@ -1616,6 +1490,7 @@ router.post(
                 )
                     ? {
                         ...metadata,
+                        source: 'self_reported_assessment',
 
                         ...(assessmentType
                             ? {
@@ -1625,6 +1500,7 @@ router.post(
                             : {})
                     }
                     : {
+                        source: 'self_reported_assessment',
                         ...(assessmentType
                             ? {
                                 type:

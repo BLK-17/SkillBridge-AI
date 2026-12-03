@@ -1,97 +1,143 @@
+name: skillbridge-ai
+
+x-api-image: &api-image
+  image: skillbridge-ai-api:local
+  build:
+    context: .
+    dockerfile: apps/api/Dockerfile
+
+x-api-environment: &api-environment
+  SHARED_COORDINATION_BACKEND: postgres
+  AI_COORDINATION_SECRET: ${AI_COORDINATION_SECRET:-}
+  AI_RATE_LIMIT_RETRIES: ${AI_RATE_LIMIT_RETRIES:-1}
+  AI_USER_REQUESTS_PER_MINUTE: ${AI_USER_REQUESTS_PER_MINUTE:-30}
+  PORT: 4000
+  NODE_ENV: production
+  AUTO_INIT_DB: "false"
+  JWT_SECRET: ${DOCKER_JWT_SECRET:-${JWT_SECRET:?JWT_SECRET must be set}}
+  CLIENT_ORIGIN: ${DOCKER_CLIENT_ORIGIN:-http://localhost:8080}
+  DB_HOST: postgres
+  DB_PORT: 5432
+  DB_NAME: skillbridge
+  DB_USER: skillbridge
+  DB_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+  DB_POOL_MAX: ${DB_POOL_MAX:-5}
+  OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+  OPENROUTER_MODEL: ${OPENROUTER_MODEL:-nvidia/nemotron-3.5-super-vl:free}
+  GROQ_API_KEY: ${GROQ_API_KEY:-}
+  GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-20b}
+  NVIDIA_API_KEY: ${NVIDIA_API_KEY:-}
+  NVIDIA_MODEL: ${NVIDIA_MODEL:-nvidia/nemotron-3.5-lightning-30b-a3b}
+  GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+  GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+  AI_PROVIDER_ROTATION: ${AI_PROVIDER_ROTATION:-groq,nvidia,openrouter,gemini}
+  AI_PROVIDER_COOLDOWN_MS: ${AI_PROVIDER_COOLDOWN_MS:-60000}
+  AI_PROVIDER_TIMEOUT_MS: ${AI_PROVIDER_TIMEOUT_MS:-30000}
+  AI_MAX_PROVIDER_ATTEMPTS: ${AI_MAX_PROVIDER_ATTEMPTS:-3}
+
 services:
   postgres:
-    image: postgres:17
+    image: postgres:18.6-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_DB: skillbridge
       POSTGRES_USER: skillbridge
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:${DOCKER_POSTGRES_PORT:-15432}:5432"
     volumes:
-      - "postgres_data:/var/lib/postgresql/data"
-      - "./infra/postgres/schema.sql:/docker-entrypoint-initdb.d/001_schema.sql"
-      - "./infra/postgres/002_lmi_foundation.sql:/docker-entrypoint-initdb.d/002_lmi_foundation.sql"
-      - "./infra/postgres/003_lmi_seed_data.sql:/docker-entrypoint-initdb.d/003_lmi_seed_data.sql"
-      - "./infra/postgres/004_lmi_demand_data.sql:/docker-entrypoint-initdb.d/004_lmi_demand_data.sql"
-      - "./infra/postgres/005_college_curriculum.sql:/docker-entrypoint-initdb.d/005_college_curriculum.sql"
-      - "./infra/postgres/006_demo_users.sql:/docker-entrypoint-initdb.d/006_demo_users.sql"
-      - "./infra/postgres/008_governance.sql:/docker-entrypoint-initdb.d/008_governance.sql"
-      - "./infra/postgres/009_mock_interviews.sql:/docker-entrypoint-initdb.d/009_mock_interviews.sql"
-      - "./infra/postgres/010_project_progress.sql:/docker-entrypoint-initdb.d/010_project_progress.sql"
-      - "./infra/postgres/011_project_reviews.sql:/docker-entrypoint-initdb.d/011_project_reviews.sql"
+      # PostgreSQL 18 uses a major-specific PGDATA inside this directory.
+      # A new volume leaves any older PostgreSQL 17 volume untouched.
+      - "postgres18_data:/var/lib/postgresql"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U skillbridge -d skillbridge"]
+      interval: 5s
+      timeout: 5s
+      start_period: 15s
+      retries: 12
+
+  migrate:
+    <<: *api-image
+    environment: *api-environment
+    command: ["node", "apps/api/src/initDb.js"]
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    <<: *api-image
+    restart: unless-stopped
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
+    environment: *api-environment
+    ports:
+      - "127.0.0.1:${DOCKER_API_PORT:-4080}:4000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/api/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 10s
+      timeout: 10s
+      start_period: 20s
+      retries: 6
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  ai:
+    image: skillbridge-ai-ai:local
+    build: ./services/ai
+    restart: unless-stopped
+    environment:
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+    ports:
+      - "127.0.0.1:${DOCKER_AI_PORT:-18000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"]
+      interval: 15s
+      timeout: 10s
+      start_period: 20s
+      retries: 6
+
+  web:
+    image: skillbridge-ai-web:local
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${DOCKER_WEB_PORT:-8080}:80"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/login"]
+      interval: 15s
       timeout: 5s
       retries: 5
+    depends_on:
+      api:
+        condition: service_healthy
 
   mongo:
     image: mongo:7
+    profiles: [optional-tools]
     ports:
-      - "27017:27017"
+      - "127.0.0.1:27017:27017"
     volumes:
       - "mongo_data:/data/db"
 
   qdrant:
     image: qdrant/qdrant:v1.15.0
+    profiles: [optional-tools]
     ports:
-      - "6333:6333"
-      - "6334:6334"
+      - "127.0.0.1:6333:6333"
+      - "127.0.0.1:6334:6334"
     volumes:
       - "qdrant_data:/qdrant/storage"
 
-  api:
-    build: ./apps/api
-
-    dns:
-      - 8.8.8.8
-      - 1.1.1.1
-
-    environment:
-      PORT: 4000
-      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set}
-
-      DB_HOST: postgres
-      DB_PORT: 5432
-      DB_NAME: skillbridge
-      DB_USER: skillbridge
-      DB_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
-
-      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY}
-      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-openrouter/free}
-      GROQ_API_KEY: ${GROQ_API_KEY}
-      GROQ_MODEL: ${GROQ_MODEL:-qwen/qwen3.8-27b}
-      GEMINI_API_KEY: ${GEMINI_API_KEY}
-      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
-      AI_PROVIDER_ROTATION: ${AI_PROVIDER_ROTATION:-openrouter,groq,gemini}
-      AI_PROVIDER_COOLDOWN_MS: ${AI_PROVIDER_COOLDOWN_MS:-60000}
-      AI_PROVIDER_TIMEOUT_MS: ${AI_PROVIDER_TIMEOUT_MS:-30000}
-      AI_MAX_PROVIDER_ATTEMPTS: ${AI_MAX_PROVIDER_ATTEMPTS:-3}
-
-    ports:
-      - "4000:4000"
-
-    depends_on:
-      postgres:
-        condition: service_healthy
-      mongo:
-        condition: service_started
-      qdrant:
-        condition: service_started
-
-  ai:
-    build: ./services/ai
-    ports:
-      - "8000:8000"
-
-  web:
-    build: ./apps/web
-    ports:
-      - "5173:80"
-    depends_on:
-      - api
-
 volumes:
-  postgres_data:
+  postgres18_data:
   mongo_data:
   qdrant_data:

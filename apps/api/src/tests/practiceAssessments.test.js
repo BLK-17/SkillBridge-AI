@@ -29,8 +29,12 @@ test('server computes score, persists once across concurrent retries and scopes 
   assert.equal((await (await fetch(base)).json()).history.length,1);
   assert.equal((await (await fetch(base,{headers:{'x-user':other}})).json()).history.length,0);
  }finally{
-  await query('DELETE FROM assessments WHERE user_id=ANY($1::uuid[])',[[user,other]]);
-  await query('DELETE FROM users WHERE id=ANY($1::uuid[])',[[user,other]]);
-  await new Promise(r=>server.close(r));await closeDatabase();
+  try {
+   await query('DELETE FROM assessments WHERE user_id=ANY($1::uuid[])',[[user,other]]);
+   await query('DELETE FROM users WHERE id=ANY($1::uuid[])',[[user,other]]);
+  } finally {
+   server.closeAllConnections();
+   await new Promise(r=>server.close(r));await closeDatabase();
+  }
  }
 });

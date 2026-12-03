@@ -34,7 +34,9 @@ function clamp(value, min = 0, max = 1) {
 
 function freshnessFactor(timestamp, now = Date.now()) {
     if (!timestamp) return 0.75;
-    const ageDays = Math.max(0, (now - new Date(timestamp).getTime()) / DAY_MS);
+    const parsed = new Date(timestamp).getTime();
+    if (!Number.isFinite(parsed)) return 0.75;
+    const ageDays = Math.max(0, (now - parsed) / DAY_MS);
     return Math.max(0.5, Math.pow(0.5, ageDays / FRESHNESS_HALF_LIFE_DAYS));
 }
 
@@ -91,11 +93,12 @@ async function loadEvidenceRows(studentId) {
                 rn.title,
                 rn.status,
                 rn.progress,
-                rn.updated_at
+                COALESCE(rn.activity_at,rn.updated_at) AS updated_at
             FROM roadmap_nodes rn
             INNER JOIN roadmaps r ON r.id = rn.roadmap_id
             LEFT JOIN skills s ON s.id = rn.skill_id
             WHERE r.user_id = $1
+              AND r.status = 'active'
               AND rn.skill_id IS NOT NULL
               AND (rn.progress > 0 OR rn.status = 'completed')
             ORDER BY rn.updated_at DESC
@@ -111,6 +114,7 @@ async function loadEvidenceRows(studentId) {
                 ended_at
             FROM interview_sessions
             WHERE user_id = $1
+              AND status = 'completed'
               AND weak_skills IS NOT NULL
               AND weak_skills <> '[]'::jsonb
             ORDER BY created_at DESC
@@ -132,10 +136,15 @@ async function loadEvidenceRows(studentId) {
     };
 }
 
-function buildRawEvidence(rows, canonicalByLookup) {
+export function buildRawEvidence(rows, canonicalByLookup) {
     const evidence = [];
+    const seen = new Set();
     const add = (skillId, item) => {
-        if (skillId) evidence.push({ skillId, ...item });
+        const key = `${skillId}:${item.source}:${item.sourceId}`;
+        if (skillId && item.sourceId && !seen.has(key)) {
+            seen.add(key);
+            evidence.push({ skillId, ...item });
+        }
     };
 
     rows.skills.forEach(row => add(row.skill_id, {
@@ -143,7 +152,7 @@ function buildRawEvidence(rows, canonicalByLookup) {
         sourceId: row.skill_id,
         strength: EVIDENCE_RULES.self_report.strength,
         proficiencySignal: clamp(number(row.current_level) / 100),
-        confidenceSignal: row.confidence === null ? null : clamp(number(row.confidence) / 100),
+        confidenceSignal: row.confidence == null ? null : clamp(number(row.confidence) / 100),
         timestamp: row.updated_at,
         detail: { source: row.source || 'self_reported' }
     }));
@@ -155,17 +164,22 @@ function buildRawEvidence(rows, canonicalByLookup) {
             : canonicalByLookup.get(normalizeLookup(metadataSkill));
         const skillId = row.skill_id || canonical?.id;
         if (!skillId) return;
+        if (row.score == null || !Number.isFinite(Number(row.score)) || !Number.isFinite(Number(row.max_score))
+            || Number(row.max_score) <= 0 || Number(row.score) < 0 || Number(row.score) > Number(row.max_score)
+            || !row.completed_at) return;
 
         const score = row.max_score > 0 ? (number(row.score) / number(row.max_score)) : null;
+        const serverGraded = row.metadata?.source === 'server_practice_v1';
         add(skillId, {
             source: 'assessment',
             sourceId: row.id,
-            strength: EVIDENCE_RULES.assessment.strength,
+            strength: serverGraded ? EVIDENCE_RULES.assessment.strength : EVIDENCE_RULES.self_report.strength,
             proficiencySignal: score === null ? null : clamp(score),
-            confidenceSignal: 0.85,
+            confidenceSignal: serverGraded ? 0.85 : 0.25,
             timestamp: row.completed_at,
             detail: {
                 name: row.name,
+                serverGraded,
                 mappingSource: row.skill_id ? 'assessments.skill_id' : 'assessments.metadata.skill'
             }
         });
@@ -223,7 +237,7 @@ function buildRawEvidence(rows, canonicalByLookup) {
     return evidence;
 }
 
-function aggregateSkill(skill, evidence, now = Date.now()) {
+export function aggregateSkill(skill, evidence, now = Date.now()) {
     const items = evidence.filter(item => item.skillId === skill.skillId);
     const weightedSignals = items.filter(item => item.proficiencySignal !== null);
     const weights = items.map(item => item.strength * freshnessFactor(item.timestamp, now));
@@ -241,7 +255,7 @@ function aggregateSkill(skill, evidence, now = Date.now()) {
         ? clamp(confidenceSignals.reduce((sum, item) => sum + (item.confidenceSignal * item.strength * freshnessFactor(item.timestamp, now)), 0) / confidenceWeight)
         : evidenceStrength;
     const sources = [...new Set(items.map(item => item.source))];
-    const hasAssessment = sources.includes('assessment') || sources.includes('project_review');
+    const hasAssessment = items.some(item => item.source === 'assessment' && item.detail?.serverGraded) || sources.includes('project_review');
 
     return {
         skillId: skill.skillId,
@@ -277,6 +291,16 @@ export async function getStudentSkillEvidence(studentId) {
     const rawEvidence = buildRawEvidence(rows, canonicalByLookup);
     const skillRows=new Map(rows.skills.map(row=>[row.skill_id,row]));
     for (const row of rows.projects) if (!skillRows.has(row.skill_id)) skillRows.set(row.skill_id,row);
+    // Evidence can introduce a skill even when the student never self-reported it.
+    for (const row of [...rows.assessments, ...rows.roadmap]) {
+        const canonical = canonicalByLookup.get(normalizeLookup(row.metadata?.skill));
+        const id = row.skill_id || canonical?.id;
+        if (id && !skillRows.has(id)) skillRows.set(id, { skill_id: id, skill_name: row.skill_name || canonical?.name, category: canonical?.category });
+    }
+    for (const name of interviewNames) {
+        const canonical = canonicalByLookup.get(normalizeLookup(name));
+        if (canonical && !skillRows.has(canonical.id)) skillRows.set(canonical.id, { skill_id: canonical.id, skill_name: canonical.name, category: canonical.category });
+    }
     const skills = [...skillRows.values()].map(row => aggregateSkill({
         skillId: row.skill_id,
         name: row.skill_name,

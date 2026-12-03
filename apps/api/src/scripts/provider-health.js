@@ -12,7 +12,6 @@ dotenv.config({ path: path.resolve(__dirname, '../../../../.env') });
 
 const MODEL_ENV_KEYS = {
     groq: 'GROQ_MODEL',
-    mistral: 'MISTRAL_MODEL',
     nvidia: 'NVIDIA_MODEL',
     openrouter: 'OPENROUTER_MODEL',
     gemini: 'GEMINI_MODEL'
@@ -20,7 +19,6 @@ const MODEL_ENV_KEYS = {
 
 const DISPLAY_NAMES = {
     groq: 'Groq',
-    mistral: 'Mistral',
     nvidia: 'NVIDIA',
     openrouter: 'OpenRouter',
     gemini: 'Gemini'
@@ -37,8 +35,10 @@ function printRow(values) {
 console.log('Provider | Model | Status | HTTP | Latency | Error Type');
 printRow(['--------', '-----', '------', '----', '-------', '----------']);
 
+let failed = 0;
 for (const provider of getProviderRotationOrder()) {
     const result = await probeProvider(provider);
+    if (result.status !== 'OK') failed++;
     printRow([
         DISPLAY_NAMES[provider] || provider,
         result.model || modelFor(provider),
@@ -47,4 +47,8 @@ for (const provider of getProviderRotationOrder()) {
         `${result.latencyMs}ms`,
         result.errorType || '-'
     ]);
+    if (result.diagnostics) console.log('Diagnostics:', JSON.stringify({
+        provider, ...result.diagnostics
+    }));
 }
+process.exitCode = failed ? 1 : 0;
