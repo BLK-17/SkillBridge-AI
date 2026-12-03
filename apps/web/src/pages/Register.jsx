@@ -47,8 +47,8 @@ export default function Register() {
             return;
         }
 
-        if (form.password.length < 6) {
-            setError('Password must be at least 6 characters.');
+        if (form.password.length < 8 || new globalThis.TextEncoder().encode(form.password).length > 72) {
+            setError('Password must contain at least 8 characters and at most 72 UTF-8 bytes.');
             return;
         }
 
@@ -202,7 +202,8 @@ export default function Register() {
                             name="password"
                             value={form.password}
                             onChange={handleChange}
-                            placeholder="At least 6 characters"
+                            placeholder="At least 8 characters"
+                            minLength={8}
                             autoComplete="new-password"
                             disabled={loading}
                             className="w-full rounded-xl border border-border px-3.5 py-2.5 text-sm outline-none focus:border-teal focus:ring-2 focus:ring-teal/20 disabled:bg-slate-100 transition-colors"

@@ -1,0 +1,10 @@
+skillbridge-ai@ C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai
+└─┬ skillbridge-web@1.0.0 -> .\apps\web
+  └─┬ tailwindcss@3.4.19
+    ├─┬ chokidar@3.6.0
+    │ └── braces@3.0.3
+    ├─┬ fast-glob@3.3.3
+    │ └── micromatch@4.0.8 deduped
+    └─┬ micromatch@4.0.8
+      └── braces@3.0.3 deduped
+

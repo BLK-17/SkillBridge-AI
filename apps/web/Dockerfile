@@ -7,16 +7,19 @@ FROM node:22-alpine AS build
 WORKDIR /app
 
 # Copy package files first for Docker cache
-COPY package*.json ./
+COPY package.json package-lock.json ./
+COPY apps/web/package.json apps/web/package.json
+COPY apps/api/package.json apps/api/package.json
 
 # Install dependencies
-RUN npm install
+RUN npm ci --workspace apps/web
 
 # Copy application source
-COPY . .
+COPY apps/web ./apps/web
+COPY shared ./shared
 
 # Build Vite application
-RUN npm run build
+RUN NODE_OPTIONS=--max-old-space-size=384 RAYON_NUM_THREADS=2 npm --workspace apps/web run build
 
 
 # ============================================================
@@ -29,10 +32,10 @@ FROM nginx:alpine
 RUN rm /etc/nginx/conf.d/default.conf
 
 # Copy our SPA nginx configuration
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY apps/web/nginx.conf /etc/nginx/conf.d/default.conf
 
 # Copy Vite production build
-COPY --from=build /app/dist /usr/share/nginx/html
+COPY --from=build /app/apps/web/dist /usr/share/nginx/html
 
 EXPOSE 80
 

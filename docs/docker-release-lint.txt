@@ -1,0 +1,9 @@
+npm notice run lint
+npm notice run npm --workspace apps/web run lint && npm --workspace apps/api run lint
+npm notice run skillbridge-web@1.0.0 lint
+npm notice run eslint . --max-warnings 0
+npm notice run skillbridge-api@2.0.0 lint
+npm notice run npm run check
+npm notice run skillbridge-api@2.0.0 check
+npm notice run node ../../scripts/check-api-syntax.mjs
+API syntax: 71/71 files passed.

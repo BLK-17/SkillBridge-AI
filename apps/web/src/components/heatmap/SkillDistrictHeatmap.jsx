@@ -1,3 +1,4 @@
+import { useEventCallback } from '../../hooks/useEventCallback';
 import {
     useEffect,
     useMemo,
@@ -447,9 +448,10 @@ export default function SkillDistrictHeatmap({
         }
     }
 
+    const loadInitialData = useEventCallback(() => loadData());
     useEffect(() => {
-        loadData();
-    }, []);
+        loadInitialData();
+    }, [loadInitialData]);
 
     useEffect(() => {
         if (!selectedSkill) {

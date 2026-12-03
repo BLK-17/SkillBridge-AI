@@ -1,0 +1,7 @@
+regression: exit 0
+lint: exit 0
+typecheck-contracts: exit 0
+build: exit 0
+production-audit: exit 0
+full-audit: exit 0
+dependencies: exit 0

@@ -1,0 +1,46 @@
+TAP version 13
+# Subtest: accepts guided fallback feedback and rejects missing feedback
+ok 1 - accepts guided fallback feedback and rejects missing feedback
+  ---
+  duration_ms: 1.3752
+  type: 'test'
+  ...
+# Subtest: returns the permitted device stream
+ok 2 - returns the permitted device stream
+  ---
+  duration_ms: 2.8979
+  type: 'test'
+  ...
+# Subtest: propagates denied access without leaving a pending check
+ok 3 - propagates denied access without leaving a pending check
+  ---
+  duration_ms: 0.9252
+  type: 'test'
+  ...
+# Subtest: times out unanswered prompts and stops a late device stream
+ok 4 - times out unanswered prompts and stops a late device stream
+  ---
+  duration_ms: 29.1332
+  type: 'test'
+  ...
+# Subtest: camera preview requests video only after explicit selection
+ok 5 - camera preview requests video only after explicit selection
+  ---
+  duration_ms: 1.1106
+  type: 'test'
+  ...
+# Subtest: speech failures give actionable messages without submitting or exposing raw service errors
+ok 6 - speech failures give actionable messages without submitting or exposing raw service errors
+  ---
+  duration_ms: 0.7417
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 169.7902

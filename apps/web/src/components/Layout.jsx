@@ -23,6 +23,7 @@ const groups = {
         ],
 
         ['journey', 'My Journey', Target],
+        ['enrollment', 'College Enrollment', GraduationCap],
 
         [
             'profile',
@@ -106,6 +107,7 @@ const groups = {
      */
 
     college: [
+        ['enrollment', 'Student Enrollment', Users],
 
         [
             'dashboard',
@@ -284,11 +286,14 @@ export default function Layout({onLogout}){
   };
   document.addEventListener('keydown',handler);return()=>{document.body.style.overflow=previous;document.removeEventListener('keydown',handler);};
  },[mobileOpen]);
- const signOut=()=>{logout();onLogout?.();setMobileOpen(false);navigate('/login',{replace:true});};
+ const [signOutError,setSignOutError]=useState('');
+ const [signingOut,setSigningOut]=useState(false);
+ const signOut=async()=>{if(signingOut)return;setSigningOut(true);setSignOutError('');try{if(await logout()){onLogout?.();setMobileOpen(false);navigate('/login',{replace:true});}}catch(error){setSignOutError(error.message||'Unable to sign out securely. Please retry.');}finally{setSigningOut(false);}};
  const filtered=items.filter(([,label])=>label.toLowerCase().includes(search.toLowerCase().trim()));
  const sections=[...new Set(filtered.map(([key])=>category(role,key)))];
  return <div className="product-workspace">
   <a className="workspace-skip" href="#workspace-main">Skip to content</a>
+  {signOutError&&<div role="alert">{signOutError}</div>}
   {mobileOpen&&<button className="workspace-scrim" aria-label="Close navigation overlay" onClick={closeMenu}/>}
   <aside ref={panel} id="workspace-navigation" className={'product-sidebar'+(mobileOpen?' is-open':'')} aria-label="Workspace navigation">
    <Link to={home} className="workspace-brand" onClick={()=>setMobileOpen(false)}><span><Layers3 size={21}/></span>SkillBridge<span className="workspace-brand-dot">.</span></Link>

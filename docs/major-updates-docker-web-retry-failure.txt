@@ -1,0 +1,66 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 1.10kB 0.0s done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/nginx:alpine
+#2 ...
+
+#3 [auth] library/node:pull token for registry-1.docker.io
+#3 DONE 0.0s
+
+#4 [auth] library/nginx:pull token for registry-1.docker.io
+#4 DONE 0.0s
+
+#5 [internal] load metadata for docker.io/library/node:22-alpine
+#5 DONE 4.2s
+
+#2 [internal] load metadata for docker.io/library/nginx:alpine
+#2 DONE 4.3s
+
+#6 [internal] load .dockerignore
+#6 transferring context: 182B 0.0s done
+#6 DONE 0.0s
+
+#7 [internal] load build context
+#7 DONE 0.0s
+
+#8 [stage-1 1/4] FROM docker.io/library/nginx:alpine@sha256:060849a174666c53439dc7cecbf8f67e225c7cbfb1a44ca97915d9a172a81e6d
+#8 resolve docker.io/library/nginx:alpine@sha256:060849a174666c53439dc7cecbf8f67e225c7cbfb1a44ca97915d9a172a81e6d 0.0s done
+#8 DONE 0.0s
+
+#9 [build 1/8] FROM docker.io/library/node:22-alpine@sha256:fe4f6d74e20370acb04ad889077d14d0f64a9c8ea6a42bc60cddf1e844699914
+#9 resolve docker.io/library/node:22-alpine@sha256:fe4f6d74e20370acb04ad889077d14d0f64a9c8ea6a42bc60cddf1e844699914 0.0s done
+#9 DONE 0.1s
+
+#7 [internal] load build context
+#7 transferring context: 6.68kB 0.0s done
+#7 DONE 0.0s
+
+#10 [build 2/8] WORKDIR /app
+#10 CACHED
+
+#11 [build 3/8] COPY package.json package-lock.json ./
+#11 CACHED
+
+#12 [build 4/8] COPY apps/web/package.json apps/web/package.json
+#12 CACHED
+
+#13 [build 5/8] COPY apps/api/package.json apps/api/package.json
+#13 CACHED
+
+#14 [build 6/8] RUN npm ci --workspace apps/web
+#14 CACHED
+
+#15 [build 7/8] COPY apps/web ./apps/web
+#15 DONE 0.1s
+
+#16 [build 8/8] RUN npm --workspace apps/web run build
+#16 0.923 
+#16 0.923 > skillbridge-web@1.0.0 build
+#16 0.923 > vite build
+#16 0.923 
+#16 1.445 vite v8.3.5 building client environment for production...
+#16 1.485 transforming...
+ERROR: failed to build: failed to receive status: rpc error: code = Unavailable desc = error reading from server: EOF

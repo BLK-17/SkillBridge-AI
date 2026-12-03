@@ -11,7 +11,7 @@ export default function StudentJourney(){
  const load=async()=>{const id=++request.current;setLoading(true);setError('');try{const result=await api('/students/me/journey');if(id===request.current)setData(result);}catch(e){if(id===request.current)setError(e.message||'Could not load your journey.');}finally{if(id===request.current)setLoading(false);}};
  useEffect(()=>{const counter=request;load();return()=>{counter.current++;};},[]);
  const download=()=>{const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='my-skillbridge-journey.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
- return <main className="journey-page">
+ return <section className="journey-page" aria-label="Career journey">
   <header className="journey-header"><div><span className="journey-eyebrow">YOUR CAREER, ONE STEP AT A TIME</span><h1>My Journey</h1><p>Turn learning into evidence. See your progress and choose what comes next.</p></div><div className="journey-toolbar"><button onClick={load} disabled={loading} aria-label="Refresh journey"><RefreshCw size={16}/>{loading?'Refreshing…':'Refresh'}</button><button disabled={!data||loading||Boolean(error)} onClick={download}><Download size={16}/>Export progress</button></div></header>
   {error&&<div role="alert" className="journey-error">{error} {data?'Showing the last loaded data.':''}<button onClick={load} disabled={loading}>Try again</button></div>}
   {!data&&loading&&<div className="journey-empty" role="status">Connecting your assessments, projects and reviews…</div>}
@@ -25,5 +25,5 @@ export default function StudentJourney(){
    <section className="journey-card"><div className="journey-section-heading"><div><span className="journey-eyebrow">YOUR EVIDENCE TRAIL</span><h2>Recent activity</h2></div><div className="journey-filters" aria-label="Filter activity">{['all','assessment','project','review','interview'].map(type=><button key={type} aria-pressed={filter===type} onClick={()=>setFilter(type)}>{type}</button>)}</div></div>{!data.activity.some(a=>filter==='all'||a.type===filter)?<p className="journey-empty">No saved activity in this category yet.</p>:<ol className="journey-activity">{data.activity.filter(a=>filter==='all'||a.type===filter).map(item=><li key={item.id}><span className="journey-dot"/><div><Link to={item.href}>{item.title}<ArrowUpRight size={14}/></Link><p>{item.detail}</p><time dateTime={item.date}>{date(item.date)} · {item.type}</time></div></li>)}</ol>}</section>
    <footer className="journey-footer"><p>Updated {new Date(data.generatedAt).toLocaleString()} · Your saved account records</p>{data.limitations.map(text=><p key={text}>{text}</p>)}</footer>
   </>}
- </main>;
+ </section>;
 }

@@ -1,0 +1,14 @@
+{
+  "pillow": {
+    "registry_latest": "13.0.0",
+    "installed": "12.3.0",
+    "image_dependencies": []
+  },
+  "streamlit": {
+    "registry_latest": "1.66.1",
+    "installed": "1.65.0",
+    "image_dependencies": [
+      "pillow<14,>=9.2.0"
+    ]
+  }
+}

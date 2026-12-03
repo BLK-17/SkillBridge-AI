@@ -1,0 +1,53 @@
+{
+  "originalShutdown": "2026-10-23 14:48:35 IST",
+  "originalReadyAgain": "2026-10-23 15:03:31 IST",
+  "originalPort": 5433,
+  "originalDataDirectoryPreserved": true,
+  "originalDataReset": false,
+  "userConfirmedFirewallPopup": true,
+  "userReportedPopupClosed": true,
+  "popupChoiceObserved": false,
+  "agentChangedFirewall": false,
+  "observations": [
+    "Initial restart timeout",
+    "Exited PID/shared-memory/socket remnants",
+    "Worker exception 0xC000013A",
+    "Dedicated hidden console restored original data/server"
+  ],
+  "rootCauseFullyEstablished": false,
+  "cleanupApprovalReview": "blocked by policy",
+  "cleanupWorkaroundAttempted": false,
+  "manualGeneratedCopyCleanupRequested": true,
+  "manualCleanupUserReportedCompleted": true,
+  "manualCleanupReadOnlyVerifiedStopped": false,
+  "manualCleanupReadOnlyObservation": {
+    "portsStillListening": [
+      5434,
+      5435
+    ],
+    "projectRecoveryPgCtlStatus": "running (PID 3396)",
+    "originalApiReady": true
+  },
+  "manualCleanupCommandOutputRequested": true,
+  "startupVerificationApprovalReview": "blocked by policy",
+  "latestReadOnlyObservation": {
+    "postgresProcessesFound": false,
+    "localServiceListenersFound": false,
+    "originalControlState": "in production",
+    "originalPidMarkerPresent": true,
+    "projectRecoveryControlState": "shut down",
+    "projectRecoveryPidMarkerPresent": false,
+    "externalTemporaryCandidateControlState": "in production",
+    "externalTemporaryCandidatePidMarkerPresent": true,
+    "cleanOriginalSnapshotStillRequired": true
+  },
+  "manualSnapshotHelperPrepared": true,
+  "manualSnapshotHelperExecutedByAgent": false,
+  "finalRecoveryAndSnapshot": {
+    "manualHelperSucceeded": true,
+    "evidence": "docs/release-db-snapshot.json",
+    "independentSnapshotControlValidation": true,
+    "independentAuthenticatedDatabaseReady": true,
+    "agentRetriedDeniedActions": false
+  }
+}

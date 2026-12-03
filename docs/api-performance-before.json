@@ -1,0 +1,198 @@
+{
+  "measuredAt": "2026-10-18T17:15:50.418Z",
+  "method": "Local demo data; six sequential GETs per endpoint, first request separate, five warm samples. Includes HTTP response transfer. Not a load test or production SLA.",
+  "rows": [
+    {
+      "role": "student",
+      "path": "/students/me",
+      "firstMs": 58.7,
+      "warmMedianMs": 25.2,
+      "warmMaxMs": 30.6,
+      "bytes": 6789,
+      "samples": [
+        58.7,
+        24.4,
+        20,
+        25.2,
+        28.9,
+        30.6
+      ]
+    },
+    {
+      "role": "student",
+      "path": "/students/me/passport",
+      "firstMs": 660.7,
+      "warmMedianMs": 35.8,
+      "warmMaxMs": 56,
+      "bytes": 22202,
+      "samples": [
+        660.7,
+        56,
+        42.7,
+        34.4,
+        26,
+        35.8
+      ]
+    },
+    {
+      "role": "student",
+      "path": "/students/me/intelligence/evidence",
+      "firstMs": 13.2,
+      "warmMedianMs": 14.9,
+      "warmMaxMs": 22.7,
+      "bytes": 4677,
+      "samples": [
+        13.2,
+        6.7,
+        22.7,
+        8.1,
+        20.3,
+        14.9
+      ]
+    },
+    {
+      "role": "student",
+      "path": "/roadmap/me",
+      "firstMs": 32.4,
+      "warmMedianMs": 40.2,
+      "warmMaxMs": 46.5,
+      "bytes": 27949,
+      "samples": [
+        32.4,
+        17,
+        42.6,
+        46.5,
+        40.2,
+        29.8
+      ]
+    },
+    {
+      "role": "college",
+      "path": "/college/me",
+      "firstMs": 12.2,
+      "warmMedianMs": 15.5,
+      "warmMaxMs": 16.2,
+      "bytes": 348,
+      "samples": [
+        12.2,
+        12.5,
+        15.5,
+        16.2,
+        15.5,
+        16.2
+      ]
+    },
+    {
+      "role": "college",
+      "path": "/college/me/courses",
+      "firstMs": 28.7,
+      "warmMedianMs": 15,
+      "warmMaxMs": 19.1,
+      "bytes": 572,
+      "samples": [
+        28.7,
+        19.1,
+        15,
+        14.3,
+        15.2,
+        4.8
+      ]
+    },
+    {
+      "role": "college",
+      "path": "/college/me/alignment",
+      "firstMs": 19.2,
+      "warmMedianMs": 14.2,
+      "warmMaxMs": 20.3,
+      "bytes": 13243,
+      "samples": [
+        19.2,
+        7.4,
+        20.3,
+        14.2,
+        13.2,
+        14.9
+      ]
+    },
+    {
+      "role": "college",
+      "path": "/college/me/demand",
+      "firstMs": 14,
+      "warmMedianMs": 15,
+      "warmMaxMs": 16.9,
+      "bytes": 2200,
+      "samples": [
+        14,
+        15,
+        16.9,
+        6.6,
+        9.2,
+        15.2
+      ]
+    },
+    {
+      "role": "industry",
+      "path": "/industry/overview",
+      "firstMs": 12.5,
+      "warmMedianMs": 14.7,
+      "warmMaxMs": 16.9,
+      "bytes": 111,
+      "samples": [
+        12.5,
+        16,
+        14.7,
+        5.4,
+        10.3,
+        16.9
+      ]
+    },
+    {
+      "role": "industry",
+      "path": "/industry/job-postings",
+      "firstMs": 30.9,
+      "warmMedianMs": 35.7,
+      "warmMaxMs": 41.3,
+      "bytes": 209683,
+      "samples": [
+        30.9,
+        24.8,
+        34.2,
+        35.7,
+        37.3,
+        41.3
+      ]
+    },
+    {
+      "role": "industry",
+      "path": "/industry/candidates",
+      "firstMs": 20.9,
+      "warmMedianMs": 11.4,
+      "warmMaxMs": 19.3,
+      "bytes": 481,
+      "samples": [
+        20.9,
+        8.5,
+        19.3,
+        11.4,
+        11.7,
+        6.5
+      ]
+    },
+    {
+      "role": "industry",
+      "path": "/industry/demand",
+      "firstMs": 22.4,
+      "warmMedianMs": 15.1,
+      "warmMaxMs": 19.3,
+      "bytes": 5383,
+      "samples": [
+        22.4,
+        14.2,
+        11.5,
+        19.1,
+        15.1,
+        19.3
+      ]
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "validationDate": "2026-10-23",
+  "tests": {
+    "api": 130,
+    "web": 36,
+    "corePython": 5,
+    "optionalAppTests": 4,
+    "packaging": 10,
+    "total": 185,
+    "passed": 185,
+    "failed": 0,
+    "skipped": 0
+  },
+  "lint": 0,
+  "build": 0,
+  "composeConfiguration": 0,
+  "gitWhitespace": 0,
+  "fullNodeFindings": 0,
+  "productionNodeFindings": 0,
+  "corePythonFindings": 0,
+  "optionalPythonFindings": 0,
+  "advisoryWithdrawn": true,
+  "advisoryEvidence": "docs/verified-advisory-status.json",
+  "providerHealthExit": 0,
+  "providerSuccess": 4,
+  "providerFailure": 0,
+  "removedProviders": [
+    "mistral"
+  ],
+  "supportedProviders": [
+    "groq",
+    "nvidia",
+    "openrouter",
+    "gemini"
+  ],
+  "sourceChanges": 8,
+  "physicalSpeechUserConfirmed": true,
+  "physicalSpeechIndependentlyVerified": false,
+  "currentBrowserWorkflowComplete": false,
+  "browserEvidence": "docs/verified-browser-availability.json",
+  "loadEvidence": "docs/verified-load-results.json",
+  "liveInterviewEvidence": "docs/verified-live-interview.json",
+  "finalFeedbackGenerationSource": "fallback",
+  "initialMemoryAndDatabaseFailuresRetained": true,
+  "databaseSnapshotEvidence": "docs/release-db-snapshot.json",
+  "databaseOriginalAuthenticatedReady": true,
+  "noDatabaseMutatingTestsAfterFinalCopy": true,
+  "report": "docs/readiness-final-remediation-report.md",
+  "finalProjectReport": "docs/final-project-report.md",
+  "finalArchiveReceipt": "Actual finalized receipt is supplied after independent verification in the delivery reply; self-hash cannot be embedded in the same archive."
+}

@@ -1,0 +1,22 @@
+[
+  {
+    "application": "genai_studio",
+    "http": 200,
+    "health_body": "ok",
+    "loopback_only": true,
+    "startup_seconds": 1.72,
+    "physical_browser_test": false,
+    "owned_process_stopped": true,
+    "listener_stopped": true
+  },
+  {
+    "application": "rag_chatbot",
+    "http": 200,
+    "health_body": "ok",
+    "loopback_only": true,
+    "startup_seconds": 2.2,
+    "physical_browser_test": false,
+    "owned_process_stopped": true,
+    "listener_stopped": true
+  }
+]

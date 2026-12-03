@@ -1,19 +1,65 @@
 name: CI
 on: [push,pull_request]
+permissions:
+  contents: read
 jobs:
   web-api:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-disposable-only
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      NODE_ENV: test
+      VERIFY_DB_HOST: 127.0.0.1
+      VERIFY_DB_PORT: '5432'
+      VERIFY_DB_ADMIN_DATABASE: postgres
+      VERIFY_DB_USER: postgres
+      VERIFY_DB_PASSWORD: ci-disposable-only
+      JWT_SECRET: ci-disposable-jwt-fixture-not-for-deployment-0001
+      GROQ_API_KEY: replace_me_offline_ci
+      NVIDIA_API_KEY: replace_me_offline_ci
+      OPENROUTER_API_KEY: replace_me_offline_ci
+      GEMINI_API_KEY: replace_me_offline_ci
+      MISTRAL_API_KEY: ''
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: {node-version: 22, cache: npm}
-      - run: npm install
-      - run: npm run build
+      - run: npm ci
+      - name: Verify portable tooling and safe database configuration
+        run: node --test scripts/verification-tools.test.mjs
+      - name: Full isolated regression, lint, types, build, audits and dependency tree
+        run: npm run verify:integration
+      - name: Save verification results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: non-browser-verification
+          path: |
+            docs/stabilization-*.txt
+            docs/stabilization-*.json
+            .local-runtime/regression-api.log
+          include-hidden-files: true
+          retention-days: 7
   ai:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.13'}
-      - run: pip install -r services/ai/requirements.txt
+      - run: pip install -r services/ai/requirements-test.txt
       - run: python -m compileall services/ai/app
+      - run: python -m unittest discover -s services/ai -p 'test_*.py'
+      - run: python -m unittest discover -s services/rag_chatbot -p 'test_*.py'

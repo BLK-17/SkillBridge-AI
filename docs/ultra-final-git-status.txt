@@ -1,0 +1,157 @@
+ M .env.example
+ M .github/workflows/ci.yml
+ M apps/api/Dockerfile
+ M apps/api/package.json
+ M apps/api/src/initDb.js
+ M apps/api/src/middleware/authMiddleware.js
+ M apps/api/src/middleware/errorHandler.js
+ M apps/api/src/routes/ai.js
+ M apps/api/src/routes/auth.js
+ M apps/api/src/routes/college.js
+ M apps/api/src/routes/industry.js
+ M apps/api/src/routes/roadmap.js
+ M apps/api/src/routes/student.js
+ M apps/api/src/scripts/provider-health.js
+ M apps/api/src/server.js
+ M apps/api/src/services/ai/provider.js
+ M apps/api/src/services/db.js
+ M apps/api/src/services/projectReviewService.js
+ M apps/api/src/services/skillEvidenceService.js
+ M apps/api/src/services/skillIntelligenceService.js
+ M apps/api/src/tests/api.test.js
+ M apps/api/src/tests/phase6WeakSkill.test.js
+ M apps/api/src/tests/practiceAssessments.test.js
+ M apps/api/src/tests/projectWorkflow.test.js
+ M apps/api/src/tests/provider.test.js
+ M apps/web/Dockerfile
+ M apps/web/package.json
+ M apps/web/src/App.jsx
+ M apps/web/src/components/college/MaharashtraSkillHeatmap.jsx
+ M apps/web/src/components/heatmap/SkillDistrictHeatmap.jsx
+ M apps/web/src/components/roadmap/RoadDrawer.jsx
+ M apps/web/src/components/roadmap/Roadmap.jsx
+ M apps/web/src/components/student/MockInterview.jsx
+ M apps/web/src/components/student/ProjectLab.jsx
+ M apps/web/src/components/student/StudentProfile.jsx
+ M apps/web/src/lib/api.js
+ M apps/web/src/pages/College.jsx
+ M apps/web/src/pages/Industry.jsx
+ M apps/web/src/pages/Register.jsx
+ M apps/web/src/pages/Student.jsx
+ M docker-compose.yml
+ M package-lock.json
+ M package.json
+ M scripts/local-postgres.mjs
+ M scripts/project-previews.js
+ M scripts/start-local.ps1
+ M services/ack_api/README.md
+ M services/ack_api/server.js
+ M services/ai/Dockerfile
+ M services/ai/app/main.py
+ M services/ai/requirements.txt
+ M services/genai_studio/README.md
+ M services/genai_studio/app.py
+ M services/rag_chatbot/README.md
+ M services/rag_chatbot/app.py
+ M services/truthy_api/README.md
+ M services/truthy_api/server.js
+?? .dockerignore
+?? AGENTS.md
+?? apps/api/src/config/
+?? apps/api/src/services/interviewSessionService.js
+?? apps/api/src/services/pdfResume.js
+?? apps/api/src/services/roadmapStateService.js
+?? apps/api/src/services/studentSkillService.js
+?? apps/api/src/sql/012_talent_visibility.sql
+?? apps/api/src/sql/013_roadmap_completion.sql
+?? apps/api/src/sql/014_roadmap_activity.sql
+?? apps/api/src/sql/015_interview_report.sql
+?? apps/api/src/tests/evidenceCalculations.test.js
+?? apps/api/src/tests/majorUpdates.test.js
+?? apps/api/src/tests/migrations.test.js
+?? apps/api/src/tests/previewServices.test.js
+?? apps/api/src/tests/securityAudit.test.js
+?? apps/api/src/tests/securityMiddleware.test.js
+?? apps/api/src/tests/ultraAudit.test.js
+?? apps/web/src/hooks/
+?? apps/web/src/lib/requestCache.js
+?? apps/web/src/lib/studentMetrics.js
+?? apps/web/src/tests/api-cache.test.js
+?? apps/web/src/tests/request-cache.test.js
+?? apps/web/src/tests/student-metrics.test.js
+?? docs/ai-provider-health.txt
+?? docs/api-performance-audit.json
+?? docs/api-performance-before.json
+?? docs/api-performance.json
+?? docs/audit-test-results.txt
+?? docs/docker-api-build.txt
+?? docs/docker-web-build.txt
+?? docs/major-updates-api-performance.json
+?? docs/major-updates-api-performance.txt
+?? docs/major-updates-baseline-build.txt
+?? docs/major-updates-baseline-lint.txt
+?? docs/major-updates-baseline-phase6.txt
+?? docs/major-updates-baseline-tests.txt
+?? docs/major-updates-container-http.json
+?? docs/major-updates-container-smoke.txt
+?? docs/major-updates-docker-ai.txt
+?? docs/major-updates-docker-api.txt
+?? docs/major-updates-docker-web-initial-failure.txt
+?? docs/major-updates-docker-web-retry-failure.txt
+?? docs/major-updates-docker-web.txt
+?? docs/major-updates-final-build.txt
+?? docs/major-updates-final-lint.txt
+?? docs/major-updates-final-tests.txt
+?? docs/major-updates-focused-tests.txt
+?? docs/major-updates-full-audit.json
+?? docs/major-updates-live-provider-health.txt
+?? docs/major-updates-native-run-failure.txt
+?? docs/major-updates-production-audit.json
+?? docs/major-updates-python-audit.json
+?? docs/major-updates-python-audit.txt
+?? docs/major-updates-python-tests.txt
+?? docs/major-updates-reproduced.txt
+?? docs/major-updates-source-inventory.json
+?? docs/major-updates-startup-check.txt
+?? docs/major-updates-validation-summary.json
+?? docs/major-updates-verification-2026-10-22.md
+?? docs/npm-audit-final.json
+?? docs/project-audit-2026-10-22.md
+?? docs/python-audit-baseline.json
+?? docs/python-audit-final.json
+?? docs/screenshots/optimized-roadmap.png
+?? docs/screenshots/ultra-assessment.jpg
+?? docs/startup-negative-check.txt
+?? docs/ultra-api-performance.json
+?? docs/ultra-api-performance.txt
+?? docs/ultra-baseline-ready-tests.txt
+?? docs/ultra-baseline-tests.txt
+?? docs/ultra-final-build.txt
+?? docs/ultra-final-git-status.txt
+?? docs/ultra-final-lint.txt
+?? docs/ultra-final-tests.txt
+?? docs/ultra-focused-tests.txt
+?? docs/ultra-full-audit.json
+?? docs/ultra-intermediate-lint.txt
+?? docs/ultra-intermediate-tests.txt
+?? docs/ultra-live-provider-health-final.txt
+?? docs/ultra-live-provider-health.txt
+?? docs/ultra-migrations.txt
+?? docs/ultra-nvidia-replacement-probe.txt
+?? docs/ultra-production-audit.json
+?? docs/ultra-provider-reproduced.txt
+?? docs/ultra-provider-tests.txt
+?? docs/ultra-python-audit.json
+?? docs/ultra-python-audit.txt
+?? docs/ultra-python-tests.txt
+?? docs/ultra-reproduced.txt
+?? docs/ultra-source-inventory.json
+?? docs/ultra-startup.txt
+?? scripts/check-api-syntax.mjs
+?? scripts/package-full-project.py
+?? scripts/profile-api.mjs
+?? scripts/run-regression.mjs
+?? services/ai/requirements-test.txt
+?? services/ai/test_main.py
+?? services/rag_chatbot/retrieval.py
+?? services/rag_chatbot/test_retrieval.py

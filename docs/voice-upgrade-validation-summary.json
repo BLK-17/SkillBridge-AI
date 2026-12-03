@@ -1,0 +1,55 @@
+{
+  "validationDate": "2026-10-23",
+  "scope": "Voice mock interview upgrade; supersedes prior voice delivery summaries",
+  "tests": {
+    "api": 142,
+    "web": 47,
+    "corePython": 5,
+    "optionalAppTests": 4,
+    "packaging": 10,
+    "total": 208,
+    "passed": 208,
+    "failed": 0,
+    "skipped": 0
+  },
+  "testCounting": "Full regression API 141 + web 47; latest focused seven-test API file adds one new mocked-AI test, with six overlaps counted once. Focused unit runs are not counted twice.",
+  "lint": 0,
+  "build": 0,
+  "fullNodeFindings": 0,
+  "productionNodeFindings": 0,
+  "migration019": "applied; additive; existing records preserved",
+  "providerHealthExit": 1,
+  "providerSuccess": 3,
+  "providerFailure": 1,
+  "providerFailureDetail": "OpenRouter HTTP 502 on initial health probe and one bounded recheck; configuration preserved",
+  "supportedProviders": [
+    "groq",
+    "nvidia",
+    "openrouter",
+    "gemini"
+  ],
+  "removedProviders": [
+    "mistral"
+  ],
+  "liveInterviewEvidence": "docs/voice-upgrade-live-interview.json",
+  "liveAnswerGenerationSources": [
+    "fallback",
+    "ai",
+    "ai",
+    "fallback",
+    "ai"
+  ],
+  "finalFeedbackGenerationSource": "fallback",
+  "physicalSpeechThisUpgradeVerified": false,
+  "physicalSpeechIndependentlyVerified": false,
+  "userDeferredPhysicalSpeechTest": true,
+  "currentBrowserWorkflowComplete": false,
+  "browserBlocker": "Selected Chrome connection unavailable; no alternate control workaround attempted",
+  "rawAudioStoredByApplication": false,
+  "browserVendorRecognitionMayUseNetwork": true,
+  "databaseSnapshotEvidence": "docs/release-db-snapshot.json",
+  "noDatabaseMutatingTestsAfterFinalCopy": true,
+  "report": "docs/voice-interview-upgrade-report.md",
+  "finalArchiveReceipt": "Supplied in delivery reply after atomic publication and independent CRC/hash/manifest/snapshot verification",
+  "sourceChanges": 13
+}

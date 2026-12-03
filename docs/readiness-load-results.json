@@ -1,0 +1,624 @@
+{
+  "isolatedLocalDatabase": true,
+  "data": {
+    "students": 200,
+    "trackedSkills": 2000,
+    "postings": 500,
+    "postingSkills": 1500
+  },
+  "concurrency": 4,
+  "requested": 120,
+  "completed": 120,
+  "errors": 0,
+  "errorRate": 0,
+  "durationSeconds": 1.8,
+  "p50Ms": 35.1,
+  "p95Ms": 151.2,
+  "p99Ms": 178.7,
+  "apiPoolMax": 3,
+  "sharedPostgresSecurity": true,
+  "externalAiCalls": false,
+  "limitation": "Short local smoke load; includes cold calls and roadmap recalculation. Not a production SLA, sustained capacity test or memory-leak profile.",
+  "samples": [
+    {
+      "path": "/students/me/intelligence/evidence",
+      "status": 200,
+      "ms": 19.433799999999792
+    },
+    {
+      "path": "/students/me",
+      "status": 200,
+      "ms": 22.410899999999856
+    },
+    {
+      "path": "/students/me",
+      "status": 200,
+      "ms": 22.126500000000306
+    },
+    {
+      "path": "/students/me/intelligence/evidence",
+      "status": 200,
+      "ms": 10.983000000000175
+    },
+    {
+      "path": "/students/me/intelligence/evidence",
+      "status": 200,
+      "ms": 16.578600000000733
+    },
+    {
+      "path": "/students/me",
+      "status": 200,
+      "ms": 67.39829999999984
+    },
+    {
+      "path": "/students/me",
+      "status": 200,
+      "ms": 53.91910000000007
+    },
+    {
+      "path": "/roadmap/me",
+      "status": 200,
+      "ms": 151.01550000000043
+    },
+    {
+      "path": "/students/me/intelligence/evidence",
+      "status": 200,
+      "ms": 19.078300000000127
+    },
+    {
+      "path": "/roadmap/me",
+      "status": 200,
+      "ms": 149.92709999999988
+    },
+    {
+      "path": "/students/me/intelligence/evidence",
+      "status": 200,
+      "ms": 19.636900000000423
+    },
+    {
+      "path": "/students/me",
+      "status": 200,
+      "ms": 36.02260000000024
+    },
+    {
+      "path": "/roadmap/me",
+      "status": 200,
+      "ms": 185.39530000000013
+    },
+    {
+      "path": "/students/me",
+      "status": 200,
+      "ms": 45.8764000000001
+    },
+    {
+      "path": "/students/me/intelligence/evidence",
+      "status": 200,
+      "ms": 14.777199999999539
+    },
+    {
+      "path": "/roadmap/me",
+      "status": 200,
+      "ms": 136.5688
+    },
+    {
+      "path": "/students/me",
+      "status": 200,
+      "ms": 45.5583000000006
+    },
+    {
+      "path": "/students/me/intelligence/evidence",
+      "status": 200,
+      "ms": 13.290800000000672
+    },
+    {
+      "path": "/roadmap/me",
+      "status": 200,
+      "ms": 151.1890999999996
+    },
+    {
+      "path": "/students/me",
+      "status": 200,
+      "ms": 46.90410000000065
+    },
+    {
+      "path": "/students/me/intelligence/evidence",
+      "status": 200,
+      "ms": 13.28440000000046
+    },
+    {
+      "path": "/roadmap/me",
+      "status": 200,
+      "ms": 119.81079999999929
+    },
+    {
+      "path": "/students/me/intelligence/evidence",
+      "status": 200,
+      "ms": 16.03859999999986
+    },
+    {
+      "path": "/students/me",
+      "status": 200,
+      "ms": 31.87710000000061
+    },
+    {
+      "path": "/roadmap/me",
+      "status": 200,
+      "ms": 137.8780000000006
+    },
+    {
+      "path": "/students/me",
+      "status": 200,
+      "ms": 48.07249999999931
+    },
+    {
+      "path": "/students/me/intelligence/evidence",
+      "status": 200,
+      "ms": 12.309799999999996
+    },
+    {
+      "path": "/roadmap/me",
+      "status": 200,
+      "ms": 123.39890000000014
+    },
+    {
+      "path": "/students/me",
+      "status": 200,
+      "ms": 34.8775999999998
+    },
+    {
+      "path": "/students/me/intelligence/evidence",
+      "status": 200,
+      "ms": 17.339100000000144
+    },
+    {
+      "path": "/roadmap/me",
+      "status": 200,
+      "ms": 155.65820000000076
+    },
+    {
+      "path": "/students/me",
+      "status": 200,
+      "ms": 51.35500000000047
+    },
+    {
+      "path": "/students/me/intelligence/evidence",
+      "status": 200,
+      "ms": 18.198699999999917
+    },
+    {
+      "path": "/roadmap/me",
+      "status": 200,
+      "ms": 131.7601999999997
+    },
+    {
+      "path": "/students/me/intelligence/evidence",
+      "status": 200,
+      "ms": 26.739599999999882
+    },
+    {
+      "path": "/students/me",
+      "status": 200,
+      "ms": 44.85120000000006
+    },
+    {
+      "path": "/roadmap/me",
+      "status": 200,
+      "ms": 165.66309999999976
+    },
+    {
+      "path": "/students/me",
+      "status": 200,
+      "ms": 47.44589999999971
+    },
+    {
+      "path": "/students/me/intelligence/evidence",
+      "status": 200,
+      "ms": 16.906199999999444
+    },
+    {
+      "path": "/roadmap/me",
+      "status": 200,
+      "ms": 149.89030000000002
+    },
+    {
+      "path": "/students/me",
+      "status": 200,
+      "ms": 44.51090000000022
+    },
+    {
+      "path": "/students/me/intelligence/evidence",
+      "status": 200,
+      "ms": 15.92029999999977
+    },
+    {
+      "path": "/roadmap/me",
+      "status": 200,
+      "ms": 153.4953999999998
+    },
+    {
+      "path": "/students/me",
+      "status": 200,
+      "ms": 54.053899999999885
+    },
+    {
+      "path": "/students/me/intelligence/evidence",
+      "status": 200,
+      "ms": 17.932799999999588
+    },
+    {
+      "path": "/roadmap/me",
+      "status": 200,
+      "ms": 137.8141999999998
+    },
+    {
+      "path": "/students/me/intelligence/evidence",
+      "status": 200,
+      "ms": 35.624799999999595
+    },
+    {
+      "path": "/students/me",
+      "status": 200,
+      "ms": 61.588299999999435
+    },
+    {
+      "path": "/roadmap/me",
+      "status": 200,
+      "ms": 178.72590000000037
+    },
+    {
+      "path": "/students/me",
+      "status": 200,
+      "ms": 58.79559999999947
+    },
+    {
+      "path": "/students/me/intelligence/evidence",
+      "status": 200,
+      "ms": 9.347600000000057
+    },
+    {
+      "path": "/roadmap/me",
+      "status": 200,
+      "ms": 156.95359999999982
+    },
+    {
+      "path": "/students/me",
+      "status": 200,
+      "ms": 32.131100000000515
+    },
+    {
+      "path": "/students/me/intelligence/evidence",
+      "status": 200,
+      "ms": 15.921699999999873
+    },
+    {
+      "path": "/roadmap/me",
+      "status": 200,
+      "ms": 133.54259999999977
+    },
+    {
+      "path": "/students/me",
+      "status": 200,
+      "ms": 29.338300000000345
+    },
+    {
+      "path": "/students/me/intelligence/evidence",
+      "status": 200,
+      "ms": 12.3170999999993
+    },
+    {
+      "path": "/roadmap/me",
+      "status": 200,
+      "ms": 87.48360000000048
+    },
+    {
+      "path": "/students/me/intelligence/evidence",
+      "status": 200,
+      "ms": 17.529700000000048
+    },
+    {
+      "path": "/students/me",
+      "status": 200,
+      "ms": 31.710400000000845
+    },
+    {
+      "path": "/roadmap/me",
+      "status": 200,
+      "ms": 101.86739999999918
+    },
+    {
+      "path": "/students/me",
+      "status": 200,
+      "ms": 30.311400000000503
+    },
+    {
+      "path": "/students/me/intelligence/evidence",
+      "status": 200,
+      "ms": 7.6898999999993976
+    },
+    {
+      "path": "/roadmap/me",
+      "status": 200,
+      "ms": 80.1221000000005
+    },
+    {
+      "path": "/students/me",
+      "status": 200,
+      "ms": 25.170999999999367
+    },
+    {
+      "path": "/students/me/intelligence/evidence",
+      "status": 200,
+      "ms": 19.614000000000487
+    },
+    {
+      "path": "/roadmap/me",
+      "status": 200,
+      "ms": 102.37580000000071
+    },
+    {
+      "path": "/students/me",
+      "status": 200,
+      "ms": 35.056400000000394
+    },
+    {
+      "path": "/students/me/intelligence/evidence",
+      "status": 200,
+      "ms": 11.194499999999607
+    },
+    {
+      "path": "/roadmap/me",
+      "status": 200,
+      "ms": 94.78629999999976
+    },
+    {
+      "path": "/students/me",
+      "status": 200,
+      "ms": 26.964899999999943
+    },
+    {
+      "path": "/students/me/intelligence/evidence",
+      "status": 200,
+      "ms": 14.713799999999537
+    },
+    {
+      "path": "/roadmap/me",
+      "status": 200,
+      "ms": 85.52610000000004
+    },
+    {
+      "path": "/students/me/intelligence/evidence",
+      "status": 200,
+      "ms": 18.65819999999985
+    },
+    {
+      "path": "/students/me",
+      "status": 200,
+      "ms": 33.654999999999745
+    },
+    {
+      "path": "/roadmap/me",
+      "status": 200,
+      "ms": 105.42370000000028
+    },
+    {
+      "path": "/students/me",
+      "status": 200,
+      "ms": 32.96399999999994
+    },
+    {
+      "path": "/students/me/intelligence/evidence",
+      "status": 200,
+      "ms": 11.613400000000183
+    },
+    {
+      "path": "/roadmap/me",
+      "status": 200,
+      "ms": 91.74269999999979
+    },
+    {
+      "path": "/students/me",
+      "status": 200,
+      "ms": 30.310300000000097
+    },
+    {
+      "path": "/students/me/intelligence/evidence",
+      "status": 200,
+      "ms": 28.818499999999403
+    },
+    {
+      "path": "/roadmap/me",
+      "status": 200,
+      "ms": 95.08150000000023
+    },
+    {
+      "path": "/students/me",
+      "status": 200,
+      "ms": 26.17540000000008
+    },
+    {
+      "path": "/students/me/intelligence/evidence",
+      "status": 200,
+      "ms": 20.65859999999975
+    },
+    {
+      "path": "/students/me",
+      "status": 200,
+      "ms": 29.367300000000796
+    },
+    {
+      "path": "/roadmap/me",
+      "status": 200,
+      "ms": 105.77720000000045
+    },
+    {
+      "path": "/students/me/intelligence/evidence",
+      "status": 200,
+      "ms": 10.977200000000266
+    },
+    {
+      "path": "/roadmap/me",
+      "status": 200,
+      "ms": 105.02250000000004
+    },
+    {
+      "path": "/students/me",
+      "status": 200,
+      "ms": 36.915099999999256
+    },
+    {
+      "path": "/students/me/intelligence/evidence",
+      "status": 200,
+      "ms": 17.17029999999977
+    },
+    {
+      "path": "/roadmap/me",
+      "status": 200,
+      "ms": 94.1327999999994
+    },
+    {
+      "path": "/students/me/intelligence/evidence",
+      "status": 200,
+      "ms": 23.934699999999793
+    },
+    {
+      "path": "/students/me",
+      "status": 200,
+      "ms": 34.93379999999979
+    },
+    {
+      "path": "/roadmap/me",
+      "status": 200,
+      "ms": 121.26270000000022
+    },
+    {
+      "path": "/students/me",
+      "status": 200,
+      "ms": 38.18950000000041
+    },
+    {
+      "path": "/roadmap/me",
+      "status": 200,
+      "ms": 93.02539999999954
+    },
+    {
+      "path": "/students/me/intelligence/evidence",
+      "status": 200,
+      "ms": 22.486299999999574
+    },
+    {
+      "path": "/students/me/intelligence/evidence",
+      "status": 200,
+      "ms": 17.861300000000483
+    },
+    {
+      "path": "/students/me",
+      "status": 200,
+      "ms": 27.905399999999645
+    },
+    {
+      "path": "/roadmap/me",
+      "status": 200,
+      "ms": 118.78899999999976
+    },
+    {
+      "path": "/students/me",
+      "status": 200,
+      "ms": 39.13589999999931
+    },
+    {
+      "path": "/students/me/intelligence/evidence",
+      "status": 200,
+      "ms": 9.599900000000162
+    },
+    {
+      "path": "/roadmap/me",
+      "status": 200,
+      "ms": 106.46289999999954
+    },
+    {
+      "path": "/students/me",
+      "status": 200,
+      "ms": 30.687200000000303
+    },
+    {
+      "path": "/students/me/intelligence/evidence",
+      "status": 200,
+      "ms": 12.82970000000023
+    },
+    {
+      "path": "/roadmap/me",
+      "status": 200,
+      "ms": 94.55499999999938
+    },
+    {
+      "path": "/students/me/intelligence/evidence",
+      "status": 200,
+      "ms": 26.996100000000297
+    },
+    {
+      "path": "/students/me",
+      "status": 200,
+      "ms": 43.09280000000035
+    },
+    {
+      "path": "/roadmap/me",
+      "status": 200,
+      "ms": 119.6286
+    },
+    {
+      "path": "/students/me",
+      "status": 200,
+      "ms": 38.31870000000072
+    },
+    {
+      "path": "/students/me/intelligence/evidence",
+      "status": 200,
+      "ms": 13.116399999999885
+    },
+    {
+      "path": "/roadmap/me",
+      "status": 200,
+      "ms": 115.09180000000015
+    },
+    {
+      "path": "/students/me",
+      "status": 200,
+      "ms": 31.155499999999847
+    },
+    {
+      "path": "/students/me/intelligence/evidence",
+      "status": 200,
+      "ms": 14.882500000000618
+    },
+    {
+      "path": "/roadmap/me",
+      "status": 200,
+      "ms": 99.52530000000024
+    },
+    {
+      "path": "/students/me",
+      "status": 200,
+      "ms": 30.20259999999962
+    },
+    {
+      "path": "/students/me/intelligence/evidence",
+      "status": 200,
+      "ms": 26.42150000000038
+    },
+    {
+      "path": "/roadmap/me",
+      "status": 200,
+      "ms": 88.04629999999997
+    },
+    {
+      "path": "/roadmap/me",
+      "status": 200,
+      "ms": 74.60249999999996
+    },
+    {
+      "path": "/roadmap/me",
+      "status": 200,
+      "ms": 61.29669999999987
+    }
+  ]
+}

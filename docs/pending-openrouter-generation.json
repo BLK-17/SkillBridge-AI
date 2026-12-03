@@ -1,0 +1,11 @@
+{
+  "model": "nvidia/nemotron-3.5-super-vl:free",
+  "credentialsPreserved": true,
+  "modelChanged": false,
+  "provider": "OpenRouter",
+  "http": 200,
+  "structuredOutputValid": true,
+  "status": "passed",
+  "latencyMs": 1879,
+  "checkedAtUtc": "2026-10-24T04:56:20.841Z"
+}

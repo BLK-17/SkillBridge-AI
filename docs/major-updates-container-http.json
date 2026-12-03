@@ -1,0 +1,34 @@
+{
+  "container": "skillbridge-audit-web-981906d9",
+  "checks": [
+    {
+      "path": "/student/learn",
+      "status": 200,
+      "spaHtml": true
+    },
+    {
+      "path": "/student/assessments",
+      "status": 200,
+      "spaHtml": true
+    },
+    {
+      "path": "/college",
+      "status": 200,
+      "spaHtml": true
+    },
+    {
+      "path": "/industry",
+      "status": 200,
+      "spaHtml": true
+    },
+    {
+      "path": "/api/health",
+      "status": 200
+    },
+    {
+      "path": "/api/students/me",
+      "status": 401
+    }
+  ],
+  "note": "HTTP routing checks only; browser rendering not tested"
+}

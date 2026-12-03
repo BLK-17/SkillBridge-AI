@@ -1,0 +1,8 @@
+npm notice run skillbridge-api@2.0.0 provider:health
+npm notice run node src/scripts/provider-health.js
+Provider | Model | Status | HTTP | Latency | Error Type
+-------- | ----- | ------ | ---- | ------- | ----------
+Groq | openai/gpt-oss-20b | OK | 200 | 1716ms | -
+NVIDIA | nvidia/nemotron-3.5-lightning-30b-a3b | OK | 200 | 2755ms | -
+OpenRouter | nvidia/nemotron-3.5-super-vl:free | OK | 200 | 1436ms | -
+Gemini | gemini-2.5-flash | OK | 200 | 1486ms | -

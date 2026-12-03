@@ -1,0 +1,57 @@
+🔄 Checking database connection and initializing schema...
+📄 Executing schema.sql...
+✅ Successfully executed schema.sql
+📄 Executing 002_lmi_foundation.sql...
+✅ Successfully executed 002_lmi_foundation.sql
+📄 Executing 003_lmi_seed_data.sql...
+✅ Successfully executed 003_lmi_seed_data.sql
+📄 Executing 005_college_curriculum.sql...
+✅ Successfully executed 005_college_curriculum.sql
+📄 Executing 008_governance.sql...
+✅ Successfully executed 008_governance.sql
+📄 Executing 009_mock_interviews.sql...
+✅ Successfully executed 009_mock_interviews.sql
+📄 Executing 010_project_progress.sql...
+✅ Successfully executed 010_project_progress.sql
+📄 Executing 011_project_reviews.sql...
+✅ Successfully executed 011_project_reviews.sql
+📄 Executing 012_talent_visibility.sql...
+✅ Successfully executed 012_talent_visibility.sql
+📄 Executing 013_roadmap_completion.sql...
+✅ Successfully executed 013_roadmap_completion.sql
+📄 Executing 014_roadmap_activity.sql...
+✅ Successfully executed 014_roadmap_activity.sql
+📄 Executing 015_interview_report.sql...
+✅ Successfully executed 015_interview_report.sql
+📄 Executing 016_security_coordination.sql...
+✅ Successfully executed 016_security_coordination.sql
+📄 Executing 017_college_enrollment.sql...
+✅ Successfully executed 017_college_enrollment.sql
+📄 Executing 018_college_verification_events.sql...
+✅ Successfully executed 018_college_verification_events.sql
+🎉 Database initialization complete!
+
+
+#
+# Fatal process out of memory: Zone
+#
+----- Native stack trace -----
+
+ 1: 00007FF751F84BB7 
+ 2: 00007FF751E553FF 
+ 3: 00007FF753158576 
+ 4: 00007FF752ADF2D1 
+ 5: 00007FF7525C0B9B 
+ 6: 00007FF752506646 
+ 7: 00007FF75250985D 
+ 8: 00007FF753651EC1 
+ 9: 00007FF753278D92 
+10: 00007FF753272BAA 
+11: 00007FF752A5C524 
+12: 00007FF752A23022 
+13: 00007FF752CE5856 
+14: 00007FF751E581A0 
+15: 00007FF751FE45F3 
+16: 00007FF753870E0B 
+17: 00007FFAF67A257D 
+18: 00007FFAF764AF08 

@@ -1,0 +1,165 @@
+TAP version 13
+# Subtest: default interview refresh is valid and repeated recalculation keeps one roadmap and stable nodes
+not ok 1 - default interview refresh is valid and repeated recalculation keeps one roadmap and stable nodes
+  ---
+  duration_ms: 2331.3903
+  type: 'test'
+  location: 'C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\apps\\api\\src\\tests\\majorUpdates.test.js:39:1'
+  failureType: 'testCodeFailure'
+  error: 'new row for relation "roadmaps" violates check constraint "roadmaps_source_check"'
+  code: '23514'
+  name: 'error'
+  stack: |-
+    C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\node_modules\pg\lib\client.js:694:17
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async createRoadmap (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/routes/roadmap.js:1899:13)
+    async refreshAdaptiveRoadmapForStudent (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/routes/roadmap.js:2826:25)
+    async TestContext.<anonymous> (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/tests/majorUpdates.test.js:40:19)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# POST /roadmap/nodes/:nodeId/complete error: error: column "completed_at" of relation "roadmap_nodes" does not exist
+#     at C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\node_modules\\pg-pool\\index.js:45:11
+#     at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+#     at async file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/routes/roadmap.js:3071:28 {
+#   length: 141,
+#   severity: 'ERROR',
+#   code: '42703',
+#   detail: undefined,
+#   hint: undefined,
+#   position: '160',
+#   internalPosition: undefined,
+#   internalQuery: undefined,
+#   where: undefined,
+#   schema: undefined,
+#   table: undefined,
+#   column: undefined,
+#   dataType: undefined,
+#   constraint: undefined,
+#   file: 'analyze.c',
+#   line: '2597',
+#   routine: 'transformUpdateTargetList'
+# }
+# [ERROR 13548787-f08] requestId=— path=/roadmap/nodes/a4913373-b31a-4747-9884-ea3a8e04dee1/complete error: column "completed_at" of relation "roadmap_nodes" does not exist
+#     at C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\node_modules\\pg-pool\\index.js:45:11
+#     at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+#     at async file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/routes/roadmap.js:3071:28 {
+#   length: 141,
+#   severity: 'ERROR',
+#   code: '42703',
+#   detail: undefined,
+#   hint: undefined,
+#   position: '160',
+#   internalPosition: undefined,
+#   internalQuery: undefined,
+#   where: undefined,
+#   schema: undefined,
+#   table: undefined,
+#   column: undefined,
+#   dataType: undefined,
+#   constraint: undefined,
+#   file: 'analyze.c',
+#   line: '2597',
+#   routine: 'transformUpdateTargetList'
+# }
+# Subtest: regeneration preserves completed learning activity and unlocks prerequisites without changing proficiency
+not ok 2 - regeneration preserves completed learning activity and unlocks prerequisites without changing proficiency
+  ---
+  duration_ms: 169.09
+  type: 'test'
+  location: 'C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\apps\\api\\src\\tests\\majorUpdates.test.js:48:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    500 !== 200
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 200
+  actual: 500
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/tests/majorUpdates.test.js:51:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: roadmap mutations enforce role, ownership, prerequisites and idempotent completion
+not ok 3 - roadmap mutations enforce role, ownership, prerequisites and idempotent completion
+  ---
+  duration_ms: 635.6623
+  type: 'test'
+  location: 'C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\apps\\api\\src\\tests\\majorUpdates.test.js:61:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    200 !== 409
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 409
+  actual: 200
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/tests/majorUpdates.test.js:65:16)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: one interview contributes one item per canonical skill even if aliases repeat
+not ok 4 - one interview contributes one item per canonical skill even if aliases repeat
+  ---
+  duration_ms: 22.387
+  type: 'test'
+  location: 'C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\apps\\api\\src\\tests\\majorUpdates.test.js:78:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    3 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 3
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/tests/majorUpdates.test.js:83:16)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: college cannot enumerate students without an explicit sharing relationship
+not ok 5 - college cannot enumerate students without an explicit sharing relationship
+  ---
+  duration_ms: 26.0678
+  type: 'test'
+  location: 'C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\apps\\api\\src\\tests\\majorUpdates.test.js:88:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    true !== false
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: false
+  actual: true
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/tests/majorUpdates.test.js:92:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 0
+# fail 5
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4555.2418

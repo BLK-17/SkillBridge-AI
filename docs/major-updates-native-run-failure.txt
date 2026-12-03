@@ -1,0 +1,14 @@
+npm notice run test:regression
+npm notice run node scripts/run-regression.mjs
+Isolated regression API ready on port 53422; external AI calls disabled.
+npm notice run test
+npm notice run npm --workspace apps/api test && npm --workspace apps/web test
+npm notice run skillbridge-api@2.0.0 test
+npm notice run node --test --test-concurrency=1 src/tests/*.test.js
+npm error Lifecycle script `test` failed with error:
+npm error code 3221226505
+npm error path C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\apps\api
+npm error workspace skillbridge-api@2.0.0
+npm error location C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\apps\api
+npm error command failed
+npm error command C:\Windows\system32\cmd.exe /d /s /c node --test --test-concurrency=1 src/tests/*.test.js

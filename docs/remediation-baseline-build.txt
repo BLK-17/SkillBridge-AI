@@ -1,0 +1,15 @@
+npm notice run build
+npm notice run npm --workspace apps/web run build && npm --workspace apps/api run build
+npm notice run skillbridge-web@1.0.0 build
+npm notice run vite build
+vite v8.3.5 building client environment for production...
+transforming...
+memory allocation of 102048 bytes failed
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+npm error Lifecycle script `build` failed with error:
+npm error code 3221226505
+npm error path C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\apps\web
+npm error workspace skillbridge-web@1.0.0
+npm error location C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\apps\web
+npm error command failed
+npm error command C:\Windows\system32\cmd.exe /d /s /c vite build

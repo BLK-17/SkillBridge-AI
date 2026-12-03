@@ -1,0 +1,2 @@
+npm notice run skillbridge-web@1.0.0 lint
+npm notice run eslint . --max-warnings 0

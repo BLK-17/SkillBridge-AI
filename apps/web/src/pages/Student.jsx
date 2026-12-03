@@ -1,3 +1,6 @@
+import { useEventCallback } from '../hooks/useEventCallback';
+import { studentMetrics } from '../lib/studentMetrics';
+import EnrollmentCenter from '../components/EnrollmentCenter';
 import CareerToolGuide from '../components/student/CareerToolGuide';
 // Student.jsx
 // ============================================================
@@ -6,6 +9,8 @@ import CareerToolGuide from '../components/student/CareerToolGuide';
 // ============================================================
 
 import {
+  lazy,
+  Suspense,
   useEffect,
   useMemo,
   useState
@@ -22,7 +27,6 @@ import {
   BarChart3,
   Route,
   BookOpen,
-  Network,
   RefreshCw,
   Plus,
   MessageCircle,
@@ -31,17 +35,14 @@ import {
   AlertTriangle,
   CheckCircle2,
   BriefcaseBusiness,
-  ArrowUpRight,
   Search,
   Trash2,
   XCircle,
   RotateCcw,
-  ThumbsUp,
-  Star,
-  Rocket
+
 } from 'lucide-react';
 
-import { api } from '../lib/api';
+import { api, cachedFetch } from '../lib/api';
 
 import {
   Card,
@@ -53,35 +54,39 @@ import {
 
 import { useLocation, useNavigate } from 'react-router-dom';
 
-import Roadmap from '../components/roadmap/Roadmap';
+const Roadmap = lazy(() => import('../components/roadmap/Roadmap'));
 
-import StudentProfile from '../components/student/StudentProfile';
+const StudentProfile = lazy(() => import('../components/student/StudentProfile'));
 
-import CareerReadiness from '../components/student/CareerReadiness';
 
-import TodayAction from '../components/student/TodayAction';
 
-import CareerSimulator from '../components/student/CareerSimulator';
 
-import ProjectLab from '../components/student/ProjectLab';
 
-import SkillIntelligence from '../components/student/SkillIntelligence';
+const CareerSimulator = lazy(() => import('../components/student/CareerSimulator'));
 
-import SkillGraph from '../components/student/SkillGraph';
+const ProjectLab = lazy(() => import('../components/student/ProjectLab'));
 
-import Achievements from '../components/student/Achievements';
+const SkillIntelligence = lazy(() => import('../components/student/SkillIntelligence'));
+
+
+
+const Achievements = lazy(() => import('../components/student/Achievements'));
 
 import '../components/student/student-components.css';
 
-import DynamicSkillGraph from '../components/student/DynamicSkillGraph';
+const DynamicSkillGraph = lazy(() => import('../components/student/DynamicSkillGraph'));
 import './learning-polish.css';
 
-import DigitalSkillPassport from '../components/student/DigitalSkillPassport';
+const DigitalSkillPassport = lazy(() => import('../components/student/DigitalSkillPassport'));
 
-import SmartInterviewKit from '../components/student/SmartInterviewKit';
-import MockInterview from '../components/student/MockInterview';
+const SmartInterviewKit = lazy(() => import('../components/student/SmartInterviewKit'));
+const MockInterview = lazy(() => import('../components/student/MockInterview'));
 
-export default function Student({
+export default function Student(props) {
+  return <Suspense fallback={<div role="status" className="p-6">Loading workspace...</div>}><StudentPage {...props} /></Suspense>;
+}
+
+function StudentPage({
   section = 'dashboard'
 }) {
   const navigate = useNavigate();
@@ -185,7 +190,7 @@ export default function Student({
     setMentorSource(candidateState.mentorSource || 'Based on your recent mock interview.');
     setMentorInterviewContext(candidateState.mentorInterviewContext || null);
     window.sessionStorage.removeItem('skillbridge-mentor-context');
-  }, [section, location.state?.mentorPrompt, location.state?.mentorSource, location.state?.mentorInterviewContext]);
+  }, [section, location.state]);
 
   /*
    * Assessment Test Runner State
@@ -363,7 +368,7 @@ export default function Student({
         await api('/students/me');
 
       setData(student);
-      api('/students/me/passport')
+      cachedFetch('/students/me/passport')
         .then(setPassport)
         .catch(() => setPassport(null));
 
@@ -481,19 +486,19 @@ export default function Student({
         evidenceResult
       ] = await Promise.all([
 
-        api(
+        cachedFetch(
           `/intelligence/recommendation?userId=${encodeURIComponent(
             userId
           )}`
         ),
 
-        api(
+        cachedFetch(
           `/intelligence/gaps?userId=${encodeURIComponent(
             userId
           )}`
         ),
 
-        api('/students/me/intelligence/evidence')
+        cachedFetch('/students/me/intelligence/evidence')
 
       ]);
 
@@ -548,27 +553,11 @@ export default function Student({
    * =========================================
    */
 
-  useEffect(() => {
-
-    const initialise = async () => {
-      console.log('🔥 STUDENT COMPONENT INITIALISE RUNNING');
-
-      const student =
-        await loadStudent();
-
-      if (student) {
-
-        await loadIntelligence(
-          student
-        );
-
-      }
-
-    };
-
-    initialise();
-
-  }, []);
+  const initialise = useEventCallback(async () => {
+    const student = await loadStudent();
+    if (student) await loadIntelligence(student);
+  });
+  useEffect(() => { initialise(); }, [initialise]);
 
 
   /*
@@ -599,8 +588,8 @@ export default function Student({
    * =========================================
    */
 
-  const skills =
-    data?.skills || [];
+  const skills = useMemo(() => data?.skills || [], [data?.skills]);
+  const evidenceMetrics = useMemo(() => studentMetrics(skills, intelligence?.evidence || []), [skills, intelligence?.evidence]);
 
   const assessments =
     data?.assessments || [];
@@ -620,9 +609,7 @@ export default function Student({
     intelligence?.recommendation ||
     null;
 
-  const intelligenceGaps =
-    intelligence?.gaps ||
-    [];
+  const intelligenceGaps = useMemo(() => intelligence?.gaps || [], [intelligence?.gaps]);
 
 
   /*
@@ -649,9 +636,7 @@ export default function Student({
     unifiedRecommendation?.skill ||
     null;
 
-  const generatedFrom =
-    recommendation?.generatedFrom ||
-    null;
+
 
 
   /*
@@ -885,14 +870,7 @@ export default function Student({
    * =========================================
    */
 
-  const recommendationReason =
-    unifiedRecommendation?.reason ||
-    recommendation?.reason ||
-    (
-      largestGap
-        ? `${largestGap.name} is currently your largest skill gap.`
-        : 'Add your skills to generate a market-aware recommendation.'
-    );
+
 
 
   /*
@@ -1324,6 +1302,7 @@ export default function Student({
    * =========================================
    */
 
+  if (section === 'enrollment') return <EnrollmentCenter role="student" />;
   if (section === 'profile') {
 
     return (
@@ -3550,14 +3529,14 @@ export default function Student({
               <div className="my-2">
                 <div className="flex items-baseline gap-1.5">
                   <span className="mono text-2xl sm:text-3xl font-extrabold text-teal-700 leading-none">
-                    {confidenceScore}%
+                    {evidenceMetrics.readiness}%
                   </span>
                   <span className="text-xs text-slate-400 font-medium">score</span>
                 </div>
                 <div className="mt-2 w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
                   <div
                     className="bg-teal-600 h-1.5 rounded-full transition-all duration-500"
-                    style={{ width: `${Math.min(100, Math.max(0, confidenceScore))}%` }}
+                    style={{ width: `${evidenceMetrics.readiness}%` }}
                   />
                 </div>
               </div>
@@ -3723,387 +3702,7 @@ export default function Student({
    * =========================================
    */
 
-  const UnifiedRecommendationCard = ({
-    recommendationData,
-    role
-  }) => {
 
-    const item =
-      recommendationData?.recommendation ||
-      recommendationData?.recommendations?.[0] ||
-      null;
-
-    if (!item) {
-
-      return (
-
-        <section className="student-modern-card">
-
-          <div className="student-card-heading">
-
-            <div className="student-card-icon">
-
-              <BrainCircuit size={18} />
-
-            </div>
-
-            <div>
-
-              <h3>
-                AI Career Recommendation
-              </h3>
-
-              <p>
-                Add skills and keep your profile updated
-                to generate a market-aware recommendation.
-              </p>
-
-            </div>
-
-          </div>
-
-        </section>
-
-      );
-
-    }
-
-    const skillName =
-      item.skillName ||
-      item.name ||
-      item.skill ||
-      'Next skill';
-
-    const currentLevel =
-      Number(item.currentLevel || 0);
-
-    const targetLevel =
-      Number(item.targetLevel || 0);
-
-    const gap =
-      Number(item.gap || 0);
-
-    const marketDemand =
-      Number(item.marketDemand || 0);
-
-    const roleDemand =
-      Number(item.roleDemand || 0);
-
-    const postingCount =
-      Number(item.postingCount || 0);
-
-    const recommendationScore =
-      Number(item.recommendationScore || 0);
-
-    const reason =
-      item.reason ||
-      `Build ${skillName} to strengthen your alignment with ${role || 'your target role'}.`;
-
-    return (
-
-      <section className="student-modern-card">
-
-        <div className="student-card-heading">
-
-          <div className="student-card-icon">
-
-            <Sparkles size={18} />
-
-          </div>
-
-          <div>
-
-            <span
-              style={{
-                display: 'block',
-                fontSize: '11px',
-                fontWeight: 800,
-                letterSpacing: '0.08em',
-                color: '#0f766e',
-                marginBottom: '3px'
-              }}
-            >
-              AI CAREER RECOMMENDATION
-            </span>
-
-            <h3>
-              Recommended next skill: {skillName}
-            </h3>
-
-            <p>
-              Evidence-driven recommendation for your
-              {role ? ` ${role}` : ' target role'}.
-            </p>
-
-          </div>
-
-          <div
-            style={{
-              marginLeft: 'auto',
-              minWidth: '74px',
-              textAlign: 'center',
-              padding: '9px 12px',
-              borderRadius: '12px',
-              background: '#ecfdf5',
-              color: '#0f766e'
-            }}
-          >
-
-            <strong
-              style={{
-                display: 'block',
-                fontSize: '20px',
-                lineHeight: 1
-              }}
-            >
-              {recommendationScore}
-            </strong>
-
-            <span
-              style={{
-                fontSize: '10px',
-                fontWeight: 700
-              }}
-            >
-              PRIORITY
-            </span>
-
-          </div>
-
-        </div>
-
-
-        <div
-          className="student-dashboard-quick-links"
-          style={{
-            marginTop: '18px'
-          }}
-        >
-
-          <div>
-
-            <strong>
-              {currentLevel}
-            </strong>
-
-            <span>
-              Current level
-            </span>
-
-          </div>
-
-          <div>
-
-            <strong>
-              {targetLevel}
-            </strong>
-
-            <span>
-              Target level
-            </span>
-
-          </div>
-
-          <div>
-
-            <strong>
-              {gap}
-            </strong>
-
-            <span>
-              Skill gap
-            </span>
-
-          </div>
-
-          <div>
-
-            <strong>
-              {postingCount}
-            </strong>
-
-            <span>
-              Job postings
-            </span>
-
-          </div>
-
-        </div>
-
-
-        <div
-          className="student-dashboard-quick-links"
-          style={{
-            marginTop: '10px'
-          }}
-        >
-
-          <div>
-
-            <strong>
-              {Math.round(marketDemand)}
-            </strong>
-
-            <span>
-              Market demand
-            </span>
-
-          </div>
-
-          <div>
-
-            <strong>
-              {Math.round(roleDemand)}
-            </strong>
-
-            <span>
-              {role || 'Target role'} demand
-            </span>
-
-          </div>
-
-          <div
-            style={{
-              gridColumn: 'span 2'
-            }}
-          >
-
-            <strong>
-              {recommendationScore}
-            </strong>
-
-            <span>
-              Recommendation score
-            </span>
-
-          </div>
-
-        </div>
-
-
-        <div
-          className="student-feedback"
-          style={{
-            marginTop: '18px'
-          }}
-        >
-
-          <BrainCircuit size={17} />
-
-          <div>
-
-            <strong>
-              Why this skill?
-            </strong>
-
-            <p>
-              {reason}
-            </p>
-
-          </div>
-
-        </div>
-
-
-        <div
-          style={{
-            marginTop: '16px',
-            display: 'flex',
-            gap: '10px',
-            flexWrap: 'wrap'
-          }}
-        >
-
-          {/* ========================================================
-              UPGRADE: START NEXT SKILL
-              
-              1. Stores the recommended skill.
-              2. Navigates to the Skills page.
-              3. Scrolls to the Add Skill form.
-              
-              This makes the dashboard recommendation actionable
-              instead of only changing local state.
-              ======================================================== */}
-
-          <button
-            type="button"
-            className="student-main-button"
-            onClick={() => {
-
-              setSkill(skillName);
-
-              navigate('/student/skills');
-
-              setTimeout(() => {
-
-                document
-                  .getElementById(
-                    'student-skill-form'
-                  )
-                  ?.scrollIntoView({
-                    behavior: 'smooth',
-                    block: 'center'
-                  });
-
-              }, 100);
-
-            }}
-          >
-
-            <Target size={15} />
-
-            Start {skillName}
-
-            <ArrowRight size={15} />
-
-          </button>
-
-
-          {/* ========================================================
-              UPGRADE: OPEN ROADMAP
-              
-              FIXED the broken JSX from the original file.
-              
-              The old code accidentally placed another onClick
-              handler inside the button as visible text.
-              ======================================================== */}
-
-          <button
-            type="button"
-            className="student-main-button"
-            onClick={openRoadmap}
-          >
-
-            <Route size={15} />
-
-            Open Roadmap
-
-            <ArrowRight size={15} />
-
-          </button>
-
-        </div>
-
-
-        <small
-          className="student-form-help"
-          style={{
-            display: 'block',
-            marginTop: '12px'
-          }}
-        >
-
-          Generated dynamically from PostgreSQL student
-          skills, job postings, job-posting skills and
-          target-role demand.
-
-        </small>
-
-      </section>
-
-    );
-
-  };
 
 
   /*
@@ -4182,9 +3781,9 @@ export default function Student({
       {/* 2. STATS OVERVIEW - 4 CARDS IN CLEAN RESPONSIVE GRID */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <Stat
-          value={`${confidenceScore}%`}
+          value={`${evidenceMetrics.confidence}%`}
           label="Skill Confidence"
-          hint="Weighted role readiness"
+          hint="From stored skill evidence"
         />
 
         <Stat
@@ -4362,17 +3961,17 @@ export default function Student({
               Digital Skill Passport
             </h3>
             <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-              Your verified profile and cryptographically signed credentials ready to share with hiring managers.
+              Review your recorded skills, assessment history and project evidence before sharing your profile.
             </p>
 
             <div className="grid grid-cols-2 gap-3 mt-4 pt-3 border-t border-slate-100">
               <div className="bg-slate-50 p-3 rounded-xl">
                 <span className="block text-[11px] text-slate-400 font-medium">Readiness Index</span>
-                <strong className="text-lg font-bold text-teal">{confidenceScore}%</strong>
+                <strong className="text-lg font-bold text-teal">{evidenceMetrics.readiness}%</strong>
               </div>
               <div className="bg-slate-50 p-3 rounded-xl">
                 <span className="block text-[11px] text-slate-400 font-medium">Skills Verified</span>
-                <strong className="text-lg font-bold text-ink">{enrichedSkills.length} tracked</strong>
+                <strong className="text-lg font-bold text-ink">{evidenceMetrics.verified} verified</strong>
               </div>
             </div>
           </div>
@@ -4478,7 +4077,7 @@ export default function Student({
               passport?.readiness?.skillReadiness ??
               data?.readiness ??
               intelligence?.readiness ??
-              confidenceScore
+              evidenceMetrics.readiness
             }
             marketAlignedCount={
               passport?.verifiedSkills?.length ??

@@ -1,0 +1,134 @@
+TAP version 13
+# [AI] Provider failed {"provider":"Openrouter","model":"openrouter/free","status":429,"category":"RATE_LIMIT","responseKeys":["error"],"providerCode":null,"retryAfterMs":0}
+# [AI] Provider failed {"provider":"Groq","model":"llama-3.3-70b-versatile","status":503,"category":"SERVER_ERROR","responseKeys":["error"],"providerCode":null,"retryAfterMs":0}
+# [AI] Provider failed {"provider":"Mistral","model":"mistral-test","status":503,"category":"SERVER_ERROR","responseKeys":["error"],"providerCode":null,"retryAfterMs":0}
+# [AI] Provider failed {"provider":"Nvidia","model":"nvidia-test","status":503,"category":"SERVER_ERROR","responseKeys":["error"],"providerCode":null,"retryAfterMs":0}
+# [AI] Provider failed {"provider":"Openrouter","model":"openrouter/free","status":503,"category":"SERVER_ERROR","responseKeys":["error"],"providerCode":null,"retryAfterMs":0}
+# [AI] Provider failed {"provider":"Gemini","model":"gemini-2.5-flash","status":null,"category":"UNKNOWN","responseKeys":[],"providerCode":null,"retryAfterMs":0}
+# [AI] Provider failed {"provider":"Openrouter","model":"openrouter/free","status":null,"category":"INVALID_RESPONSE","responseKeys":[],"providerCode":null,"retryAfterMs":0}
+# [AI] Provider failed {"provider":"Openrouter","model":"openrouter/free","status":null,"category":"INVALID_RESPONSE","responseKeys":[],"providerCode":null,"retryAfterMs":0}
+# Subtest: provider rotation falls back from OpenRouter to Groq
+ok 1 - provider rotation falls back from OpenRouter to Groq
+  ---
+  duration_ms: 5.5586
+  type: 'test'
+  ...
+# Subtest: provider orchestrator normalizes response shape
+ok 2 - provider orchestrator normalizes response shape
+  ---
+  duration_ms: 0.7316
+  type: 'test'
+  ...
+# Subtest: provider health tracking exposes the cooldown state
+ok 3 - provider health tracking exposes the cooldown state
+  ---
+  duration_ms: 0.3513
+  type: 'test'
+  ...
+# Subtest: provider rotation order is configurable via env
+ok 4 - provider rotation order is configurable via env
+  ---
+  duration_ms: 1.0745
+  type: 'test'
+  ...
+# Subtest: Mistral and NVIDIA use the normalized response shape
+ok 5 - Mistral and NVIDIA use the normalized response shape
+  ---
+  duration_ms: 1.7017
+  type: 'test'
+  ...
+# Subtest: all configured providers unavailable return a clean platform fallback
+ok 6 - all configured providers unavailable return a clean platform fallback
+  ---
+  duration_ms: 20.6983
+  type: 'test'
+  ...
+# Subtest: provider failures are classified for failover decisions
+ok 7 - provider failures are classified for failover decisions
+  ---
+  duration_ms: 0.2428
+  type: 'test'
+  ...
+# Subtest: health probes leave a bounded visible-output budget for reasoning models
+ok 8 - health probes leave a bounded visible-output budget for reasoning models
+  ---
+  duration_ms: 0.4913
+  type: 'test'
+  ...
+# Subtest: unconfigured providers do not consume the actual provider-call budget
+ok 9 - unconfigured providers do not consume the actual provider-call budget
+  ---
+  duration_ms: 0.748
+  type: 'test'
+  ...
+# Subtest: classifier-only text and malformed JSON fall through to a usable provider
+ok 10 - classifier-only text and malformed JSON fall through to a usable provider
+  ---
+  duration_ms: 2.1169
+  type: 'test'
+  ...
+# Subtest: identical concurrent generations share one request and retain no completed cache
+ok 11 - identical concurrent generations share one request and retain no completed cache
+  ---
+  duration_ms: 46.0182
+  type: 'test'
+  ...
+# Subtest: generation rejects invalid limits before any provider request
+ok 12 - generation rejects invalid limits before any provider request
+  ---
+  duration_ms: 0.9318
+  type: 'test'
+  ...
+# Subtest: health probes reject classifier responses rather than reporting conversational readiness
+not ok 13 - health probes reject classifier responses rather than reporting conversational readiness
+  ---
+  duration_ms: 4.2618
+  type: 'test'
+  location: 'C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\apps\\api\\src\\tests\\provider.test.js:264:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    'OK' !== 'FAILED'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'FAILED'
+  actual: 'OK'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/tests/provider.test.js:269:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: provider backoff respects standard Retry-After seconds and dates
+not ok 14 - provider backoff respects standard Retry-After seconds and dates
+  ---
+  duration_ms: 22.1261
+  type: 'test'
+  location: 'C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\apps\\api\\src\\tests\\provider.test.js:273:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+    
+      assert.ok(getProviderHealthSnapshot().providers.groq.cooldownUntil - before > 110000)
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/tests/provider.test.js:281:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 12
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 404.1969

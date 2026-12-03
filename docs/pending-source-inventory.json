@@ -1,0 +1,1631 @@
+{
+  "comparison": "Canonical ZIP at the start of final pending work, SHA256 42431b7eb8ac9e969da8a4bd10690639452876c84194070e82fc3f4ff9c2b2a6",
+  "files": [
+    {
+      "path": ".dockerignore",
+      "bytes": 140,
+      "sha256": "3820b5bb9acb7079eb4c83adfb8c699daff4e649179fb0b890d67fb0b74c5b35",
+      "change": "unchanged"
+    },
+    {
+      "path": ".env",
+      "bytes": 1167,
+      "sha256": "d3f9c48a6d75040ed0bbb604ceb9fc542c2c2b424f3e42b52a2be2ecaab51fd2",
+      "change": "unchanged"
+    },
+    {
+      "path": ".env.example",
+      "bytes": 1933,
+      "sha256": "bf242184c77c18bdf378ccfba730e79df6120a5e79ecec5f90239ea0e6a4af66",
+      "change": "unchanged"
+    },
+    {
+      "path": ".github/quizhub-agent.agent.md",
+      "bytes": 2027,
+      "sha256": "cf9faa7d93fd436e6c450a5f9b411442710e0bc4f8858d9a6a6209e10f7875e9",
+      "change": "unchanged"
+    },
+    {
+      "path": ".github/skills/quizhub-mcq-expert/SKILL.md",
+      "bytes": 2250,
+      "sha256": "151f4c5fd4583e210c9d4666e50ee11c97336c2c7ee3c6a01c3996d4852d9cc5",
+      "change": "unchanged"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "bytes": 872,
+      "sha256": "8b6a35078cc84e49c45e9f6a68325dffbc1c1d47dd463ed5760eaf5a318be4df",
+      "change": "unchanged"
+    },
+    {
+      "path": ".gitignore",
+      "bytes": 3042,
+      "sha256": "6706bbbc3a62dd12eeb10a7d6db25e943a6af10a2190052dd652623caf5fa4b3",
+      "change": "unchanged"
+    },
+    {
+      "path": ".streamlit/config.toml",
+      "bytes": 130,
+      "sha256": "c3c3eb24adf82d6419e6ba686ebfdc411a5f301222cf76042491b33ebf911e91",
+      "change": "unchanged"
+    },
+    {
+      "path": "AGENTS.md",
+      "bytes": 883,
+      "sha256": "684ce4b20c5bfa51a32d07f9b7d71d9a340e70e9004c82b260203990f1ff58d4",
+      "change": "unchanged"
+    },
+    {
+      "path": "Complete-Pending-Release.cmd",
+      "bytes": 854,
+      "sha256": "66a88d6ebdfc30360844f5d07b735cd6e17b8b1d09be7d15d2b85b106bc17b0d",
+      "change": "added"
+    },
+    {
+      "path": "Prepare-Release-Snapshot.cmd",
+      "bytes": 284,
+      "sha256": "38b9ba6760f6ab2417cae209fb01abf86700541403e0ce69c1e4a90bd1fdb55e",
+      "change": "unchanged"
+    },
+    {
+      "path": "README.md",
+      "bytes": 6292,
+      "sha256": "a2f46b1ab2fb1ec167eb86754021b9a19d3b0227ac101df73bb94f7c7b9e083c",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/Dockerfile",
+      "bytes": 306,
+      "sha256": "a53743ec3025491e67d7a792389645625b651eb5075f0974ac076cb8a0be6299",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/package-lock.json",
+      "bytes": 99740,
+      "sha256": "1dcbd2e90d99e5da56ce77d966e72e559e0749b1d1188872fe79ddeca48d0657",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/package.json",
+      "bytes": 2135,
+      "sha256": "85819d48ca8364e1e4d19e8ebec3552cb6e1380ed1efb0672902ae954c30e4fe",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/config/env.js",
+      "bytes": 754,
+      "sha256": "76a8a94bac763d68435ed3a3a32c9ec15828fe215e54ff11c98005620a8e48f3",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/initDb.js",
+      "bytes": 3358,
+      "sha256": "f50f49035d3e0096850ee8e2828988bd4535cca944f1dcd9dc0ba3ef29c6f5cd",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/middleware/authMiddleware.js",
+      "bytes": 8325,
+      "sha256": "0d97fe6392bb7a680cdf4c1720587660c107a12e68c6f37265cfbedc58f11d4c",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/middleware/errorHandler.js",
+      "bytes": 3721,
+      "sha256": "ece215ed1fa9d3dadddb03c0b3969ad0f85add074e51814ac74f9874cfc3e158",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/middleware/rateLimiter.js",
+      "bytes": 4374,
+      "sha256": "e49c1deb9f5f2f7d241241a0ca918f3fff5b9941feab2562dfc84a29fdfd6fd8",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/middleware/role.js",
+      "bytes": 424,
+      "sha256": "cc3d0ae6fd766c08a96bcf185d8e3b25b669b1416afc2e3a2c3cfa704a2ace40",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/middleware/validate.js",
+      "bytes": 6340,
+      "sha256": "f4c7b980e444ac2153999c10abfce1e3f91e86824719b23308f363330351dee9",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/migrations/005_college_curriculum.sql",
+      "bytes": 1085,
+      "sha256": "1db9c2a7d87c6e765caee710924f8c7a633c5d6e53088cb84675f5cf1d181317",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/routes/ai.js",
+      "bytes": 171290,
+      "sha256": "e1fa8d1b31b4c856e20a9f2a7263865974a5ba5ac17a7e18d46224fd12d3afca",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/routes/auth.js",
+      "bytes": 16184,
+      "sha256": "d3a5f9e18bf20601183440e5f50c9662761ee02177e641577426bc3624d8d5f9",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/routes/college.js",
+      "bytes": 97560,
+      "sha256": "64ef902ea349cc4c5fc3d1244b7ffe6570f1a54e4ddd5c91b6b714a2dc2ec1e7",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/routes/enrollment.js",
+      "bytes": 1509,
+      "sha256": "bb63930927f664f7838dbadf0057d117191ed0e75a2233d93a07ca1c4e07088f",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/routes/industry.js",
+      "bytes": 43159,
+      "sha256": "3fa858795a234d0d0385cec51d1854253ef1e5abab432127d32e0cb6e221257b",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/routes/intelligence.js",
+      "bytes": 74808,
+      "sha256": "5e6e4bc5e725c208384c74274b9c1c1dd2b8f59f0453c3841920753fcbc7ce06",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/routes/practiceAssessments.js",
+      "bytes": 2474,
+      "sha256": "ac790e3d83868aa902423638ea363795a60248e271088844e3963a3f932cda18",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/routes/projectReviews.js",
+      "bytes": 3187,
+      "sha256": "760015606d82b91603059d36772881b1751cc689454096c3250d38ec36c4c1f9",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/routes/roadmap.js",
+      "bytes": 76524,
+      "sha256": "f37c9bd449533ad10e335e88e81caacc037fdd336313a8ddaee280944f290eef",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/routes/student.js",
+      "bytes": 50032,
+      "sha256": "eeedf72ea762e40528a36a14b475c4f1fd285426168b5adfd53c1a1b2ff43cc7",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/scripts/provider-health.js",
+      "bytes": 1596,
+      "sha256": "631a6bdf13eb746999a7be66b346bff956411b935f191aa876c11f71ec1527c5",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/server.js",
+      "bytes": 17975,
+      "sha256": "54ad8eb579f7b0abb869eaa79d5a4971eba9b6d46df2a9348cc2c45bfd2ddfe5",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/services/ai/jobAnalyzer.js",
+      "bytes": 3239,
+      "sha256": "4df406568286842ab2df2249ca184db80ce2ad8b08171fcd76dd41152f916a34",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/services/ai/provider.js",
+      "bytes": 24132,
+      "sha256": "e3b0374d009f1d615665ae147491f256056e50aafbdf28615b849fa94c27de22",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/services/assessmentBank.js",
+      "bytes": 10720,
+      "sha256": "50a138236b088b310d85564a069471f307cc21ced9b754ef9d5a52a4a29098df",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/services/audit.js",
+      "bytes": 3681,
+      "sha256": "d60359e2c329f0841adbfa6f8df9db39b9bca157317d717bf9e1529687cc0d79",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/services/careerOutcomeService.js",
+      "bytes": 7426,
+      "sha256": "6ca2da74d9c3adeeb30562587bf34eb1477c7531dac0ce0bbc4cc465db7dcdfa",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/services/careerSimulationService.js",
+      "bytes": 9503,
+      "sha256": "d88c37a34868467c4b8324b366b85bd8683a0804abe209a7f90a7998aaee3b51",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/services/db.js",
+      "bytes": 2474,
+      "sha256": "c5f4ea5e7496f4d3ee19287761846612d01f60cc8c67233f8e7246fc7c5a9d25",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/services/enrollmentService.js",
+      "bytes": 9445,
+      "sha256": "f974ed8cc3694d04837d784b890ea533b52986dd3d6e9fda520445e3b8065e83",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/services/institutionalIntelligenceService.js",
+      "bytes": 7565,
+      "sha256": "e810c8fe5e007313a66afc4aa43f9ffae3ee0930d47a79ea19d341fdb2a4d292",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/services/interviewEvaluation.js",
+      "bytes": 6398,
+      "sha256": "084d4ccc614d56517478f6a6a7807e81b518248aae20d95c9c83f163934785c9",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/services/interviewKitProfile.js",
+      "bytes": 1193,
+      "sha256": "1acd802bc82db48dff441d0f6cb50b42f68188164c44f7348c4dfedcf4215b41",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/services/interviewSessionService.js",
+      "bytes": 5230,
+      "sha256": "b9f71403f7f7de99fb751b7658ab4dc5dce3d84a005449a2a65809f7cde11958",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/services/nlpService.js",
+      "bytes": 16512,
+      "sha256": "d21b6ca673a2cf0e4994acb599cc7326895634c0cffed79c0f866cace077b99b",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/services/pdfResume.js",
+      "bytes": 513,
+      "sha256": "3a9c93d9b0f01fc685cec02393867ee7c960053816ccbd35db0f6a9333846937",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/services/projectReviewService.js",
+      "bytes": 5646,
+      "sha256": "83b41c27c4ca37ebbbab3bf5e58e1823cac8fd744fd52b827e601dccf0a31f0b",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/services/roadmapStateService.js",
+      "bytes": 7594,
+      "sha256": "36c02e8a0c82cdca4115ebfe6d68ed6b53507e19a251da62b3dd7a9e0aa093bb",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/services/serverLifecycle.js",
+      "bytes": 1845,
+      "sha256": "73682cea8cac7b22ef36616953f7375be8687299fd8b410dce26acfb4a0cb32c",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/services/sessionSecurity.js",
+      "bytes": 782,
+      "sha256": "0d393a629cf4b35a2bd3a2f5c35343b7ed18166a9ffae0c30db3813e959a44cd",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/services/sharedSecurityStore.js",
+      "bytes": 5016,
+      "sha256": "717e33a1138371835bf788ef7f56c5d0a31d50338f91de02f22c92c080fe76b3",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/services/skillEvidenceService.js",
+      "bytes": 14863,
+      "sha256": "b87e6f6a8dc9a2619586a0ea9b35b0881ee57f4367ff2187231112da84f6a0dc",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/services/skillIntelligenceService.js",
+      "bytes": 30558,
+      "sha256": "64743aff39495708de8c78abb6494fac11aacfa28ff6a7e10fd4bc75ec70ce30",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/services/store.js",
+      "bytes": 3683,
+      "sha256": "7b0334cf4f5dd91f38cc87a708c6428ba93fa60ee9353cf3db9f1efda660d41e",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/services/studentJourneyService.js",
+      "bytes": 6631,
+      "sha256": "43f16fe2930c433ad889daa77af99c39c72d8cc662477c891b951b2ba5dcf882",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/services/studentSkillService.js",
+      "bytes": 1770,
+      "sha256": "6307158492c35b1169aea9cb945510b1bf91c7826987edc74a76ea84d1c91cc6",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/sql/002_lmi_foundation.sql",
+      "bytes": 12634,
+      "sha256": "b9f084309e01b4dfe1e2057ed5da47a898c4554c916e4a10b4967e6f84eee696",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/sql/003_lmi_seed_data.sql",
+      "bytes": 4804,
+      "sha256": "ab7a7a972ebc52eea803dd1e03d9498cfd663fc8f07c58c947ab6335c3c6024d",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/sql/004_lmi_demand_data.sql",
+      "bytes": 15079,
+      "sha256": "4fbfb19c3fbbabc1ba2f229acb56a77044bd6fd93b841d12b0f06f031edcc4e7",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/sql/005_college_curriculum.sql",
+      "bytes": 1085,
+      "sha256": "1db9c2a7d87c6e765caee710924f8c7a633c5d6e53088cb84675f5cf1d181317",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/sql/006_demo_users.sql",
+      "bytes": 630,
+      "sha256": "f066dabb32d9e81c1a45b54cb362068bd308292186b332361c489285f64aca42",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/sql/008_governance.sql",
+      "bytes": 2161,
+      "sha256": "bff002ff8e58354b5dc50370a2a4b96a93f2de90c89b4124bff9412005e8b9dc",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/sql/009_mock_interviews.sql",
+      "bytes": 3034,
+      "sha256": "4d0e801b89f99810aaa8534fc7b4426c3ac513ba796a0b40da5dd4ce62d5bc4c",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/sql/010_project_progress.sql",
+      "bytes": 278,
+      "sha256": "d55d48dd6d9c04dc5ba82813d0b39e6937ffa532ada90f93ba09c2ba7c1c11d0",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/sql/011_project_reviews.sql",
+      "bytes": 1305,
+      "sha256": "cf8e7ab0844611204404c33baadb22ea0c04ad3300daae4760112a47d9989606",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/sql/012_talent_visibility.sql",
+      "bytes": 431,
+      "sha256": "e8090c1c3c60473afbedfd689a205e9ef2354b24295a17ee4a31279583466b37",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/sql/013_roadmap_completion.sql",
+      "bytes": 158,
+      "sha256": "1ff4caf65849b64cbf26a3b6c34d7e39679af233a07b4f388551529aa3e8d0b5",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/sql/014_roadmap_activity.sql",
+      "bytes": 146,
+      "sha256": "a27202151c67019ce5c33e78d0e08fb3ad8ea9b9f55ec572d1db946456dd2925",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/sql/015_interview_report.sql",
+      "bytes": 165,
+      "sha256": "c5ce4866359bdea26be63e6e2c979e0bb1a6f1cb0d9413aa46c0dad6ad0fc0bc",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/sql/016_security_coordination.sql",
+      "bytes": 863,
+      "sha256": "2f771aba6eda2e367c07ed6be6873256184b7818fb7248bbac3b2e8c6cf8bd57",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/sql/017_college_enrollment.sql",
+      "bytes": 2028,
+      "sha256": "68fc3082682dd57b56029549e52ca50f720ebe30a85f7d8835e2ac6750a81cbc",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/sql/018_college_verification_events.sql",
+      "bytes": 364,
+      "sha256": "ce6fe1dc38341eefb334a2213b39fa0b3c968f86b65a5538582a2bbb5c441322",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/sql/019_interview_voice_evaluation.sql",
+      "bytes": 573,
+      "sha256": "de6285b1d228bc15b12d3fd87f2b520afb0eb0d454320ba931b9e4d8a9f1e9cf",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/sql/schema.sql",
+      "bytes": 13184,
+      "sha256": "9955841d7a47a9e7eeaeeba7fa5a51554a54f75ce41915c0b17efd8228a97208",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/tests/api.test.js",
+      "bytes": 20483,
+      "sha256": "eaa5372e02fdfb810e1de5a6ce5f1a8c79d8b19be82834754b2e83b8001c4566",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/tests/careerOutcomeService.test.js",
+      "bytes": 2657,
+      "sha256": "1960c847269659da82ee6df92bef50f744db3ce75c175eb4b6404d6d32e02649",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/tests/careerSimulationService.test.js",
+      "bytes": 4410,
+      "sha256": "999288df52b83001f0aaa12574ba6ab87d7a2b3d45733782e40e1f3d67ccd35a",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/tests/enrollmentInput.test.js",
+      "bytes": 9209,
+      "sha256": "a1313a0822e508ed33de88e2336034da93103c775d535ea3d5991946f97a4b13",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/tests/evidenceCalculations.test.js",
+      "bytes": 4288,
+      "sha256": "abc2875ec36bdcd506b037ab5674800d6f6853820753f68494b5d674510aec00",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/tests/fixtures/shared-security-child.mjs",
+      "bytes": 2585,
+      "sha256": "98a997d8e102a83215b83fe497cea79f3c74d50568791e0471a2d872cb7bf896",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/tests/institutionalIntelligenceService.test.js",
+      "bytes": 3723,
+      "sha256": "2ef0eda65f65ab70dc290362b2297a6b2554114e25fc00e68dfc75a408a204e6",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/tests/interviewEvaluation.test.js",
+      "bytes": 3047,
+      "sha256": "d2eac05eef740d3de9f99477c09c37736dfab4a7210c0138be1ec842a75a0e16",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/tests/interviewVoiceFlow.test.js",
+      "bytes": 10793,
+      "sha256": "d37c0da59e2a603bdc8a4cff4d624c56bec586434b903e9f78d0cafd0b31dc18",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/tests/majorUpdates.test.js",
+      "bytes": 17938,
+      "sha256": "77735e2f61180d3bffb662d53426b16ac3547dc8c462c5dcd78d0732ecd132a3",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/tests/migrations.test.js",
+      "bytes": 2313,
+      "sha256": "1985bb4608730e9bcf7eaad75217358c585984bd4e3ef1500bfbb236f6d01990",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/tests/multiProcessSecurity.test.js",
+      "bytes": 8694,
+      "sha256": "de7fa7ce8c3c0aa4349cc3cb38808596027db11b4c76cecd781035dd4fc2d719",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/tests/nlp.test.js",
+      "bytes": 3892,
+      "sha256": "4cf82c39f366bf8e3a5b7233022dd3c235e66fc3c2bf0b9fca94220b57b85fac",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/tests/phase10Integrity.test.js",
+      "bytes": 1692,
+      "sha256": "3f6cd0be11c418798374b0d1f9d3943cf17be0e216f871b95134777fdc2c14c5",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/tests/phase6WeakSkill.test.js",
+      "bytes": 10257,
+      "sha256": "8b2211cb6cb292e70a7e6c9d49417b5ccb8f2a6e069851c8ea722f50e5f5abd1",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/tests/practiceAssessments.test.js",
+      "bytes": 2796,
+      "sha256": "d26762bcc4c40e5f4e280658d56c4e95209ef1387674f58823a65449a29bf987",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/tests/previewServices.test.js",
+      "bytes": 1256,
+      "sha256": "52140d9946d2ec4508ab5dd1efec124b7f27ede49f36cd3fb0da0f0ffd753b0c",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/tests/projectProgress.test.js",
+      "bytes": 2250,
+      "sha256": "14c1fe797b351be8a707ced5f2abb511ecb1e3e476c348364742d4b034aac2d7",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/tests/projectWorkflow.test.js",
+      "bytes": 6559,
+      "sha256": "bfe84b19c96688d320da3d84ea899f390f430fc622ec28f760744f09b513e0d5",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/tests/provider.test.js",
+      "bytes": 18985,
+      "sha256": "3c9f049da330773b805f3b4a12e5c2baf331a77b21981010a2ac3b1204ccee08",
+      "change": "modified"
+    },
+    {
+      "path": "apps/api/src/tests/readinessSecurity.test.js",
+      "bytes": 13255,
+      "sha256": "8b065ef5a0436a11a517038dd495a4642c91f4b2e522f14308d940f7dbf62928",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/tests/securityAudit.test.js",
+      "bytes": 11393,
+      "sha256": "f896b6bd63c656d08b88c18e509d21a2c9d5461d782b3ff2996f899973a45e56",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/tests/securityMiddleware.test.js",
+      "bytes": 4579,
+      "sha256": "99068e8a0e0d78cb674d7dcbd2a55deee7b17eceee577e894d38378f16e5209b",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/tests/serverLifecycle.test.js",
+      "bytes": 3175,
+      "sha256": "a4052043a128cdf0a95099d11d694aacf75ce7e3fbd7c1f7cb44e620b4671650",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/tests/skillEvidenceService.test.js",
+      "bytes": 5315,
+      "sha256": "9582a064ddac6cfca2ed92e95e6040a7780bb353b8dbb14b945e30970c9a5ae0",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/tests/skillIntelligenceService.test.js",
+      "bytes": 2863,
+      "sha256": "96224d40e3627c50fe8ca8f2d9a159e730125b8a362659093c06ae360960f631",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/tests/studentJourney.test.js",
+      "bytes": 2796,
+      "sha256": "fdb6ce29f9aae5e7e81761dd3a943f2466cb61decab6e532808721494da27005",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/api/src/tests/ultraAudit.test.js",
+      "bytes": 13776,
+      "sha256": "ad9e6faabbd20d2ac8f59caaa696fc719f6b3bf99a7415174595a5b990d9e934",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/.dockerignore",
+      "bytes": 65,
+      "sha256": "66ee8247d949d1c97e639d67f634843aa4ba4ff7fdca8555deba46ee0258751c",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/Dockerfile",
+      "bytes": 1123,
+      "sha256": "69f9173714f699b92e4970ea331ff00f1a79b381993cc3c1651b999d491311ef",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/eslint.config.js",
+      "bytes": 1934,
+      "sha256": "7eae2e84a7eac5e7855aedf22ba174b3a6a8dfe18d136adfded11e35cb9e64e8",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/index.html",
+      "bytes": 434,
+      "sha256": "691dae2c10fab7b7a0da4f7e52df1af4b989aef2208f573b39f2c18de4ba5daf",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/nginx.conf",
+      "bytes": 757,
+      "sha256": "d354bc9b61d47461dc1a1bde181a512868ffe0c328e71615dd2f5e97d608455a",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/package-lock.json",
+      "bytes": 129649,
+      "sha256": "8f39cd5e137a6380846a8d4850f7ca67e8fe94791f90c1cb05efb17e60caf24f",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/package.json",
+      "bytes": 933,
+      "sha256": "d9709a03157c67d1efe662e7584266e6c1fe3f85c9b0e818c4bdc5a48ce51de9",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/postcss.config.js",
+      "bytes": 59,
+      "sha256": "9199a4d20e13f66b8be9a348af182f4d14805b93b315db19f95be8432cd8301b",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/public/_redirects",
+      "bytes": 24,
+      "sha256": "66584af744075248a042165adbdbd6a0551fa708a85650ea1e3e777eee17080c",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/public/maharashtra-districts.geojson",
+      "bytes": 5556638,
+      "sha256": "6cceba2924329e4a7150cfcdbd208190791068bd7a70b1cbf4f2e9e5368f51d9",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/App.jsx",
+      "bytes": 17009,
+      "sha256": "dd23ca1dbad8308f354e0d43870539df5317185e00a03493370c8fbe41c7503e",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/EnrollmentCenter.jsx",
+      "bytes": 10153,
+      "sha256": "20ae46c57dbb08e1e37a91ba25cd18a05846bfd88206a3eff98af6637dcebb7c",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/ErrorBoundary.jsx",
+      "bytes": 4276,
+      "sha256": "9abd84ea9de1cac78f88cbd8be0b30bcfd2fe326b11c13c41d4f7fc34bb8c573",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/KeyboardShortcuts.jsx",
+      "bytes": 7450,
+      "sha256": "9bf1f4e55021459038742ea9f1d6f32b72df80b2aadfe3d7ef2cd84e87562e7b",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/Layout.jsx",
+      "bytes": 11067,
+      "sha256": "6338522e4dfa2dfe2b89159fcac410b40303a2159d5ce709049dad0ae95cd403",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/PuneDistrictInsights.jsx",
+      "bytes": 30864,
+      "sha256": "41de225c15098e836b4748cffe015233779c3575ad27716b8f37cc33d2a24d88",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/UI.jsx",
+      "bytes": 3709,
+      "sha256": "d973d3521f37c0922e0eaad23b5be1d5e5887d00748e3d2d300dc15d231d2106",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/WorkspaceWorkflow.jsx",
+      "bytes": 5811,
+      "sha256": "64161054fb94dd42ade92b8539a27f1da2dd180f6482a7f96a98d86178091dd0",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/college/CurriculumActionCenter.jsx",
+      "bytes": 46238,
+      "sha256": "41336d8d5a62aa4c1ad1359f387f4e614a69acb74cedcf88638bc007181da331",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/college/EarlyWarningSystem.jsx",
+      "bytes": 37473,
+      "sha256": "dcb88769534f19ea1d724847d820c7c150a3c81295a067b2a41bb49964377556",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/college/MaharashtraSkillHeatmap.jsx",
+      "bytes": 95367,
+      "sha256": "34a68f95ff58f977bcb9a132c278e7a517e49b85702660343c4aebc9f726e7e7",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/college/ProjectReviewCenter.jsx",
+      "bytes": 7437,
+      "sha256": "01efd84cffeb506e57abc07e9043e7027e171d28d772101bb7d488b94861d1e5",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/college/PuneDistrictInsights.jsx",
+      "bytes": 15958,
+      "sha256": "4f8431cf4eabf26aaade6f0e6e9503d6d7b1b606b415c328d48b21c35cfdd1fe",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/college/maharashtra-heatmap.css",
+      "bytes": 24406,
+      "sha256": "6a1fe3a40c2614475476cf783c7a8ae47e79dfeb9de3912de72f3416c96bc311",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/college/pune-district-insights.css",
+      "bytes": 6826,
+      "sha256": "de7daf416e2ad4cdd9cf22e1796db28ca32a30cc52e53be1ea7c82749cbf3c48",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/heatmap/SkillDistrictHeatmap.jsx",
+      "bytes": 72009,
+      "sha256": "2df7d52020faf9b84790fd6a65baebaffac7030a747535f58d37280d31c4e679",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/roadmap/RoadDrawer.jsx",
+      "bytes": 11905,
+      "sha256": "ad51b0c57b98742dbb104eff8f3d10eb296f6615863363cbb51d4ce16abe0ada",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/roadmap/Roadmap.jsx",
+      "bytes": 121693,
+      "sha256": "d65e46e0c974962190e2d7741076163de97c195c1fff85ca47946458665a17df",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/roadmap/RoadmapNode.jsx",
+      "bytes": 17917,
+      "sha256": "fa3114f8665f7e5a1e8040394e4be99a356bea2a788916711413d28d1a9978ad",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/roadmap/RoadmapSelector.jsx",
+      "bytes": 3885,
+      "sha256": "170c2f3dbea3d5ea724c100c252f3c531976652dce27ee9b007ca7d90fa9c313",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/roadmap/learningResources.js",
+      "bytes": 21359,
+      "sha256": "974f1d3658b2f36483acbe6400bb5a3a53b1b1e47c776307c5e6c4c8dbfb9db7",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/roadmap/practiceVariants.js",
+      "bytes": 29293,
+      "sha256": "50d627ee4b19e77f89aca383b72a6c1e224eb51b0ea00cd6de24dc90bcf1fd61",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/roadmap/roadmap-polish.css",
+      "bytes": 6666,
+      "sha256": "03c07d02db525324834cf3a01bfad696c0c567a9408bf57092b740d22ab4beda",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/roadmap/roadmap-selector.css",
+      "bytes": 12206,
+      "sha256": "7fe3bc55e935007d2cc65da2a20aae9b8e4187a932de4c3bba94b83cd8fa7041",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/roadmap/roadmap.css",
+      "bytes": 83744,
+      "sha256": "142a32aa74fc19a0ac24f5af72defe36021a0d0d74aca5b297173d3d8316c307",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/roadmap/roadmapData.js",
+      "bytes": 13882,
+      "sha256": "48ab42be564f13d146b7932a285db2b2db28c638d079693dc5b2148ff0694a5a",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/student/Achievements.jsx",
+      "bytes": 1105,
+      "sha256": "6d60798f5ef2f882377ee0241e913697c6472e3da66aff387bbb6bbf1a1fd91e",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/student/AssessmentCenter.jsx",
+      "bytes": 8480,
+      "sha256": "4fd9e74c951a28217bfdf439e12e475df55c52f3d03637aeb089e938fdc48e18",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/student/CareerReadiness.jsx",
+      "bytes": 5913,
+      "sha256": "ac64d23bb891be4edeac8c3ffa3aa639271e4b8b0b84a86b28a34277249bd809",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/student/CareerSimulator.jsx",
+      "bytes": 6979,
+      "sha256": "972e6df153c9ca250be415676be9c99b85c1456d29c456ace3c849c73054476a",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/student/CareerToolGuide.jsx",
+      "bytes": 2849,
+      "sha256": "98357d74e5a3e4a1c4deacbe1295e7f62ab2eae1afd7c1d18f99dfb084dc0df5",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/student/CareerTwin.jsx",
+      "bytes": 5052,
+      "sha256": "6d9b4b212c5d71abbd2ad949a2897165e16a7d779bf38bd9f8d593169d831a1b",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/student/DigitalSkillPassport.jsx",
+      "bytes": 35539,
+      "sha256": "86020dce0c66000e4cc9dfd486d225881ce07d5df7b926fc23a76a296fd4b706",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/student/DynamicSkillGraph.jsx",
+      "bytes": 6573,
+      "sha256": "4639f3d0e3e7b1a68bddcc5b3e6d27bf592d511eba38fb2a8e230dbd535fd642",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/student/INTEGRATION.md",
+      "bytes": 2164,
+      "sha256": "a3df6c4ad36866f6ab8afa3b1a7bc019d60c819b035553ab0e6ffd4f9e3de81c",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/student/InterviewEvaluation.jsx",
+      "bytes": 2017,
+      "sha256": "9287b9c055ab6ffe56149c2c7a53dbb8abcf649c608721247934481b537b271f",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/student/MockInterview.jsx",
+      "bytes": 62468,
+      "sha256": "45d0ef13aec06d97630be35ec446316a72e801d49fbfc13e5b4eea8f15b79f89",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/student/ProjectLab.jsx",
+      "bytes": 93757,
+      "sha256": "6b191dd21a66f7d055c483361b092f20e282f96028198f782ed3b1267e9ef2c1",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/student/SkillGraph.css",
+      "bytes": 14166,
+      "sha256": "c21e368dc504ed237cc924dbf549174e04bf783500ff09bddcb45f493a7fbe82",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/student/SkillGraph.jsx",
+      "bytes": 21478,
+      "sha256": "7ea1b4888f4cf53e5a834c4480843f1298ba6e6d46a4c6b4801979ca757dad09",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/student/SkillIntelligence.jsx",
+      "bytes": 13596,
+      "sha256": "cacc3d3c07eb362c50e66b41dfd66f4f65b6498bcae9ca182d6697a8fb8ac272",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/student/SmartInterviewKit.jsx",
+      "bytes": 19533,
+      "sha256": "ed705dedcb5c8974f5ba3901c82a89118eefaf061153a8377631a87ec6390518",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/student/StudentCopilot.jsx",
+      "bytes": 9433,
+      "sha256": "392188ec64579f85caeed3103e5ff1e24010067ddaa965898c9a293421102b32",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/student/StudentJourney.jsx",
+      "bytes": 8529,
+      "sha256": "6e3d47feba1dade611beb4c6e161cae8860dbaf135ad38fe3e10e1a9bbdc633d",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/student/StudentProfile.jsx",
+      "bytes": 26449,
+      "sha256": "d7d5fc4dcd1f82d9cf7643060feced004f9f88874cd71e398b6f7052469aa357",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/student/TodayAction.jsx",
+      "bytes": 2320,
+      "sha256": "59cc396c539a5a8dbab5104fe8ddc43007f9baaf9f9d6e24db3a6d1f701c9af2",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/student/assessment-center.css",
+      "bytes": 5194,
+      "sha256": "b0518f5a9507db3d825260171d9472677d6b9443ecc99734a6aa970c2904810c",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/student/assessmentRotation.js",
+      "bytes": 483,
+      "sha256": "85c29b9749cb4cac900690df1ec6d7532c32be93ea30f61956bc434a2e12ddd0",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/student/career-tools.css",
+      "bytes": 1070,
+      "sha256": "a491bec179f4c8957d22425c4dc1aea8fddc8f44c3fd59cd88073dd55a963cd4",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/student/careerMilestones.js",
+      "bytes": 1377,
+      "sha256": "23f017476552ee2c7590c923e00f123213e982ac0d7241c838f7871b536c56d2",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/student/digital-skill-passport.css",
+      "bytes": 27018,
+      "sha256": "f88943cac0b379f751cf100e00ddd81f19455110a627957397b2115d7987e07c",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/student/dynamic-skill-graph.css",
+      "bytes": 18389,
+      "sha256": "f77d3bdf33e655b60c7a8dc55e58770cc7523605de77f24d5b9ae1a9e844192a",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/student/practice-workspace.css",
+      "bytes": 4907,
+      "sha256": "a4386794a9fa177840275cc80ec5cb73bbb4c141617fc7bc89d832aa612b8fea",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/student/projectBriefs.js",
+      "bytes": 6605,
+      "sha256": "f48c66f291096ca7e4b66ddcea28706892ec07beee299e3b6d242567996b6395",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/student/skill-workflow.css",
+      "bytes": 6362,
+      "sha256": "8813b77dc83e0340a09076863bc419fa342e625d0dbe9afa6b84b15ccb6a4083",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/student/skillWorkflow.js",
+      "bytes": 2563,
+      "sha256": "bf6b12919120bb4736407ebcb7cc76fcab57a4eb1ee8120a142f2080820cb57b",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/student/student-components.css",
+      "bytes": 91699,
+      "sha256": "e308a2a2208b369a20269294f0432b57ea47aaf576c3dabf8f8ecd0d95b3cb42",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/student/student-journey.css",
+      "bytes": 7356,
+      "sha256": "5999ac284da7d56de9b0bd54982160d78e41e76ea028afc8d3a23b3d5d8b69ff",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/components/workspace-shell.css",
+      "bytes": 5285,
+      "sha256": "27a388fa6d1984babd9797adea81eaaef7fcd66081b406ec11350104f01633c1",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/data/roadmap.js",
+      "bytes": 13570,
+      "sha256": "4decb414300827e64fee5c78a150155c6c845a22a15d864ed79893425f414e70",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/hooks/useEventCallback.js",
+      "bytes": 451,
+      "sha256": "b3ae9113ce167700c38b0b96ac0e3316ec1f87d0f1795d184d2389868b5e184b",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/index.css",
+      "bytes": 19244,
+      "sha256": "86919846bb0795aed085c074e08e6fa434ef189063be201459fc0841eb326667",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/lib/api.js",
+      "bytes": 15288,
+      "sha256": "ed8e58ca67f10062f678a0223bb94f05ec1a8de22bab815a7636985261c436a0",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/lib/enrollmentForm.js",
+      "bytes": 5241,
+      "sha256": "cd249522c6472235f8e455be595c9133cdeb6753600ef1b66f85aefb1b00bd1f",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/lib/institutionRecords.js",
+      "bytes": 1769,
+      "sha256": "de90e1a78659ad498d92b3d00e1274ec192782738f7de909bbe0dde63b9fc711",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/lib/interviewVoice.js",
+      "bytes": 5933,
+      "sha256": "d537df0bc77b5271cc233b8fae39cbaaedc953a6dc66ceb66094e4d469059c27",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/lib/requestCache.js",
+      "bytes": 1472,
+      "sha256": "22f499f6e0fa37b1143172cce9b2144ac46da5918141d845e3189aec5f3ab0d3",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/lib/studentMetrics.js",
+      "bytes": 783,
+      "sha256": "fdc8a04ccb053bb94e85d550a2ab2a89c2817366421a8cbb25fe6479aa776bce",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/lib/voiceDevices.js",
+      "bytes": 2647,
+      "sha256": "592f5b76a31586a1c7123ac636b545ca185932be107f9f2963bf888b7acdb522",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/lib/workspaceRecords.js",
+      "bytes": 309,
+      "sha256": "830d8504329d1fd554e5528fce1e1190e82596b4b66be9cd960fbef22a740101",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/main.jsx",
+      "bytes": 227,
+      "sha256": "7a6105968ed0c527d3be52eb725274216055a18a25fdd0c9117aac2be4eeec49",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/pages/College.jsx",
+      "bytes": 217342,
+      "sha256": "442445534ddb1f2b44405918252c06ed2fd7c5e840ef4547018770fd9745b223",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/pages/Industry.jsx",
+      "bytes": 147241,
+      "sha256": "caef95e45dcefeecc443dfc7f6e9cb7e0ab892f5cfb1582182be5b7a4f825684",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/pages/Login.jsx",
+      "bytes": 8726,
+      "sha256": "18b3e3c311f8e2e294eeaaa3f0cc7264eae2e477932b8566106c74c782b014fd",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/pages/Register.jsx",
+      "bytes": 9127,
+      "sha256": "760a64bee08dfc0558b1632b32690247c3ea2d265bb4f54d8323987103095aed",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/pages/Student.jsx",
+      "bytes": 127540,
+      "sha256": "c3b6f536ddfd15c430faf6653d84ffc9ff6716504ea9448cbe9d7cdb2600a9bf",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/pages/learning-polish.css",
+      "bytes": 3938,
+      "sha256": "e463c24b42b6e39dd76a130b43dac82ae5772ab4af1db5c1fa2533b7ea84a480",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/pages/login-product.css",
+      "bytes": 4873,
+      "sha256": "915d2fea1cfddaf7b59efc042be8dbd7f26bfd6e4812b7e9310183016b81dede",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/tests/api-cache.test.js",
+      "bytes": 4043,
+      "sha256": "2d466e182769f9eb68342c4d6496b245d2aee214d78576bfcbb906c664373030",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/tests/assessment-rotation.test.js",
+      "bytes": 562,
+      "sha256": "1d27fd505dbc26b71e33611345bbc3fb30bf77c77871a6875882596152319e69",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/tests/career-realism.test.js",
+      "bytes": 1445,
+      "sha256": "04aee7a109879067770e9b5abce29bfa252f7304b35ea18f4e11d7709d0b609d",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/tests/enrollment-form.test.js",
+      "bytes": 8712,
+      "sha256": "bb13a077248623d753f86018c7b59b9a1297c9def96e645687dd32797a194235",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/tests/enrollment-render.test.js",
+      "bytes": 1636,
+      "sha256": "77254b750bdcf60306a63c0d61557474751e3e8b62d9a889d5f8069b36fa97e2",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/tests/interview-voice.test.js",
+      "bytes": 8743,
+      "sha256": "c1f02ed1c477e2f531fa0831d33145960b43ed44a26ccbaa0e7c91c29e1324fb",
+      "change": "modified"
+    },
+    {
+      "path": "apps/web/src/tests/learning-resources.test.js",
+      "bytes": 3239,
+      "sha256": "f92c3af2fedff87a87430beedda7520749c17361915f223fda3ede8708502756",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/tests/request-cache.test.js",
+      "bytes": 2123,
+      "sha256": "463eb5ed4e8857f4f772b75f725c48c5edf0ad5d35d2188a92ae15b155f27da2",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/tests/skill-workflow.test.js",
+      "bytes": 1670,
+      "sha256": "8b714b1e27fe59ac7b7bbdca33cd8f50712196e6c4f9ba79fa19b2fa81be1d28",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/tests/student-metrics.test.js",
+      "bytes": 1140,
+      "sha256": "4f8ebbda2b67f6a3c97bed3e3e0b751e8c5f9eda81cb61d41b543494c49c8e1f",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/tests/voice-devices.test.js",
+      "bytes": 3339,
+      "sha256": "8cea81c46e620c8407bbc7e621e999e8d30233444a1835e27726b9f662bcdc8f",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/tests/web-utils.test.js",
+      "bytes": 1715,
+      "sha256": "cbf6968adf372a1d01f2e23a15bde45864c23806c80063c05360c070da252710",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/src/tests/workspace-records.test.js",
+      "bytes": 798,
+      "sha256": "a3ce45b49c3b515200be4b5ee5f29790cea98a99420cb47d5c63a53e87013d74",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/tailwind.config.js",
+      "bytes": 1841,
+      "sha256": "ee7a572b9d7bd1ded6ad0b87f70478ba50f2b10f999d14325bf35311cba24984",
+      "change": "unchanged"
+    },
+    {
+      "path": "apps/web/vite.config.js",
+      "bytes": 331,
+      "sha256": "42fff24938d12e2f722b9a31ef87ebafc5d67d11025c25a7995f4e99249752d0",
+      "change": "unchanged"
+    },
+    {
+      "path": "docker-compose.yml",
+      "bytes": 2939,
+      "sha256": "785d44bbe3d9fde9c7b3fe148bd9b072076be66948e3d602efbcb9cb54324c06",
+      "change": "unchanged"
+    },
+    {
+      "path": "infra/mongodb/.gitkeep",
+      "bytes": 2,
+      "sha256": "e16f1596201850fd4a63680b27f603cb64e67176159be3d8ed78a4403fdb1700",
+      "change": "unchanged"
+    },
+    {
+      "path": "infra/postgres/002_lmi_foundation.sql",
+      "bytes": 12634,
+      "sha256": "b9f084309e01b4dfe1e2057ed5da47a898c4554c916e4a10b4967e6f84eee696",
+      "change": "unchanged"
+    },
+    {
+      "path": "infra/postgres/003_lmi_seed_data.sql",
+      "bytes": 4804,
+      "sha256": "ab7a7a972ebc52eea803dd1e03d9498cfd663fc8f07c58c947ab6335c3c6024d",
+      "change": "unchanged"
+    },
+    {
+      "path": "infra/postgres/004_lmi_demand_data.sql",
+      "bytes": 15079,
+      "sha256": "4fbfb19c3fbbabc1ba2f229acb56a77044bd6fd93b841d12b0f06f031edcc4e7",
+      "change": "unchanged"
+    },
+    {
+      "path": "infra/postgres/005_college_curriculum.sql",
+      "bytes": 1085,
+      "sha256": "1db9c2a7d87c6e765caee710924f8c7a633c5d6e53088cb84675f5cf1d181317",
+      "change": "unchanged"
+    },
+    {
+      "path": "infra/postgres/006_demo_users.sql",
+      "bytes": 630,
+      "sha256": "f066dabb32d9e81c1a45b54cb362068bd308292186b332361c489285f64aca42",
+      "change": "unchanged"
+    },
+    {
+      "path": "infra/postgres/007_college_courses_seed.sql",
+      "bytes": 3279,
+      "sha256": "5646bd9dc95cbe549dabe0076988f8796b5fee4fed14aebcdf9c67b35126e975",
+      "change": "unchanged"
+    },
+    {
+      "path": "infra/postgres/008_governance.sql",
+      "bytes": 2161,
+      "sha256": "bff002ff8e58354b5dc50370a2a4b96a93f2de90c89b4124bff9412005e8b9dc",
+      "change": "unchanged"
+    },
+    {
+      "path": "infra/postgres/009_mock_interviews.sql",
+      "bytes": 3034,
+      "sha256": "4d0e801b89f99810aaa8534fc7b4426c3ac513ba796a0b40da5dd4ce62d5bc4c",
+      "change": "unchanged"
+    },
+    {
+      "path": "infra/postgres/010_project_progress.sql",
+      "bytes": 278,
+      "sha256": "d55d48dd6d9c04dc5ba82813d0b39e6937ffa532ada90f93ba09c2ba7c1c11d0",
+      "change": "unchanged"
+    },
+    {
+      "path": "infra/postgres/011_project_reviews.sql",
+      "bytes": 1305,
+      "sha256": "cf8e7ab0844611204404c33baadb22ea0c04ad3300daae4760112a47d9989606",
+      "change": "unchanged"
+    },
+    {
+      "path": "infra/postgres/schema.sql",
+      "bytes": 10898,
+      "sha256": "cb61b13f35353f99d62f0f28ce13cdecfd8064a122417cbcc06f5e6faca187b7",
+      "change": "unchanged"
+    },
+    {
+      "path": "infra/postgres/schema_before_restore.sql",
+      "bytes": 4754,
+      "sha256": "d724c3c5826bf2dafcf0a40e253f6c82dc87b9f5be605f9f8b9ba08e09a308e5",
+      "change": "unchanged"
+    },
+    {
+      "path": "infra/qdrant/.gitkeep",
+      "bytes": 2,
+      "sha256": "e16f1596201850fd4a63680b27f603cb64e67176159be3d8ed78a4403fdb1700",
+      "change": "unchanged"
+    },
+    {
+      "path": "netlify.toml",
+      "bytes": 510,
+      "sha256": "78684a551d1bfb8d34669a8c1f7e71fcbbbbad93f614c565eadb3d5a5e938e46",
+      "change": "unchanged"
+    },
+    {
+      "path": "package-lock.json",
+      "bytes": 213306,
+      "sha256": "271f93f1df0c61130a101fd59b195aad6546cb4b4c11051472baa894d0d60ca0",
+      "change": "unchanged"
+    },
+    {
+      "path": "package.json",
+      "bytes": 732,
+      "sha256": "619e1125d4824a7beea07472587d10fd54cec5d83b129f7fe04d54999b2d128c",
+      "change": "unchanged"
+    },
+    {
+      "path": "render.yaml",
+      "bytes": 1065,
+      "sha256": "5ca5bdfa24ecec024735e4a3e5cfdc23273e412561d1d19d9936363615bf2ae0",
+      "change": "unchanged"
+    },
+    {
+      "path": "scripts/check-api-syntax.mjs",
+      "bytes": 987,
+      "sha256": "4ca6cd8db6836acb4a3c1c368e8286f68d6f354bd2a3c7a9a018b90d1cbb8f90",
+      "change": "unchanged"
+    },
+    {
+      "path": "scripts/check-optional-startup.py",
+      "bytes": 3845,
+      "sha256": "47b362f8d9468243d90b803ac4c724448d046e323f942f280a49d29f0c4f72a2",
+      "change": "unchanged"
+    },
+    {
+      "path": "scripts/complete-pending-release.mjs",
+      "bytes": 2980,
+      "sha256": "bd7e1da3c8d55ef8999537de06f15269aa1182cc1e35df867e6c4a25d4ff0c21",
+      "change": "added"
+    },
+    {
+      "path": "scripts/load-readiness.mjs",
+      "bytes": 8731,
+      "sha256": "dd46b1851da0675abb4d5067f01d5eec399812bd3cd2052b1195ea5317783d82",
+      "change": "unchanged"
+    },
+    {
+      "path": "scripts/local-postgres.mjs",
+      "bytes": 3955,
+      "sha256": "769e59042217f1b4f971dca3995b04a1137097c7b41316e0765a45644a19579a",
+      "change": "unchanged"
+    },
+    {
+      "path": "scripts/package-full-project.py",
+      "bytes": 13836,
+      "sha256": "b1d5976c041ed27723ae3150d5b6afdc887f58d3954c0055a99a9e69e24b9ec1",
+      "change": "modified"
+    },
+    {
+      "path": "scripts/prepare-release-snapshot.mjs",
+      "bytes": 3879,
+      "sha256": "c14d93d1b60e28de44119d39431a81526757691fc39640a252e684ac0c9f568d",
+      "change": "unchanged"
+    },
+    {
+      "path": "scripts/profile-api.mjs",
+      "bytes": 2220,
+      "sha256": "652bfcb114dbd4905ba9e7a8e939473c5cb438fd8e34f010143f6c2f8da33dc3",
+      "change": "unchanged"
+    },
+    {
+      "path": "scripts/project-previews.js",
+      "bytes": 37731,
+      "sha256": "efb46ef58e704e797c9e53db651e0e7b09ddf72190d5d5a1be917a38cf14842e",
+      "change": "unchanged"
+    },
+    {
+      "path": "scripts/run-final-remediation-checks.mjs",
+      "bytes": 1799,
+      "sha256": "5190547f10350543155a0bf392a178a6c33835787106e46b94a627844f7ff136",
+      "change": "unchanged"
+    },
+    {
+      "path": "scripts/run-regression.mjs",
+      "bytes": 3413,
+      "sha256": "ae0887e4948f9143c8b5327cc90f59c033eb5c5337f7b1efb2001b73d7bf1824",
+      "change": "unchanged"
+    },
+    {
+      "path": "scripts/seed-demo-profile.mjs",
+      "bytes": 1104,
+      "sha256": "131812a05ec243c458c277dd1573101dc7a36c95ba76a837a3ba90cf1f8ff8c3",
+      "change": "unchanged"
+    },
+    {
+      "path": "scripts/start-local-services.mjs",
+      "bytes": 2448,
+      "sha256": "4facd4e684f60c4905386dec46c4fdfe6a39fef38d1a27519c4d6aadfc600489",
+      "change": "unchanged"
+    },
+    {
+      "path": "scripts/start-local.ps1",
+      "bytes": 268,
+      "sha256": "284dac2bc109f4930b5049f8e3745d7217e9bae109f668b98674405437a571b1",
+      "change": "unchanged"
+    },
+    {
+      "path": "scripts/test-optional-apps.py",
+      "bytes": 2830,
+      "sha256": "9ca7805db380f31bd9ea3d225cc7ebb1fd4004e86c98f4ce825d162d663b367d",
+      "change": "unchanged"
+    },
+    {
+      "path": "scripts/test-package-full-project.py",
+      "bytes": 6711,
+      "sha256": "542f6ca22053b676386d78705b92a6df36f9316d804ddd52da0853a635560e67",
+      "change": "unchanged"
+    },
+    {
+      "path": "scripts/verify-college.mjs",
+      "bytes": 1870,
+      "sha256": "33ba90ac6877e121c648ccb87cc52a181ce68de9d73d49b03fec09815b7ed3ea",
+      "change": "unchanged"
+    },
+    {
+      "path": "scripts/verify-live-interview.mjs",
+      "bytes": 7791,
+      "sha256": "ea299de06cf98c2e759869a199e938653c600cc77d6704b871ac246961cf0e48",
+      "change": "unchanged"
+    },
+    {
+      "path": "services/ack_api/README.md",
+      "bytes": 777,
+      "sha256": "a944d6f305d74dfe480c4d85d91255e5a45ec4a1cfac2a4f76bc2f98a44c94e4",
+      "change": "unchanged"
+    },
+    {
+      "path": "services/ack_api/package.json",
+      "bytes": 271,
+      "sha256": "c761092eb5dcf1a88397e7db745e39adca38c7a9a07480b813c6c43dad180098",
+      "change": "unchanged"
+    },
+    {
+      "path": "services/ack_api/server.js",
+      "bytes": 9306,
+      "sha256": "44df0dbe23f38244f69fec4f207200ff51f99a6dee51452b70a2aedd42fb2916",
+      "change": "unchanged"
+    },
+    {
+      "path": "services/ai/Dockerfile",
+      "bytes": 345,
+      "sha256": "d8adef055a85ab4254a53c338db0069c901ba1da88270f8b4d4aefaa25d75cdb",
+      "change": "unchanged"
+    },
+    {
+      "path": "services/ai/app/main.py",
+      "bytes": 7520,
+      "sha256": "c0a6e03a2ef47d06cbc11f0e6991189b97f6d817607e4471cb8306c3c72860e7",
+      "change": "unchanged"
+    },
+    {
+      "path": "services/ai/requirements-test.txt",
+      "bytes": 34,
+      "sha256": "934fbb549ab3209320a68f549631f92ffa7dcd1372d15620c148eb5f55bd7735",
+      "change": "unchanged"
+    },
+    {
+      "path": "services/ai/requirements.txt",
+      "bytes": 139,
+      "sha256": "5f5f377511c1d805963c4c11402d301e2473e3605c5e0693d90bc2d3f6210e5b",
+      "change": "unchanged"
+    },
+    {
+      "path": "services/ai/test_main.py",
+      "bytes": 1188,
+      "sha256": "c9189c7a1b23c52a064e21ded4bd23cf6d0d0c298f6a54e1f1f483cf4e0060ed",
+      "change": "unchanged"
+    },
+    {
+      "path": "services/genai_studio/README.md",
+      "bytes": 1300,
+      "sha256": "9a921a75c25b1822441b1608368391a7a902bd646547d1068e33980112b5774f",
+      "change": "unchanged"
+    },
+    {
+      "path": "services/genai_studio/app.py",
+      "bytes": 6039,
+      "sha256": "cc5597cd608acc7a2649c28e6169a61de449fbfc6951a3c3dd28b54c82868b57",
+      "change": "unchanged"
+    },
+    {
+      "path": "services/genai_studio/requirements.txt",
+      "bytes": 126,
+      "sha256": "c43601b3d9430a2d100cddf0317f33201e3d99de273b195e43585abb491dc057",
+      "change": "unchanged"
+    },
+    {
+      "path": "services/ml_microservice/README.md",
+      "bytes": 992,
+      "sha256": "997220da71d8862768cd6ad18da9a3ce6312e3e3378bd5c06391f3cb12585c01",
+      "change": "unchanged"
+    },
+    {
+      "path": "services/ml_microservice/main.py",
+      "bytes": 10078,
+      "sha256": "9bf5672abe0a2f52a04410ab1c0c51e75bbb941adc75617d68b4f5b82f151d69",
+      "change": "unchanged"
+    },
+    {
+      "path": "services/ml_microservice/requirements.txt",
+      "bytes": 83,
+      "sha256": "e7a80aef661a9ab8f3732ad2fab493bd023070eb5f09519ba06d712fac64f512",
+      "change": "unchanged"
+    },
+    {
+      "path": "services/optional-requirements-lock.txt",
+      "bytes": 675,
+      "sha256": "ed93c123035ac124c806dc23801dc76944309efc5b3769b6a71e9244f33cdc0c",
+      "change": "unchanged"
+    },
+    {
+      "path": "services/rag_chatbot/README.md",
+      "bytes": 1487,
+      "sha256": "005925c14f0c02f8ac770869bcc09ae124920134f79802fd924d753ca05d08dd",
+      "change": "unchanged"
+    },
+    {
+      "path": "services/rag_chatbot/app.py",
+      "bytes": 7003,
+      "sha256": "12cc12af087a3a1c6028b0c8d74291dddb5e5a9126721b9da5ff70ed356f8ce4",
+      "change": "unchanged"
+    },
+    {
+      "path": "services/rag_chatbot/requirements.txt",
+      "bytes": 143,
+      "sha256": "7c4f4b195ab8c1472f9a1676e60db124d95600ed367800524005aa16dcafbd34",
+      "change": "unchanged"
+    },
+    {
+      "path": "services/rag_chatbot/retrieval.py",
+      "bytes": 660,
+      "sha256": "69e204cb8e3fe00e59f1a410a62c2ae09c6440a1def6e82202de3cfe3bf9377f",
+      "change": "unchanged"
+    },
+    {
+      "path": "services/rag_chatbot/test_retrieval.py",
+      "bytes": 870,
+      "sha256": "1ecff136779e6d9144dc6b1885a0b752f617ecd2f7d4d8444639d638565aa87f",
+      "change": "unchanged"
+    },
+    {
+      "path": "services/streamlit_hub/README.md",
+      "bytes": 708,
+      "sha256": "c93f461f1ca0895b72deb8d24846bba390ba18fe47430bc3c970c46469e405ee",
+      "change": "unchanged"
+    },
+    {
+      "path": "services/streamlit_hub/app.py",
+      "bytes": 10717,
+      "sha256": "2da565495769287d246a088e98797f3cacca0e3e563667a24545a34cc5d67205",
+      "change": "unchanged"
+    },
+    {
+      "path": "services/streamlit_hub/requirements.txt",
+      "bytes": 114,
+      "sha256": "9d0ea19fe8baa639b23dfb0939baac9e816b385ed4aefab3a722e2f452697948",
+      "change": "unchanged"
+    },
+    {
+      "path": "services/truthy_api/README.md",
+      "bytes": 889,
+      "sha256": "2a94ed47af34a8df5aee332cb3db8841281028f409827c311c81e32118cbbbe9",
+      "change": "unchanged"
+    },
+    {
+      "path": "services/truthy_api/package.json",
+      "bytes": 285,
+      "sha256": "400551d0bc3f38b385c8808cd911c9701c6e3380ab2bc4b80e930586d0954fed",
+      "change": "unchanged"
+    },
+    {
+      "path": "services/truthy_api/server.js",
+      "bytes": 6505,
+      "sha256": "37cd805390cda13242fe819f75e7fd67782e69903764deb4b7403cd30735b224",
+      "change": "unchanged"
+    }
+  ]
+}

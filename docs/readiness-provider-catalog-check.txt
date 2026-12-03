@@ -1,0 +1,2 @@
+{"provider":"Mistral","operation":"GET model catalog","http":200,"modelConfigured":"mistral-small-latest","configuredModelListed":true,"modelCount":53,"errorType":null,"detail":null}
+{"provider":"NVIDIA","operation":"GET model catalog","http":200,"modelConfigured":"meta/llama-3.1-8b-instruct","configuredModelListed":false,"modelCount":83,"errorType":null,"detail":null}

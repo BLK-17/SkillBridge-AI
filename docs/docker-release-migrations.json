@@ -1,0 +1,12 @@
+{
+  "startedAtUtc": "2026-10-27T15:10:43.940Z",
+  "isolatedDockerDatabase": true,
+  "nativeDatabaseModified": false,
+  "status": "passed",
+  "freshProductionSchema": true,
+  "migrationLedgerRows": 16,
+  "includesLatestInterviewAndEnrollment": true,
+  "repeatWasIdempotent": true,
+  "demoAccountsCreated": 0,
+  "finishedAtUtc": "2026-10-27T15:10:54.903Z"
+}

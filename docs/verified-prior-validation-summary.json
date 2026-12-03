@@ -1,0 +1,74 @@
+{
+  "tests": {
+    "api": 130,
+    "web": 34,
+    "corePython": 5,
+    "optionalAppTests": 4,
+    "packaging": 10,
+    "total": 183,
+    "passed": 183,
+    "failed": 0,
+    "skipped": 0
+  },
+  "lint": 0,
+  "build": 0,
+  "composeConfiguration": 0,
+  "gitWhitespace": 0,
+  "productionNodeFindings": 0,
+  "highDevelopmentNodePackageEntries": 5,
+  "corePythonFindings": 0,
+  "optionalPythonFindings": 0,
+  "providerHealthExit": 0,
+  "providerSuccess": 4,
+  "providerFailure": 0,
+  "physicalSpeechTested": false,
+  "currentBrowserAvailable": false,
+  "sourceChanges": 10,
+  "loadEvidence": "docs/release-load-results.json",
+  "sourceInventory": "docs/release-source-inventory.json",
+  "report": "docs/readiness-final-remediation-report.md",
+  "finalArchiveReceipt": "Emitted after finalized verification; exact archive self-hash cannot be embedded in itself.",
+  "databaseOriginalReady": true,
+  "disposableCleanup": {
+    "readOnlyVerifiedNoListeners": true,
+    "projectRecoveryControlState": "shut down",
+    "externalTemporaryCandidateControlState": "in production",
+    "externalTemporaryCandidateOutsideArchive": true,
+    "noDeniedActionsRetriedByAgent": true
+  },
+  "previousRuntimeObservation": {
+    "observedAtUtc": "2026-10-23T11:35:45.629174+00:00",
+    "ports4000_5173_5433_5434_5435Listening": false,
+    "postgresProcessesFound": false,
+    "originalControlState": "in production",
+    "originalRunningMarkerPresent": true,
+    "projectRecoveryControlState": "shut down",
+    "projectRecoveryRunningMarkerPresent": false,
+    "manualSnapshotHelperPrepared": true,
+    "manualSnapshotHelperExecutedByAgent": false
+  },
+  "currentRuntimeObservation": {
+    "observedAtUtc": "2026-10-23T11:39:26.605161+00:00",
+    "databasePort": 5433,
+    "authenticatedSelectOne": true,
+    "apiAndWebListenersPresent": false,
+    "snapshotControlState": "shut down",
+    "snapshotRunningMarkerAbsent": true,
+    "manualSnapshotHelperCompleted": true,
+    "manualSnapshotHelperExecutedByAgent": false,
+    "snapshotEvidence": "docs/release-db-snapshot.json",
+    "firstIndependentProbe": "Configuration-only failure: missing defaults; corrected to match existing helper, second authenticated SELECT 1 passed"
+  },
+  "removedProviders": [
+    "mistral"
+  ],
+  "supportedProviders": [
+    "groq",
+    "nvidia",
+    "openrouter",
+    "gemini"
+  ],
+  "providerRemovalEvidence": "docs/release-mistral-removal-tests.txt",
+  "databaseSnapshotReuse": "Verified clean offline snapshot from 2026-10-23 11:38 UTC retained; this follow-up changes provider source/configuration, not application data.",
+  "validationScope": "API 130 and web 34 regression plus lint/build rerun after provider removal; unchanged Python/AppTests/packaging checks retain same-day passing evidence. Provider-focused 21 tests are a subset, not extra."
+}

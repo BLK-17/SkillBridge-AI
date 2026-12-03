@@ -1,0 +1,105 @@
+TAP version 13
+# Subtest: unverified email accepts typing, paste, select-all replacement and deletion without unlocking invitations
+ok 1 - unverified email accepts typing, paste, select-all replacement and deletion without unlocking invitations
+  ---
+  duration_ms: 5.2319
+  type: 'test'
+  ...
+# Subtest: loading and refresh errors never lock or erase the email and fail closed for invitations
+ok 2 - loading and refresh errors never lock or erase the email and fail closed for invitations
+  ---
+  duration_ms: 1.1104
+  type: 'test'
+  ...
+# Subtest: invalid email is explained and cannot be submitted even with a verified college
+ok 3 - invalid email is explained and cannot be submitted even with a verified college
+  ---
+  duration_ms: 1.6886
+  type: 'test'
+  ...
+# Subtest: genuine refreshed verification enables invitations and revocation disables them without losing input
+ok 4 - genuine refreshed verification enables invitations and revocation disables them without losing input
+  ---
+  duration_ms: 1.1983
+  type: 'test'
+  ...
+# Subtest: latest refresh wins even if the older ignored-abort response arrives afterwards
+ok 5 - latest refresh wins even if the older ignored-abort response arrives afterwards
+  ---
+  duration_ms: 0.7913
+  type: 'test'
+  ...
+# Subtest: failed refresh cannot reuse a previous verified capability
+ok 6 - failed refresh cannot reuse a previous verified capability
+  ---
+  duration_ms: 1.3622
+  type: 'test'
+  ...
+# Subtest: only backend-confirmed role, permission and attestation together authorize the button
+ok 7 - only backend-confirmed role, permission and attestation together authorize the button
+  ---
+  duration_ms: 0.7121
+  type: 'test'
+  ...
+# Subtest: verified submission trims email, uses its current value, blocks double clicks and displays only actual confirmation
+ok 8 - verified submission trims email, uses its current value, blocks double clicks and displays only actual confirmation
+  ---
+  duration_ms: 6.5232
+  type: 'test'
+  ...
+# Subtest: permission failure preserves typed email and refreshes revoked status
+ok 9 - permission failure preserves typed email and refreshes revoked status
+  ---
+  duration_ms: 1.4129
+  type: 'test'
+  ...
+# Subtest: request timeout ends loading and preserves input; a late success cannot reauthorize the form
+ok 10 - request timeout ends loading and preserves input; a late success cannot reauthorize the form
+  ---
+  duration_ms: 17.9079
+  type: 'test'
+  ...
+# Subtest: malformed success is never displayed as a created invitation; retry preserves entered text
+ok 11 - malformed success is never displayed as a created invitation; retry preserves entered text
+  ---
+  duration_ms: 1.1461
+  type: 'test'
+  ...
+# Subtest: actual college component initially renders an editable labelled email while verification loads
+not ok 12 - actual college component initially renders an editable labelled email while verification loads
+  ---
+  duration_ms: 1758.8127
+  type: 'test'
+  location: 'C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\apps\\web\\src\\tests\\enrollment-render.test.js:13:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input was expected to not match the regular expression /disabled|readonly/i. Input:
+    
+    '<input id="student-invitation-email" type="email" inputMode="email" autoComplete="email" required="" maxLength="254" aria-invalid="false" aria-describedby="invitation-requirements student-email-error" class="mt-1 w-full rounded-lg border p-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal disabled:cursor-wait disabled:bg-slate-100 disabled:text-slate-500" name="studentEmail" value=""/>'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: '<input id="student-invitation-email" type="email" inputMode="email" autoComplete="email" required="" maxLength="254" aria-invalid="false" aria-describedby="invitation-requirements student-email-error" class="mt-1 w-full rounded-lg border p-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal disabled:cursor-wait disabled:bg-slate-100 disabled:text-slate-500" name="studentEmail" value=""/>'
+  operator: 'doesNotMatch'
+  stack: |-
+    TestContext.<anonymous> (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/web/src/tests/enrollment-render.test.js:16:28)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: student component retains explicit consent and separate invitation acceptance
+ok 13 - student component retains explicit consent and separate invitation acceptance
+  ---
+  duration_ms: 2.9445
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 12
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2624.2648

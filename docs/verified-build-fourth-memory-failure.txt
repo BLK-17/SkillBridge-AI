@@ -1,0 +1,39 @@
+npm notice run build
+npm notice run npm --workspace apps/web run build && npm --workspace apps/api run build
+npm notice run skillbridge-web@1.0.0 build
+npm notice run vite build
+vite v8.3.5 building client environment for production...
+transforming...
+
+
+#
+# Fatal process out of memory: Zone
+#
+----- Native stack trace -----
+
+ 1: 00007FF751F84BB7 
+ 2: 00007FF751E553FF 
+ 3: 00007FF753158576 
+ 4: 00007FF752ADF2D1 
+ 5: 00007FF7525C0B9B 
+ 6: 00007FF75232D4AC 
+ 7: 00007FF752344336 
+ 8: 00007FF75361A96E 
+ 9: 00007FF75365204F 
+10: 00007FF753278D92 
+11: 00007FF753272BAA 
+12: 00007FF752A5C524 
+13: 00007FF752A23022 
+14: 00007FF752CE5856 
+15: 00007FF751E581A0 
+16: 00007FF751FE45F3 
+17: 00007FF753870E0B 
+18: 00007FFAF67A257D 
+19: 00007FFAF764AF08 
+npm error Lifecycle script `build` failed with error:
+npm error code 2147483651
+npm error path C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\apps\web
+npm error workspace skillbridge-web@1.0.0
+npm error location C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\apps\web
+npm error command failed
+npm error command C:\Windows\system32\cmd.exe /d /s /c vite build

@@ -1,0 +1,189 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile:
+#1 transferring dockerfile: 384B 0.7s done
+#1 DONE 1.0s
+
+#2 [internal] load metadata for docker.io/library/python:3.13-slim
+#2 ...
+
+#3 [auth] library/python:pull token for registry-1.docker.io
+#3 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/python:3.13-slim
+#2 DONE 6.5s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 2B done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 DONE 0.0s
+
+#6 [1/6] FROM docker.io/library/python:3.13-slim@sha256:57b29a7c050c4e679e4bea572e14b3965cf4b5839de2da49d55e49ffc4024f39
+#6 resolve docker.io/library/python:3.13-slim@sha256:57b29a7c050c4e679e4bea572e14b3965cf4b5839de2da49d55e49ffc4024f39 0.1s done
+#6 ...
+
+#5 [internal] load build context
+#5 transferring context: 13.78kB 0.0s done
+#5 DONE 0.1s
+
+#6 [1/6] FROM docker.io/library/python:3.13-slim@sha256:57b29a7c050c4e679e4bea572e14b3965cf4b5839de2da49d55e49ffc4024f39
+#6 sha256:1972997cb12722025e38722a7ac2d1f2526e93b32650511f0da9153772c4fa86 0B / 250B 0.2s
+#6 sha256:1972997cb12722025e38722a7ac2d1f2526e93b32650511f0da9153772c4fa86 250B / 250B 0.3s done
+#6 sha256:bec94cf691b4dddfccfba1394c83bd789bbed4a1f7c336a67d42e2e4d38b8930 0B / 1.29MB 0.2s
+#6 sha256:e1f7d490169d660949e28a29d1d513760a431ac5cda9c666f3be44a4b7a42469 0B / 11.92MB 0.2s
+#6 sha256:bec94cf691b4dddfccfba1394c83bd789bbed4a1f7c336a67d42e2e4d38b8930 1.29MB / 1.29MB 1.2s
+#6 sha256:bec94cf691b4dddfccfba1394c83bd789bbed4a1f7c336a67d42e2e4d38b8930 1.29MB / 1.29MB 1.2s done
+#6 extracting sha256:bec94cf691b4dddfccfba1394c83bd789bbed4a1f7c336a67d42e2e4d38b8930
+#6 extracting sha256:bec94cf691b4dddfccfba1394c83bd789bbed4a1f7c336a67d42e2e4d38b8930 0.2s done
+#6 sha256:e1f7d490169d660949e28a29d1d513760a431ac5cda9c666f3be44a4b7a42469 1.05MB / 11.92MB 1.8s
+#6 sha256:e1f7d490169d660949e28a29d1d513760a431ac5cda9c666f3be44a4b7a42469 2.10MB / 11.92MB 2.3s
+#6 sha256:e1f7d490169d660949e28a29d1d513760a431ac5cda9c666f3be44a4b7a42469 3.15MB / 11.92MB 2.7s
+#6 sha256:e1f7d490169d660949e28a29d1d513760a431ac5cda9c666f3be44a4b7a42469 4.19MB / 11.92MB 3.3s
+#6 sha256:e1f7d490169d660949e28a29d1d513760a431ac5cda9c666f3be44a4b7a42469 5.24MB / 11.92MB 3.9s
+#6 sha256:e1f7d490169d660949e28a29d1d513760a431ac5cda9c666f3be44a4b7a42469 6.29MB / 11.92MB 4.4s
+#6 sha256:e1f7d490169d660949e28a29d1d513760a431ac5cda9c666f3be44a4b7a42469 7.34MB / 11.92MB 5.0s
+#6 sha256:e1f7d490169d660949e28a29d1d513760a431ac5cda9c666f3be44a4b7a42469 8.39MB / 11.92MB 5.3s
+#6 sha256:e1f7d490169d660949e28a29d1d513760a431ac5cda9c666f3be44a4b7a42469 9.44MB / 11.92MB 5.7s
+#6 sha256:e1f7d490169d660949e28a29d1d513760a431ac5cda9c666f3be44a4b7a42469 10.49MB / 11.92MB 6.2s
+#6 sha256:e1f7d490169d660949e28a29d1d513760a431ac5cda9c666f3be44a4b7a42469 11.53MB / 11.92MB 6.5s
+#6 sha256:e1f7d490169d660949e28a29d1d513760a431ac5cda9c666f3be44a4b7a42469 11.92MB / 11.92MB 6.7s done
+#6 extracting sha256:e1f7d490169d660949e28a29d1d513760a431ac5cda9c666f3be44a4b7a42469
+#6 extracting sha256:e1f7d490169d660949e28a29d1d513760a431ac5cda9c666f3be44a4b7a42469 0.8s done
+#6 DONE 7.7s
+
+#6 [1/6] FROM docker.io/library/python:3.13-slim@sha256:57b29a7c050c4e679e4bea572e14b3965cf4b5839de2da49d55e49ffc4024f39
+#6 extracting sha256:1972997cb12722025e38722a7ac2d1f2526e93b32650511f0da9153772c4fa86 0.0s done
+#6 DONE 7.7s
+
+#7 [2/6] WORKDIR /app
+#7 DONE 0.0s
+
+#8 [3/6] COPY requirements.txt .
+#8 DONE 0.0s
+
+#9 [4/6] RUN pip install --no-cache-dir --upgrade 'pip>=26.2.2' 'setuptools>=84.2.1' && pip install --no-cache-dir -r requirements.txt
+#9 2.254 Requirement already satisfied: pip>=26.2.2 in /usr/local/lib/python3.13/site-packages (26.2.2)
+#9 4.017 Collecting setuptools>=84.2.1
+#9 5.274   Downloading setuptools-84.2.1-py3-none-any.whl.metadata (6.6 kB)
+#9 5.444 Downloading setuptools-84.2.1-py3-none-any.whl (876 kB)
+#9 9.012    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 876.3/876.3 kB 198.0 kB/s  0:00:03
+#9 9.212 Installing collected packages: setuptools
+#9 10.08 Successfully installed setuptools-84.2.1
+#9 10.08 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+#9 12.74 Collecting fastapi==0.159.1 (from -r requirements.txt (line 1))
+#9 12.85   Downloading fastapi-0.159.1-py3-none-any.whl.metadata (26 kB)
+#9 13.04 Collecting starlette==1.7.0 (from -r requirements.txt (line 2))
+#9 13.26   Downloading starlette-1.7.0-py3-none-any.whl.metadata (6.6 kB)
+#9 13.71 Collecting uvicorn==0.35.0 (from uvicorn[standard]==0.35.0->-r requirements.txt (line 3))
+#9 13.81   Downloading uvicorn-0.35.0-py3-none-any.whl.metadata (6.5 kB)
+#9 14.12 Collecting pydantic==2.11.7 (from -r requirements.txt (line 4))
+#9 14.32   Downloading pydantic-2.11.7-py3-none-any.whl.metadata (67 kB)
+#9 14.85 Collecting scikit-learn==1.7.1 (from -r requirements.txt (line 5))
+#9 15.34   Downloading scikit_learn-1.7.1-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (11 kB)
+#9 15.57 Collecting certifi>=2026.10.19 (from -r requirements.txt (line 6))
+#9 16.13   Downloading certifi-2026.10.19-py3-none-any.whl.metadata (2.5 kB)
+#9 16.26 Collecting urllib3>=2.8.0 (from -r requirements.txt (line 7))
+#9 16.32   Downloading urllib3-2.8.0-py3-none-any.whl.metadata (7.4 kB)
+#9 16.41 Collecting typing-extensions>=4.8.0 (from fastapi==0.159.1->-r requirements.txt (line 1))
+#9 16.44   Downloading typing_extensions-4.16.0-py3-none-any.whl.metadata (3.3 kB)
+#9 16.61 Collecting typing-inspection>=0.4.2 (from fastapi==0.159.1->-r requirements.txt (line 1))
+#9 16.80   Downloading typing_inspection-0.4.4-py3-none-any.whl.metadata (2.6 kB)
+#9 16.85 Collecting annotated-doc>=0.0.2 (from fastapi==0.159.1->-r requirements.txt (line 1))
+#9 16.87   Downloading annotated_doc-0.0.5-py3-none-any.whl.metadata (6.5 kB)
+#9 16.96 Collecting opentelemetry-api>=1.44.0 (from fastapi==0.159.1->-r requirements.txt (line 1))
+#9 17.69   Downloading opentelemetry_api-1.45.1-py3-none-any.whl.metadata (1.4 kB)
+#9 17.89 Collecting anyio<5,>=4.0.0 (from starlette==1.7.0->-r requirements.txt (line 2))
+#9 17.91   Downloading anyio-4.15.1-py3-none-any.whl.metadata (4.7 kB)
+#9 17.98 Collecting click>=7.0 (from uvicorn==0.35.0->uvicorn[standard]==0.35.0->-r requirements.txt (line 3))
+#9 18.00   Downloading click-8.5.0-py3-none-any.whl.metadata (2.6 kB)
+#9 18.15 Collecting h11>=0.8 (from uvicorn==0.35.0->uvicorn[standard]==0.35.0->-r requirements.txt (line 3))
+#9 18.59   Downloading h11-0.16.0-py3-none-any.whl.metadata (8.3 kB)
+#9 18.81 Collecting annotated-types>=0.6.0 (from pydantic==2.11.7->-r requirements.txt (line 4))
+#9 18.86   Downloading annotated_types-0.8.0-py3-none-any.whl.metadata (15 kB)
+#9 21.15 Collecting pydantic-core==2.33.2 (from pydantic==2.11.7->-r requirements.txt (line 4))
+#9 21.39   Downloading pydantic_core-2.33.2-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (6.8 kB)
+#9 21.98 Collecting numpy>=1.22.0 (from scikit-learn==1.7.1->-r requirements.txt (line 5))
+#9 22.01   Downloading numpy-2.5.4-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (6.6 kB)
+#9 22.49 Collecting scipy>=1.8.0 (from scikit-learn==1.7.1->-r requirements.txt (line 5))
+#9 22.63   Downloading scipy-1.18.1-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (62 kB)
+#9 22.78 Collecting joblib>=1.2.0 (from scikit-learn==1.7.1->-r requirements.txt (line 5))
+#9 22.81   Downloading joblib-1.6.0-py3-none-any.whl.metadata (6.5 kB)
+#9 22.89 Collecting threadpoolctl>=3.1.0 (from scikit-learn==1.7.1->-r requirements.txt (line 5))
+#9 22.92   Downloading threadpoolctl-3.7.0-py3-none-any.whl.metadata (24 kB)
+#9 23.13 Collecting httptools>=0.6.3 (from uvicorn[standard]==0.35.0->-r requirements.txt (line 3))
+#9 23.50   Downloading httptools-0.9.0-cp313-cp313-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl.metadata (3.5 kB)
+#9 23.66 Collecting python-dotenv>=0.13 (from uvicorn[standard]==0.35.0->-r requirements.txt (line 3))
+#9 23.68   Downloading python_dotenv-1.2.4-py3-none-any.whl.metadata (29 kB)
+#9 23.80 Collecting pyyaml>=5.1 (from uvicorn[standard]==0.35.0->-r requirements.txt (line 3))
+#9 23.82   Downloading pyyaml-6.0.3-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (2.4 kB)
+#9 23.95 Collecting uvloop>=0.15.1 (from uvicorn[standard]==0.35.0->-r requirements.txt (line 3))
+#9 24.01   Downloading uvloop-0.23.0-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (5.1 kB)
+#9 24.20 Collecting watchfiles>=0.13 (from uvicorn[standard]==0.35.0->-r requirements.txt (line 3))
+#9 24.27   Downloading watchfiles-1.3.0-cp310-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (4.9 kB)
+#9 24.64 Collecting websockets>=10.4 (from uvicorn[standard]==0.35.0->-r requirements.txt (line 3))
+#9 25.08   Downloading websockets-17.3-cp313-cp313-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl.metadata (6.3 kB)
+#9 25.31 Collecting idna>=2.8 (from anyio<5,>=4.0.0->starlette==1.7.0->-r requirements.txt (line 2))
+#9 25.66   Downloading idna-3.20-py3-none-any.whl.metadata (7.2 kB)
+#9 25.81 Collecting cloudpickle>=3.0 (from joblib>=1.2.0->scikit-learn==1.7.1->-r requirements.txt (line 5))
+#9 25.85   Downloading cloudpickle-3.1.2-py3-none-any.whl.metadata (7.1 kB)
+#9 25.92 Downloading fastapi-0.159.1-py3-none-any.whl (149 kB)
+#9 26.00 Downloading starlette-1.7.0-py3-none-any.whl (78 kB)
+#9 26.04 Downloading uvicorn-0.35.0-py3-none-any.whl (66 kB)
+#9 26.12 Downloading pydantic-2.11.7-py3-none-any.whl (444 kB)
+#9 26.34 Downloading scikit_learn-1.7.1-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (9.4 MB)
+#9 45.03    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 9.4/9.4 MB 494.0 kB/s  0:00:18
+#9 45.05 Downloading pydantic_core-2.33.2-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (2.0 MB)
+#9 50.17    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.0/2.0 MB 360.0 kB/s  0:00:05
+#9 50.19 Downloading anyio-4.15.1-py3-none-any.whl (132 kB)
+#9 50.27 Downloading certifi-2026.10.19-py3-none-any.whl (136 kB)
+#9 50.68 Downloading urllib3-2.8.0-py3-none-any.whl (135 kB)
+#9 51.20 Downloading annotated_doc-0.0.5-py3-none-any.whl (5.3 kB)
+#9 51.23 Downloading annotated_types-0.8.0-py3-none-any.whl (13 kB)
+#9 51.27 Downloading click-8.5.0-py3-none-any.whl (125 kB)
+#9 51.38 Downloading h11-0.16.0-py3-none-any.whl (37 kB)
+#9 51.52 Downloading httptools-0.9.0-cp313-cp313-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl (520 kB)
+#9 52.12 Downloading idna-3.20-py3-none-any.whl (69 kB)
+#9 52.22 Downloading joblib-1.6.0-py3-none-any.whl (306 kB)
+#9 54.61 Downloading cloudpickle-3.1.2-py3-none-any.whl (22 kB)
+#9 54.64 Downloading numpy-2.5.4-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (16.7 MB)
+#9 84.90    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 16.7/16.7 MB 549.7 kB/s  0:00:30
+#9 84.92 Downloading opentelemetry_api-1.45.1-py3-none-any.whl (60 kB)
+#9 85.11 Downloading python_dotenv-1.2.4-py3-none-any.whl (23 kB)
+#9 85.14 Downloading pyyaml-6.0.3-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (801 kB)
+#9 85.82    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 801.6/801.6 kB 1.3 MB/s  0:00:00
+#9 85.84 Downloading scipy-1.18.1-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (35.3 MB)
+#9 168.9    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 35.3/35.3 MB 452.4 kB/s  0:01:23
+#9 168.9 Downloading threadpoolctl-3.7.0-py3-none-any.whl (26 kB)
+#9 169.2 Downloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+#9 169.3 Downloading typing_inspection-0.4.4-py3-none-any.whl (14 kB)
+#9 169.3 Downloading uvloop-0.23.0-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (4.5 MB)
+#9 183.9    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4.5/4.5 MB 318.1 kB/s  0:00:14
+#9 184.0 Downloading watchfiles-1.3.0-cp310-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (458 kB)
+#9 185.9 Downloading websockets-17.3-cp313-cp313-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl (225 kB)
+#9 186.7 Installing collected packages: websockets, uvloop, urllib3, typing-extensions, threadpoolctl, pyyaml, python-dotenv, numpy, idna, httptools, h11, cloudpickle, click, certifi, annotated-types, annotated-doc, uvicorn, typing-inspection, scipy, pydantic-core, opentelemetry-api, joblib, anyio, watchfiles, starlette, scikit-learn, pydantic, fastapi
+#9 205.3 
+#9 205.3 Successfully installed annotated-doc-0.0.5 annotated-types-0.8.0 anyio-4.15.1 certifi-2026.10.19 click-8.5.0 cloudpickle-3.1.2 fastapi-0.159.1 h11-0.16.0 httptools-0.9.0 idna-3.20 joblib-1.6.0 numpy-2.5.4 opentelemetry-api-1.45.1 pydantic-2.11.7 pydantic-core-2.33.2 python-dotenv-1.2.4 pyyaml-6.0.3 scikit-learn-1.7.1 scipy-1.18.1 starlette-1.7.0 threadpoolctl-3.7.0 typing-extensions-4.16.0 typing-inspection-0.4.4 urllib3-2.8.0 uvicorn-0.35.0 uvloop-0.23.0 watchfiles-1.3.0 websockets-17.3
+#9 205.3 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+#9 DONE 205.7s
+
+#10 [5/6] COPY app ./app
+#10 DONE 0.1s
+
+#11 [6/6] RUN useradd --create-home --uid 10001 skillbridge
+#11 DONE 0.3s
+
+#12 exporting to image
+#12 exporting layers
+#12 exporting layers 19.7s done
+#12 exporting manifest sha256:ccd50dc4a6fa7076204d01b7e7fbb672ad6cd18038c4c1e784dd005bcd2c1693 0.0s done
+#12 exporting config sha256:e683d7e3bbffdc9fc3ea96a58caf778e8202382903b13f37634a21efe051055f 0.0s done
+#12 exporting attestation manifest sha256:487e22c947ea8bc6e66fd5f62d437c68af51abcd50a612c153d956840a293b07 0.0s done
+#12 exporting manifest list sha256:506a736f15911ee1022e88fde9a263a71cc67351d702b384ee12410c02d9b14a 0.0s done
+#12 naming to docker.io/library/skillbridge-major-audit-ai:latest
+#12 naming to docker.io/library/skillbridge-major-audit-ai:latest done
+#12 unpacking to docker.io/library/skillbridge-major-audit-ai:latest
+#12 unpacking to docker.io/library/skillbridge-major-audit-ai:latest 4.6s done
+#12 DONE 24.4s

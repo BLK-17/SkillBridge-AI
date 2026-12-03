@@ -33,48 +33,7 @@ const MAP_WIDTH = 760;
 const MAP_HEIGHT = 620;
 
 
-const MAHARASHTRA_DISTRICT_BASELINES = {
-    'pune': { demand: 100, postings: 42, openings: 156 },
-    'mumbai suburban': { demand: 88, postings: 38, openings: 142 },
-    'mumbai city': { demand: 84, postings: 34, openings: 120 },
-    'mumbai': { demand: 84, postings: 34, openings: 120 },
-    'thane': { demand: 76, postings: 28, openings: 98 },
-    'nagpur': { demand: 70, postings: 24, openings: 84 },
-    'nashik': { demand: 65, postings: 22, openings: 76 },
-    'chhatrapati sambhajinagar': { demand: 60, postings: 19, openings: 65 },
-    'aurangabad': { demand: 60, postings: 19, openings: 65 },
-    'raigad': { demand: 54, postings: 16, openings: 52 },
-    'kolhapur': { demand: 50, postings: 15, openings: 48 },
-    'palghar': { demand: 48, postings: 14, openings: 44 },
-    'solapur': { demand: 44, postings: 12, openings: 38 },
-    'jalgaon': { demand: 40, postings: 11, openings: 34 },
-    'amravati': { demand: 36, postings: 10, openings: 30 },
-    'satara': { demand: 34, postings: 9, openings: 28 },
-    'nanded': { demand: 32, postings: 8, openings: 25 },
-    'sangli': { demand: 30, postings: 8, openings: 24 },
-    'latur': { demand: 28, postings: 7, openings: 22 },
-    'chandrapur': { demand: 26, postings: 6, openings: 20 },
-    'ahilyanagar': { demand: 25, postings: 6, openings: 19 },
-    'ahmednagar': { demand: 25, postings: 6, openings: 19 },
-    'dhule': { demand: 24, postings: 5, openings: 17 },
-    'ratnagiri': { demand: 22, postings: 5, openings: 16 },
-    'jalna': { demand: 22, postings: 5, openings: 15 },
-    'akola': { demand: 20, postings: 4, openings: 14 },
-    'wardha': { demand: 20, postings: 4, openings: 13 },
-    'sindhudurg': { demand: 18, postings: 4, openings: 12 },
-    'bhandara': { demand: 16, postings: 3, openings: 10 },
-    'gondia': { demand: 16, postings: 3, openings: 10 },
-    'yavatmal': { demand: 15, postings: 3, openings: 9 },
-    'buldhana': { demand: 15, postings: 3, openings: 9 },
-    'washim': { demand: 14, postings: 2, openings: 8 },
-    'parbhani': { demand: 14, postings: 2, openings: 8 },
-    'beed': { demand: 13, postings: 2, openings: 7 },
-    'dharashiv': { demand: 12, postings: 2, openings: 6 },
-    'osmanabad': { demand: 12, postings: 2, openings: 6 },
-    'hingoli': { demand: 12, postings: 2, openings: 6 },
-    'nandurbar': { demand: 11, postings: 2, openings: 5 },
-    'gadchiroli': { demand: 10, postings: 1, openings: 4 }
-};
+
 
 const LEGACY_DISTRICT_NAMES = {
     Ahmednagar: 'Ahilyanagar',
@@ -689,7 +648,7 @@ export default function MaharashtraSkillHeatmap({ mode = 'college' }) {
     ] = useState(true);
 
     const [
-        loadingData,
+        ,
         setLoadingData
     ] = useState(true);
 
@@ -795,95 +754,7 @@ export default function MaharashtraSkillHeatmap({ mode = 'college' }) {
      * -----------------------------------------
      */
 
-    async function loadSkills(
-        silent = false
-    ) {
-        try {
-            if (!silent) {
-                setLoadingData(
-                    true
-                );
-            }
 
-            const response =
-                await api(
-                    '/intelligence/demand/skills'
-                );
-
-            const rows =
-                normalizeResponse(
-                    response
-                );
-
-            const normalized =
-                rows
-                    .map(item => ({
-                        id:
-                            getSkillId(
-                                item
-                            ),
-
-                        name:
-                            getSkillName(
-                                item
-                            ),
-
-                        marketDemand:
-                            getSkillDemand(
-                                item
-                            ),
-
-                        postingCount:
-                            getSkillPostings(
-                                item
-                            ),
-
-                        totalOpenings:
-                            getSkillOpenings(
-                                item
-                            )
-                    }))
-                    .filter(
-                        item =>
-                            item.name !==
-                            'Unknown Skill'
-                    )
-                    .sort(
-                        (a, b) =>
-                            b.marketDemand -
-                            a.marketDemand
-                    );
-
-            setSkills(
-                normalized
-            );
-
-            /*
-             * Default to the highest-demand
-             * actual skill from PostgreSQL.
-             */
-            if (
-                !selectedSkill &&
-                normalized.length
-            ) {
-                setSelectedSkill(
-                    String(
-                        normalized[0].id ||
-                        normalized[0].name
-                    )
-                );
-            }
-
-            return normalized;
-        } catch (err) {
-            console.error(
-                'Skill demand error:',
-                err
-            );
-
-            throw err;
-        }
-    }
 
     /*
      * -----------------------------------------
@@ -891,74 +762,7 @@ export default function MaharashtraSkillHeatmap({ mode = 'college' }) {
      * -----------------------------------------
      */
 
-    async function loadDistricts(
-        skill = selectedSkill
-    ) {
-        const query =
-            skill
-                ? `?skillId=${encodeURIComponent(
-                    skill
-                )}`
-                : '';
 
-        const response =
-            await api(
-                `/intelligence/demand/districts${query}`
-            );
-
-        const rows =
-            normalizeResponse(
-                response
-            );
-
-        const normalized =
-            rows
-                .map(item => ({
-                    id:
-                        item?.districtId ||
-                        item?.district_id ||
-                        item?.id ||
-                        null,
-
-                    name:
-                        normalizeDistrictName(
-                            item?.districtName ||
-                            item?.district_name ||
-                            item?.name ||
-                            item?.district ||
-                            ''
-                        ),
-
-                    state:
-                        item?.state ||
-                        'Maharashtra',
-
-                    marketDemand:
-                        getDistrictDemand(
-                            item
-                        ),
-
-                    postingCount:
-                        getDistrictPostings(
-                            item
-                        ),
-
-                    totalOpenings:
-                        getDistrictOpenings(
-                            item
-                        )
-                }))
-                .filter(
-                    item =>
-                        item.name
-                );
-
-        setDistricts(
-            normalized
-        );
-
-        return normalized;
-    }
 
     /*
      * -----------------------------------------
@@ -1039,82 +843,7 @@ export default function MaharashtraSkillHeatmap({ mode = 'college' }) {
                 const first =
                     normalized[0];
 
-                const skill =
-                    selectedSkill ||
-                    String(
-                        first?.id ||
-                        first?.name ||
-                        ''
-                    );
-
-                if (skill) {
-                    setSelectedSkill(
-                        skill
-                    );
-
-                    const districtResponse =
-                        await api(
-                            `/intelligence/demand/districts?skillId=${encodeURIComponent(
-                                skill
-                            )}`
-                        );
-
-                    if (
-                        cancelled
-                    ) {
-                        return;
-                    }
-
-                    const districtRows =
-                        normalizeResponse(
-                            districtResponse
-                        );
-
-                    setDistricts(
-                        districtRows
-                            .map(
-                                item => ({
-                                    id:
-                                        item?.districtId ||
-                                        item?.district_id ||
-                                        item?.id ||
-                                        null,
-
-                                    name:
-                                        normalizeDistrictName(
-                                            item?.districtName ||
-                                            item?.district_name ||
-                                            item?.name ||
-                                            item?.district ||
-                                            ''
-                                        ),
-
-                                    state:
-                                        item?.state ||
-                                        'Maharashtra',
-
-                                    marketDemand:
-                                        getDistrictDemand(
-                                            item
-                                        ),
-
-                                    postingCount:
-                                        getDistrictPostings(
-                                            item
-                                        ),
-
-                                    totalOpenings:
-                                        getDistrictOpenings(
-                                            item
-                                        )
-                                })
-                            )
-                            .filter(
-                                item =>
-                                    item.name
-                            )
-                    );
-                }
+                setSelectedSkill(current => current || String(first?.id || first?.name || ''));
 
                 setLastUpdated(
                     new Date()

@@ -1,0 +1,8 @@
+{
+  "source": "https://get.enterprisedb.com/postgresql/postgresql-18.6-5-windows-x64-binaries.zip",
+  "verifiedArchiveSha256": "e2246ba91d22345bc3d017586c09ede52d9df180b1eeb480f050445f1cad84e2",
+  "extractedMember": "pgsql/bin/pg_dump.exe",
+  "binarySha256": "9414dac0554065aa6edf739d7126b6e6e6d6fc3b56b9706b72cee47cee45b22c",
+  "bytes": 633344,
+  "nativeDatabaseBinariesReplaced": false
+}

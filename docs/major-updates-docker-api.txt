@@ -1,0 +1,54 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 345B 0.0s done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/node:22-alpine
+#2 ...
+
+#3 [auth] library/node:pull token for registry-1.docker.io
+#3 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/node:22-alpine
+#2 DONE 3.4s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 182B 0.0s done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 908.51kB 0.1s done
+#5 DONE 0.1s
+
+#6 [1/7] FROM docker.io/library/node:22-alpine@sha256:fe4f6d74e20370acb04ad889077d14d0f64a9c8ea6a42bc60cddf1e844699914
+#6 resolve docker.io/library/node:22-alpine@sha256:fe4f6d74e20370acb04ad889077d14d0f64a9c8ea6a42bc60cddf1e844699914 0.1s done
+#6 DONE 0.1s
+
+#7 [4/7] COPY apps/api/package.json apps/api/package.json
+#7 CACHED
+
+#8 [5/7] COPY apps/web/package.json apps/web/package.json
+#8 CACHED
+
+#9 [2/7] WORKDIR /app
+#9 CACHED
+
+#10 [3/7] COPY package.json package-lock.json ./
+#10 CACHED
+
+#11 [6/7] RUN npm ci --workspace apps/api --omit=dev
+#11 CACHED
+
+#12 [7/7] COPY apps/api/src ./apps/api/src
+#12 DONE 0.1s
+
+#13 exporting to image
+#13 exporting layers 0.1s done
+#13 exporting manifest sha256:c7b571e528efecd40b9291b123deaf7701e95c430ef43869f04efcc7b612c2c1 0.0s done
+#13 exporting config sha256:743e06dabe4df2f0a5715c249782a47a8497df83fc5d940194e0e2834dc28cd1 0.0s done
+#13 exporting attestation manifest sha256:586b6d6e6b4088f414b2114c5104da38985d1962f94e6f699cda340ced67ff5d 0.0s done
+#13 exporting manifest list sha256:edab3c7ee5bd013228b40890a8cc287d1a210c1b4d1eb4936b1ebc64de2994c8 0.0s done
+#13 naming to docker.io/library/skillbridge-major-audit-api:latest done
+#13 unpacking to docker.io/library/skillbridge-major-audit-api:latest 0.0s done
+#13 DONE 0.3s

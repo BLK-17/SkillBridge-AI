@@ -1,0 +1,8 @@
+Provider | Model | Status | HTTP | Latency | Error Type
+-------- | ----- | ------ | ---- | ------- | ----------
+Groq | openai/gpt-oss-20b | OK | 200 | 1386ms | -
+NVIDIA | nvidia/nemotron-3.5-lightning-30b-a3b | OK | 200 | 3148ms | -
+OpenRouter | nvidia/nemotron-3.5-super-vl:free | FAILED | - | 30012ms | TIMEOUT
+Diagnostics: {"provider":"openrouter","providerCode":null,"providerType":null,"retryAfterMs":0,"requiresAccountReview":false,"rateLimits":{}}
+Gemini | gemini-2.5-flash | FAILED | 503 | 2069ms | SERVER_ERROR
+Diagnostics: {"provider":"gemini","providerCode":"503","providerType":null,"retryAfterMs":0,"requiresAccountReview":false,"rateLimits":{}}

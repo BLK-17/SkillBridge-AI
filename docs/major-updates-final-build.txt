@@ -1,0 +1,64 @@
+npm notice run build
+npm notice run npm --workspace apps/web run build && npm --workspace apps/api run build
+npm notice run skillbridge-web@1.0.0 build
+npm notice run vite build
+vite v8.3.5 building client environment for production...
+transforming...
+✓ 1632 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                     0.60 kB │ gzip:  0.35 kB
+dist/assets/career-tools-4eisSFIS.css               1.06 kB │ gzip:  0.47 kB
+dist/assets/practice-workspace-DjCMp7iT.css         2.62 kB │ gzip:  0.86 kB
+dist/assets/Login-Cw0o_x-A.css                      4.85 kB │ gzip:  1.54 kB
+dist/assets/DynamicSkillGraph-lITwwAa5.css          6.35 kB │ gzip:  1.86 kB
+dist/assets/MaharashtraSkillHeatmap-C-PxCJPm.css   15.52 kB │ gzip:  3.85 kB
+dist/assets/DigitalSkillPassport-DxeVuI5z.css      18.82 kB │ gzip:  4.04 kB
+dist/assets/Student-XKSusatq.css                   62.40 kB │ gzip: 10.83 kB
+dist/assets/Roadmap-BJb7PKQU.css                   65.16 kB │ gzip: 11.50 kB
+dist/assets/index-DozqQRFi.css                     70.98 kB │ gzip: 14.29 kB
+dist/assets/chevron-up-BJWUnCdA.js                  0.11 kB │ gzip:  0.13 kB
+dist/assets/circle-Df2qMKO2.js                      0.11 kB │ gzip:  0.12 kB
+dist/assets/play-DHvcWzSJ.js                        0.12 kB │ gzip:  0.14 kB
+dist/assets/code-xml-AlrQaWfX.js                    0.19 kB │ gzip:  0.16 kB
+dist/assets/useEventCallback-B-Qxti6a.js            0.21 kB │ gzip:  0.18 kB
+dist/assets/activity-CyBexxJu.js                    0.22 kB │ gzip:  0.19 kB
+dist/assets/copy-BGM3_42m.js                        0.22 kB │ gzip:  0.19 kB
+dist/assets/database-BNJ40zCW.js                    0.23 kB │ gzip:  0.19 kB
+dist/assets/camera-Cwzu0uzY.js                      0.23 kB │ gzip:  0.20 kB
+dist/assets/external-link-BSpwqtgU.js               0.23 kB │ gzip:  0.19 kB
+dist/assets/eye-DSYMlK5n.js                         0.24 kB │ gzip:  0.19 kB
+dist/assets/award-DKRhrQQs.js                       0.26 kB │ gzip:  0.21 kB
+dist/assets/server-CC37IyUn.js                      0.32 kB │ gzip:  0.20 kB
+dist/assets/building-2-CmPndAS1.js                  0.42 kB │ gzip:  0.24 kB
+dist/assets/Achievements-B2raGyJW.js                2.25 kB │ gzip:  0.99 kB
+dist/assets/career-tools--7MzB9Ev.js                2.49 kB │ gzip:  1.00 kB
+dist/assets/Register-Ipae_E2N.js                    4.33 kB │ gzip:  1.49 kB
+dist/assets/CareerSimulator-CvWzjPnP.js             5.42 kB │ gzip:  2.01 kB
+dist/assets/Login-DYqCWWB7.js                       5.63 kB │ gzip:  2.26 kB
+dist/assets/DynamicSkillGraph-CsiMNXkg.js           8.12 kB │ gzip:  2.94 kB
+dist/assets/jsx-runtime-BiX_BIZ9.js                 8.56 kB │ gzip:  3.26 kB
+dist/assets/SkillIntelligence-CmX6pDXC.js           9.02 kB │ gzip:  2.33 kB
+dist/assets/SmartInterviewKit-B-Ruwbqz.js          12.67 kB │ gzip:  3.59 kB
+dist/assets/StudentProfile-AxMzosxa.js             13.23 kB │ gzip:  3.91 kB
+dist/assets/MaharashtraSkillHeatmap-CWrPKtmn.js    32.15 kB │ gzip:  9.21 kB
+dist/assets/DigitalSkillPassport-DQIIsaq3.js       34.79 kB │ gzip: 10.99 kB
+dist/assets/MockInterview-Bl6Ge5TB.js              40.33 kB │ gzip: 11.28 kB
+dist/assets/ProjectLab-2rz63zCk.js                 59.52 kB │ gzip: 18.60 kB
+dist/assets/Industry-Nns9VrvU.js                   67.88 kB │ gzip: 14.60 kB
+dist/assets/Student-CkSXnjwF.js                    78.21 kB │ gzip: 19.77 kB
+dist/assets/Roadmap-UQr6INFL.js                   110.89 kB │ gzip: 36.97 kB
+dist/assets/College-C1qRuHaq.js                   148.01 kB │ gzip: 32.29 kB
+dist/assets/index-CDw1RL4a.js                     281.41 kB │ gzip: 89.66 kB
+
+✓ built in 4.09s
+[PLUGIN_TIMINGS] JavaScript callbacks ran for 1.9s of this 4.1s build (47%).
+1 callback is listed without a time. Its calls overlapped, so the time inside one call includes work from other calls. To find its cost, profile the build with `node --cpu-prof`:
+  - plugin vite:css transform (15 calls)
+See https://rolldown.rs/reference/InputOptions.checks#bundlertimings for more details.
+
+npm notice run skillbridge-api@2.0.0 build
+npm notice run npm run check
+npm notice run skillbridge-api@2.0.0 check
+npm notice run node ../../scripts/check-api-syntax.mjs
+API syntax: 55/55 files passed.

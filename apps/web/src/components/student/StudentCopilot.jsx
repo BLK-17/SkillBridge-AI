@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Bot, ChevronDown, RotateCcw, Send, Sparkles, Trash2, X } from 'lucide-react';
 import { api } from '../../lib/api';
+import { createInterviewRequests } from '../../lib/interviewRequests';
+import { copilotResponseMessage, receivedTime } from '../../lib/outputClarity';
 
 const INITIAL_MESSAGE = `Hi! I'm your SkillBridge Student Copilot.\n\nI can help you understand your skills, career roadmap, interview preparation, and job readiness using your SkillBridge data.\n\nWhat would you like help with?`;
 
@@ -15,6 +17,19 @@ const QUICK_ACTIONS = [
     { label: 'Open roadmap', action: 'roadmap' }
 ];
 
+export function CopilotMessage({ message }) {
+    const received = receivedTime(message.receivedAt);
+    return <div className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+        <div className={`max-w-[88%] rounded-xl px-3 py-2 text-xs leading-relaxed ${message.role === 'user' ? 'bg-emerald-600 text-white' : 'border border-slate-200 bg-white text-slate-700'}`}>
+            <p className="whitespace-pre-line">{message.text}</p>
+            {message.role === 'assistant' && message.provenance && <footer className="mt-2 border-t border-slate-100 pt-2 text-[10px] leading-relaxed text-slate-500">
+                <span className="block font-semibold">{message.provenance.label}</span>
+                {received && <span>Received <time dateTime={received.dateTime}>{received.label}</time> in this browser</span>}
+            </footer>}
+        </div>
+    </div>;
+}
+
 export default function StudentCopilot({ navigate }) {
     const [open, setOpen] = useState(false);
     const [messages, setMessages] = useState([]);
@@ -23,6 +38,9 @@ export default function StudentCopilot({ navigate }) {
     const [error, setError] = useState('');
     const [lastPrompt, setLastPrompt] = useState('');
     const inputRef = useRef(null);
+    const [requests] = useState(() => createInterviewRequests());
+
+    useEffect(() => () => requests.cancel(), [requests]);
 
     useEffect(() => {
         if (open) inputRef.current?.focus();
@@ -33,9 +51,9 @@ export default function StudentCopilot({ navigate }) {
         setMessages((current) => current.length ? current : [{ role: 'assistant', text: INITIAL_MESSAGE }]);
     };
 
-    const sendMessage = async (prompt = draft) => {
+    const sendMessage = (prompt = draft) => {
         const message = String(prompt || '').trim();
-        if (!message || loading) return;
+        if (!message || loading || requests.pending) return;
 
         setLastPrompt(message);
         setDraft('');
@@ -43,21 +61,30 @@ export default function StudentCopilot({ navigate }) {
         setMessages((current) => [...current, { role: 'user', text: message }]);
         setLoading(true);
 
-        try {
-            const result = await api('/ai/student-copilot', {
+        return requests.run({
+            message: 'The Copilot response timed out. Please retry your question.',
+            request: signal => api('/ai/student-copilot', {
                 method: 'POST',
+                signal,
                 body: JSON.stringify({ message })
-            });
-            setMessages((current) => [
+            }),
+            onValue: result => setMessages((current) => [
                 ...current,
-                { role: 'assistant', text: result?.answer || 'I do not have enough SkillBridge data to determine that yet.' }
-            ]);
-        } catch (requestError) {
-            console.error('Student Copilot request failed:', requestError);
-            setError('I\'m temporarily unable to reach the AI service. Please try again.');
-        } finally {
-            setLoading(false);
-        }
+                copilotResponseMessage(result)
+            ]),
+            onError: requestError => setError(requestError.code === 'INTERVIEW_REQUEST_TIMEOUT'
+                ? 'The Copilot response timed out. Please retry your question.'
+                : 'I\'m temporarily unable to reach the AI service. Please try again.'),
+            onSettled: () => setLoading(false)
+        })?.promise;
+    };
+
+    const clearConversation = () => {
+        requests.cancel();
+        setLoading(false);
+        setMessages([{ role: 'assistant', text: INITIAL_MESSAGE }]);
+        setError('');
+        setLastPrompt('');
     };
 
     const handleQuickAction = (action) => {
@@ -105,7 +132,7 @@ export default function StudentCopilot({ navigate }) {
                     <button type="button" onClick={() => setOpen(false)} aria-label="Minimize Student Copilot" title="Minimize" className="rounded-lg p-1.5 text-slate-300 hover:bg-white/10 hover:text-white focus:outline-none focus:ring-2 focus:ring-emerald-300">
                         <ChevronDown size={17} />
                     </button>
-                    <button type="button" onClick={() => { setMessages([]); setError(''); }} aria-label="Clear Student Copilot conversation" title="Clear conversation" className="rounded-lg p-1.5 text-slate-300 hover:bg-white/10 hover:text-white focus:outline-none focus:ring-2 focus:ring-emerald-300">
+                    <button type="button" onClick={clearConversation} aria-label="Clear Student Copilot conversation" title="Clear conversation" className="rounded-lg p-1.5 text-slate-300 hover:bg-white/10 hover:text-white focus:outline-none focus:ring-2 focus:ring-emerald-300">
                         <Trash2 size={15} />
                     </button>
                     <button type="button" onClick={() => setOpen(false)} aria-label="Close Student Copilot" title="Close" className="rounded-lg p-1.5 text-slate-300 hover:bg-white/10 hover:text-white focus:outline-none focus:ring-2 focus:ring-emerald-300">
@@ -115,13 +142,7 @@ export default function StudentCopilot({ navigate }) {
             </header>
 
             <div className="max-h-[min(30rem,60vh)] space-y-3 overflow-y-auto bg-slate-50 px-3 py-3" aria-live="polite">
-                {messages.map((message, index) => (
-                    <div key={`${message.role}-${index}`} className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                        <p className={`max-w-[88%] whitespace-pre-line rounded-xl px-3 py-2 text-xs leading-relaxed ${message.role === 'user' ? 'bg-emerald-600 text-white' : 'border border-slate-200 bg-white text-slate-700'}`}>
-                            {message.text}
-                        </p>
-                    </div>
-                ))}
+                {messages.map((message, index) => <CopilotMessage key={`${message.role}-${index}`} message={message} />)}
                 {loading && <p className="text-xs text-slate-500">Student Copilot is checking your SkillBridge data...</p>}
                 {error && (
                     <div role="alert" className="flex items-center justify-between gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">

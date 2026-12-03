@@ -1,0 +1,52 @@
+npm notice run build
+npm notice run npm --workspace apps/web run build && npm --workspace apps/api run build
+npm notice run skillbridge-web@1.0.0 build
+npm notice run vite build
+vite v8.3.5 building client environment for production...
+transforming...
+Rolldown panicked. This is a bug in Rolldown, not your code.
+
+thread 'rolldown-worker' (22324) panicked at C:\Users\runneradmin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\oxc_allocator-0.155.0\src\arena\utils.rs:112:5:
+out of memory
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+Please report this issue at: https://github.com/rolldown/rolldown/issues/new?template=panic_report.yml
+
+
+#
+# Fatal process out of memory: Zone
+#
+----- Native stack trace -----
+
+ 1: 00007FF751F84BB7 
+ 2: 00007FF751E553FF 
+ 3: 00007FF753158576 
+ 4: 00007FF752ADF2D1 
+ 5: 00007FF7525C0B9B 
+ 6: 00007FF752336827 
+ 7: 00007FF75361E85C 
+ 8: 00007FF75361EB52 
+ 9: 00007FF753618F33 
+10: 00007FF75364B3AB 
+11: 00007FF75363974C 
+12: 00007FF75360F129 
+13: 00007FF75360CCA7 
+14: 00007FF75360C2AD 
+15: 00007FF753652045 
+16: 00007FF753278D92 
+17: 00007FF753272BAA 
+18: 00007FF752A5C524 
+19: 00007FF752A23022 
+20: 00007FF752CE5856 
+21: 00007FF751E581A0 
+22: 00007FF751FE45F3 
+23: 00007FF753870E0B 
+24: 00007FFAF67A257D 
+25: 00007FFAF764AF08 
+npm error Lifecycle script `build` failed with error:
+npm error code 2147483651
+npm error path C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\apps\web
+npm error workspace skillbridge-web@1.0.0
+npm error location C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\apps\web
+npm error command failed
+npm error command C:\Windows\system32\cmd.exe /d /s /c vite build

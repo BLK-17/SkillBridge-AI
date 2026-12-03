@@ -1,0 +1,170 @@
+TAP version 13
+# Subtest: personal skill updates cannot rewrite shared catalog metadata or attest their own source
+not ok 1 - personal skill updates cannot rewrite shared catalog metadata or attest their own source
+  ---
+  duration_ms: 645.7772
+  type: 'test'
+  location: 'C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\apps\\api\\src\\tests\\ultraAudit.test.js:46:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    case variations must resolve the existing canonical skill
+    
+    2 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/tests/ultraAudit.test.js:50:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: a proficiency estimate alone never marks learning activity completed
+not ok 2 - a proficiency estimate alone never marks learning activity completed
+  ---
+  duration_ms: 1.1101
+  type: 'test'
+  location: 'C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\apps\\api\\src\\tests\\ultraAudit.test.js:56:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'completed'
+    - 'available'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'available'
+  actual: 'completed'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/tests/ultraAudit.test.js:61:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: unknown end actions cannot complete an unanswered interview
+not ok 3 - unknown end actions cannot complete an unanswered interview
+  ---
+  duration_ms: 23.5481
+  type: 'test'
+  location: 'C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\apps\\api\\src\\tests\\ultraAudit.test.js:66:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    200 !== 400
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 400
+  actual: 200
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/tests/ultraAudit.test.js:69:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: early termination reports recorded evidence without invented praise or AI attribution
+not ok 4 - early termination reports recorded evidence without invented praise or AI attribution
+  ---
+  duration_ms: 30.3937
+  type: 'test'
+  location: 'C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\apps\\api\\src\\tests\\ultraAudit.test.js:73:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    true !== false
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: false
+  actual: true
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/tests/ultraAudit.test.js:77:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: evaluation never revives a terminated interview even when five responses exist
+not ok 5 - evaluation never revives a terminated interview even when five responses exist
+  ---
+  duration_ms: 947.5378
+  type: 'test'
+  location: 'C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\apps\\api\\src\\tests\\ultraAudit.test.js:84:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    200 !== 409
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 409
+  actual: 200
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/tests/ultraAudit.test.js:86:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: interview operations enforce student permissions inside the AI router
+ok 6 - interview operations enforce student permissions inside the AI router
+  ---
+  duration_ms: 5.7996
+  type: 'test'
+  ...
+# [ERROR 0b70d3be-d51] requestId=— path=/college/project-reviews/ca4a720c-a5f4-4c21-8728-eb106d490b82/capstone Error: Invalid submission version.
+#     at fail (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/services/projectReviewService.js:5:50)
+#     at validateReview (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/services/projectReviewService.js:8:64)
+#     at reviewProject (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/services/projectReviewService.js:35:18)
+#     at file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/routes/projectReviews.js:20:30
+#     at Layer.handleRequest (C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\node_modules\\router\\lib\\layer.js:152:17)
+#     at next (C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\node_modules\\router\\lib\\route.js:157:13)
+#     at Route.dispatch (C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\node_modules\\router\\lib\\route.js:117:3)
+#     at handle (C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\node_modules\\router\\index.js:435:11)
+#     at Layer.handleRequest (C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\node_modules\\router\\lib\\layer.js:152:17)
+#     at C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\node_modules\\router\\index.js:295:15 {
+#   statusCode: 400
+# }
+# Subtest: invalid faculty reviews receive a client error through the actual production handler
+not ok 7 - invalid faculty reviews receive a client error through the actual production handler
+  ---
+  duration_ms: 17.9904
+  type: 'test'
+  location: 'C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\apps\\api\\src\\tests\\ultraAudit.test.js:95:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    500 !== 400
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 400
+  actual: 500
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/tests/ultraAudit.test.js:97:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 1
+# fail 6
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2326.0616

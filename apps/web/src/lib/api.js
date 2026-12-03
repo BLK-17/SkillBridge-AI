@@ -1,3 +1,4 @@
+import { createRequestCache } from './requestCache.js';
 const DEFAULT_API_URL =
     typeof window !== 'undefined' && window.location
         ? '/api'
@@ -47,7 +48,16 @@ const VALID_ROLES = new Set([
  * ============================================================
  */
 
-const _cache = new Map();
+const responseCache = createRequestCache();
+let cacheSession;
+
+function syncCacheSession() {
+    const currentSession = getToken();
+    if (currentSession !== cacheSession) {
+        responseCache.invalidate();
+        cacheSession = currentSession;
+    }
+}
 
 const CACHE_TTLS = {
     '/intelligence/':     60000,   // 60s — market data changes slowly
@@ -69,49 +79,23 @@ function getCacheTTL(path) {
  * Usage: const [data, setData] = useState(() => getCacheSync('/students/me'))
  */
 export function getCacheSync(path) {
-    const entry = _cache.get(path);
-    if (entry && Date.now() < entry.expiresAt) {
-        return entry.data;
-    }
-    return null;
+    syncCacheSession();
+    return responseCache.read(path)?.data ?? null;
 }
 
-/**
- * Fetch with cache. Returns cached data if within TTL.
- * Falls back to fresh fetch and caches the result.
- */
-export async function cachedFetch(path, options = {}) {
+export function cachedFetch(path, options = {}) {
+    syncCacheSession();
     const ttl = getCacheTTL(path);
-
-    // Check cache for GET requests
-    if (ttl > 0 && (!options.method || options.method === 'GET')) {
-        const cached = getCacheSync(path);
-        if (cached) return cached;
+    const method = String(options.method || 'GET').toUpperCase();
+    // Custom headers/signals may describe a distinct request or cancellation owner.
+    if (!ttl || method !== 'GET' || options.headers || options.signal || options.cache === 'no-store') {
+        return api(path, options);
     }
-
-    // Fetch fresh data
-    const data = await api(path, options);
-
-    // Cache the result if GET and cacheable
-    if (ttl > 0 && (!options.method || options.method === 'GET')) {
-        _cache.set(path, { data, expiresAt: Date.now() + ttl });
-    }
-
-    return data;
+    return responseCache.fetch(path, ttl, () => api(path, options));
 }
 
-/**
- * Invalidate cache entries matching a prefix pattern.
- * Call after POST/PUT/DELETE operations.
- */
 export function invalidateCache(prefix = '') {
-    if (!prefix) {
-        _cache.clear();
-        return;
-    }
-    for (const key of _cache.keys()) {
-        if (key.startsWith(prefix)) _cache.delete(key);
-    }
+    responseCache.invalidate(prefix);
 }
 
 
@@ -214,6 +198,7 @@ export function getToken() {
 
 
 export function setToken(token) {
+    invalidateCache();
 
     if (!token) {
 
@@ -231,6 +216,7 @@ export function setToken(token) {
 
 
 export function removeToken() {
+    invalidateCache();
 
     localStorage.removeItem(
         'skillbridge_token'
@@ -428,7 +414,7 @@ export function clearAuth(
     removeCurrentUser();
 
     /* Flush response cache on session end */
-    _cache.clear();
+    invalidateCache();
 
     if (notify) {
 
@@ -566,7 +552,7 @@ export async function api(
 
 
         throw new Error(
-            'Unable to connect to SkillBridge API. Make sure the API container is running.',
+            'We could not connect to SkillBridge. Check your connection and try again.',
             { cause: error }
         );
 
@@ -600,7 +586,7 @@ export async function api(
  */
 
     if (
-        response.status === 401
+        response.status === 401 && token === getToken()
     ) {
 
         clearAuth();
@@ -619,7 +605,7 @@ export async function api(
     ) {
 
         const message =
-            data?.error ||
+            (typeof data?.error === 'string' ? data.error : data?.error?.message) ||
             data?.message ||
             `Request failed (${response.status})`;
 
@@ -632,6 +618,7 @@ export async function api(
 
         error.status =
             response.status;
+        error.code = data?.error?.code || data?.code;
 
 
         error.data =
@@ -642,6 +629,8 @@ export async function api(
 
     }
 
+
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(String(options.method || 'GET').toUpperCase())) invalidateCache();
 
     return data;
 
@@ -773,10 +762,13 @@ export async function getMe() {
  * ============================================================
  */
 
-export function logout() {
-
+export async function logout() {
+    // Keep the current session available to retry if durable revocation fails.
+    const session = getToken();
+    await api('/auth/logout', { method: 'POST' });
+    if (getToken() !== session) return false;
     clearAuth();
-
+    return true;
 }
 
 

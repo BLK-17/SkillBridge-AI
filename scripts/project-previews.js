@@ -19,9 +19,18 @@ function createServer(port, name, renderHtml, apiHandler) {
 
         const url = new URL(req.url, `http://localhost:${port}`);
 
+        if (url.pathname.includes('/auth/')) {
+            res.writeHead(501, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ demo: true, error: 'Authentication is not implemented in this learning preview.' }));
+            return;
+        }
+
         if (apiHandler && (url.pathname.startsWith('/api') || url.pathname === '/predict' || url.pathname === '/health')) {
             let body = '';
-            req.on('data', chunk => { body += chunk; });
+            req.on('data', chunk => {
+                body += chunk;
+                if (Buffer.byteLength(body) > 65536) req.destroy();
+            });
             req.on('end', () => {
                 try {
                     const parsed = body ? JSON.parse(body) : {};
@@ -34,10 +43,10 @@ function createServer(port, name, renderHtml, apiHandler) {
         }
 
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-        res.end(renderHtml(port));
+        res.end(renderHtml(port).replace(/(<body\b[^>]*>)/, '$1<p style="padding:16px;background:#fff4cc;color:#17202a">Learning preview: illustrative sample data. This page does not prove a deployed backend, authentication or database connection.</p>'));
     });
 
-    server.listen(port, '0.0.0.0', () => {
+    server.listen(port, '127.0.0.1', () => {
         console.log(`[SkillBridge Live Output] ${name} listening on http://localhost:${port}`);
     });
 
@@ -182,23 +191,10 @@ createServer(3001, 'Truthy NestJS Enterprise API Explorer', (port) => `
     if (pathname === '/api/health') {
         res.end(JSON.stringify({
             status: 'ok',
-            framework: 'NestJS 10.x',
-            database: 'PostgreSQL 16 (TypeORM)',
-            active_connections: 4,
-            uptime_seconds: 1420
-        }));
-    } else if (pathname === '/api/auth/login') {
-        res.end(JSON.stringify({
-            message: 'Authentication successful',
-            accessToken: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJkODQ5ZmEyYi1h...[signed]',
-            refreshToken: '9f8b7a6c5d4e3f2a1b0c9d8e7f6a5b4c[sha256]',
-            expiresIn: 900,
-            user: {
-                id: 'd849fa2b-a05e-4c6e-8ff5-6c7b049d5ef3',
-                email: body.email || 'admin@truthy.com',
-                roles: ['SUPER_ADMIN'],
-                permissions: ['users.read', 'users.write', 'roles.manage']
-            }
+            demo: true,
+            framework: 'Node.js HTTP learning preview',
+            database: 'not_configured',
+            uptime_seconds: Math.round(process.uptime())
         }));
     } else if (pathname === '/api/users') {
         res.end(JSON.stringify({
@@ -323,11 +319,8 @@ createServer(3002, 'Ack NestJS & Prisma Architecture Explorer', (port) => `
         }));
     } else {
         res.end(JSON.stringify({
-            status: 'success',
-            action: 'token_rotated',
-            newAccessToken: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...[new_15m]',
-            newRefreshToken: 'c9a8b7e6d5...[new_7d]',
-            issuedAt: new Date().toISOString()
+            demo: true,
+            error: 'Preview endpoint not implemented'
         }));
     }
 });
@@ -362,7 +355,7 @@ createServer(8501, 'LangChain GenAI Apps Studio', (port) => `
           <select id="model-select" class="w-full bg-slate-800 border border-slate-700 rounded-lg p-2 text-slate-200">
             <option value="ollama">Ollama (Llama 3 Local 8B)</option>
             <option value="openai">OpenAI (GPT-4o)</option>
-            <option value="mistral">Mistral 7B Instruct</option>
+            <option value="gemini">Gemini 2.5 Flash</option>
           </select>
         </div>
 

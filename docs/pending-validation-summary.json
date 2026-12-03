@@ -1,0 +1,109 @@
+{
+  "validationDate": "2026-10-24",
+  "scope": "Final pending voice verification, OpenRouter investigation and release gates",
+  "overallStatus": "Partially Working",
+  "tests": {
+    "api": 150,
+    "web": 64,
+    "corePython": 3,
+    "retrieval": 2,
+    "optionalApps": 4,
+    "packaging": 10,
+    "total": 233,
+    "passed": 233,
+    "failed": 0,
+    "skipped": 0
+  },
+  "testCounting": "Repeated focused and post-cleanup runs counted once; live API/provider checks are separate",
+  "lint": 0,
+  "build": 0,
+  "dependencies": 0,
+  "gitWhitespace": 0,
+  "fullNodeFindings": 0,
+  "productionNodeFindings": 0,
+  "providerHealth": {
+    "passed": 4,
+    "total": 4,
+    "evidence": "docs/pending-provider-health.txt"
+  },
+  "openRouter": {
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "http": 200,
+    "healthLatencyMs": 2023,
+    "jsonGenerationPassed": true,
+    "jsonLatencyMs": 1879,
+    "modelChanged": false,
+    "credentialsChanged": false
+  },
+  "fiveAnswerLiveApi": {
+    "passed": true,
+    "answersSaved": 5,
+    "aiAnswers": 3,
+    "fallbackAnswers": 2,
+    "finalSummarySource": "fallback",
+    "savedReportReloadMatches": true,
+    "idempotencyVerified": true,
+    "evidence": "docs/pending-live-interview.json"
+  },
+  "physicalMicrophone": {
+    "status": "Blocked / Unable to Verify",
+    "verified": false,
+    "reason": "Local browser use is disabled in Work settings"
+  },
+  "browserRenderingVerifiedThisPass": false,
+  "pythonSecurity": {
+    "initialCoreFindings": 3,
+    "coreFindingsAfterRemovingUnusedFilelock": 0,
+    "optionalFindings": 0,
+    "auditToolFindings": 0,
+    "auditToolIssue": "Resolved: patched filelock 4.2.4 and obsolete metadata removed",
+    "corePipCheck": "Verified Working: exit 0",
+    "requiredManualHelper": "Complete-Pending-Release.cmd",
+    "optionalPipCheck": "Verified Working: exit 0",
+    "auditDistributions": {
+      "core": 64,
+      "optional": 37,
+      "tool": 29
+    },
+    "removedUnusedCorePackages": [
+      "huggingface_hub 0.36.2",
+      "filelock 3.32.6",
+      "tokenizers 0.21.4"
+    ]
+  },
+  "sourceFiles": 271,
+  "sourceChanges": 5,
+  "supportedProviders": [
+    "groq",
+    "nvidia",
+    "openrouter",
+    "gemini"
+  ],
+  "removedProviders": [
+    "mistral"
+  ],
+  "databaseMutatingChecksCompletedAtUtc": "2026-10-24T04:57:49.788Z",
+  "databaseSnapshotStatus": "Verified Working: fresh clean stopped copy, matching major and restored authenticated readiness; archive verification gates follow",
+  "archiveStatus": "Publication gated on all hashes, CRCs, exact members and strict size; final receipt supplied after independent verification",
+  "previousArchive": {
+    "bytes": 475653297,
+    "sha256": "42431b7eb8ac9e969da8a4bd10690639452876c84194070e82fc3f4ff9c2b2a6"
+  },
+  "report": "docs/final-pending-work-report.md",
+  "updatedAtUtc": "2026-10-24T05:17:39.991513+00:00",
+  "preparationEvidence": "docs/pending-preparation-verification.json",
+  "manualPreparationConfirmed": true,
+  "databaseSnapshot": {
+    "startedAtUtc": "2026-10-24T05:14:05.205Z",
+    "manualInvocation": true,
+    "source": "C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\.local-runtime\\postgres-data",
+    "snapshot": "C:\\Users\\91903\\AppData\\Local\\Temp\\skillbridge-final-offline-OuAWrF\\postgres-data",
+    "copyComplete": true,
+    "originalReadyAfterCopy": true,
+    "firewallChanged": false,
+    "dataReset": false,
+    "finishedAtUtc": "2026-10-24T05:14:15.441Z"
+  },
+  "noDatabaseMutatingTestsAfterFinalCopy": true,
+  "archiveFinalReceipt": "Final delivery reply supplies sealed bytes, SHA-256 and completion time; metadata is inside ZIP"
+}

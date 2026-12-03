@@ -1,0 +1,6 @@
+{
+  "isolatedDirectory": "C:\\Users\\91903\\AppData\\Local\\Temp\\skillbridge-clean-install-bba178a3fa904d889c53db100bd37911",
+  "command": "npm ci --no-audit --no-fund",
+  "exit": 0,
+  "copiedPrivateConfiguration": false
+}

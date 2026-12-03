@@ -1,0 +1,13 @@
+test_faiss_startup_both_metrics_and_real_query (__main__.OptionalApplicationTests.test_faiss_startup_both_metrics_and_real_query) ... 2026-12-03 12:12:52.781 WARNING streamlit.runtime.scriptrunner_utils.script_run_context: Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+ok
+test_faiss_unknown_query_returns_no_invented_answer (__main__.OptionalApplicationTests.test_faiss_unknown_query_returns_no_invented_answer) ... 2026-12-03 12:12:54.877 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+ok
+test_studio_no_match_and_retrieval_disabled (__main__.OptionalApplicationTests.test_studio_no_match_and_retrieval_disabled) ... 2026-12-03 12:12:55.502 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+ok
+test_studio_startup_and_real_local_retrieval (__main__.OptionalApplicationTests.test_studio_startup_and_real_local_retrieval) ... 2026-12-03 12:12:55.902 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 3.448s
+
+OK

@@ -6,10 +6,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 
-import {
-    useEdgesState,
-    useNodesState
-} from '@xyflow/react';
+
 
 import {
     ArrowRight,
@@ -21,7 +18,6 @@ import {
     ExternalLink,
     Lock,
     Play,
-    Sparkles,
     X
 } from 'lucide-react';
 import { api } from '../../lib/api';
@@ -1084,7 +1080,7 @@ function RoadmapDrawer({
 
 
     const toggleProblem =
-        problemId => {
+        async problemId => {
 
             const nextProblems =
                 problems.map(
@@ -1099,8 +1095,6 @@ function RoadmapDrawer({
                             : problem
                 );
 
-            setProblems(nextProblems);
-
             const nextSolved =
                 nextProblems.filter(
                     problem => problem.solved
@@ -1113,16 +1107,17 @@ function RoadmapDrawer({
                     )
                     : 0;
 
-            onUpdateNodeProgress?.(node.id, {
+            const saved = await onUpdateNodeProgress?.(node.id, {
                 progress: nextProg,
                 problems: nextProblems
             });
+            if (saved !== false) setProblems(nextProblems);
 
         };
 
 
     const markProblemUnderstood =
-        problemId => {
+        async problemId => {
 
             const nextProblems =
                 problems.map(
@@ -1135,8 +1130,6 @@ function RoadmapDrawer({
                             : problem
                 );
 
-            setProblems(nextProblems);
-
             const nextSolved =
                 nextProblems.filter(
                     problem => problem.solved
@@ -1149,10 +1142,11 @@ function RoadmapDrawer({
                     )
                     : 0;
 
-            onUpdateNodeProgress?.(node.id, {
+            const saved = await onUpdateNodeProgress?.(node.id, {
                 progress: nextProg,
                 problems: nextProblems
             });
+            if (saved !== false) setProblems(nextProblems);
 
         };
 
@@ -1383,6 +1377,8 @@ function RoadmapDrawer({
                                 <button
                                     type="button"
                                     className="roadmap-problem-status"
+                                    aria-label={`Mark ${problem.title} as ${problem.solved ? 'not practised' : 'practised'}`}
+                                    aria-pressed={problem.solved}
                                     onClick={() =>
                                         toggleProblem(
                                             problem.id
@@ -1720,11 +1716,9 @@ function RoadmapDrawer({
 
 export default function Roadmap() {
 
-    const [nodes, setNodes, onNodesChange] =
-        useNodesState([]);
+    const [nodes, setNodes] = useState([]);
 
-    const [edges, setEdges, onEdgesChange] =
-        useEdgesState([]);
+    const [edges, setEdges] = useState([]);
 
 
     const [roadmap, setRoadmap] =
@@ -2000,9 +1994,7 @@ export default function Roadmap() {
                                 ...n,
                                 data: {
                                     ...n.data,
-                                    status: saved.status || n.data?.status,
-                                    progress: saved.progress !== undefined ? saved.progress : n.data?.progress,
-                                    problems: saved.problems || n.data?.problems
+                                    problems: n.data?.problems?.length ? n.data.problems : saved.problems || n.data?.problems
                                 }
                             };
                         }
@@ -2326,41 +2318,7 @@ export default function Roadmap() {
        FILTER EDGES
     ======================================================== */
 
-    const filteredEdges =
-        useMemo(
-            () => {
 
-                const visibleIds =
-                    new Set(
-                        filteredNodes.map(
-                            node =>
-                                String(
-                                    node.id
-                                )
-                        )
-                    );
-
-
-                return edges.filter(
-                    edge =>
-                        visibleIds.has(
-                            String(
-                                edge.source
-                            )
-                        ) &&
-                        visibleIds.has(
-                            String(
-                                edge.target
-                            )
-                        )
-                );
-
-            },
-            [
-                filteredNodes,
-                edges
-            ]
-        );
 
 
     /* ========================================================
@@ -2386,7 +2344,18 @@ export default function Roadmap() {
        NODE ACTIONS: COMPLETE STEP & UNLOCK NEXT
     ======================================================== */
 
-    const handleCompleteStep = useCallback((nodeId) => {
+    const handleCompleteStep = useCallback(async (nodeId) => {
+        const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(nodeId);
+        let saved;
+        if (isUuid) {
+            try {
+                saved = await api(`/roadmap/nodes/${nodeId}/complete`, { method: 'POST' });
+            } catch (error) {
+                setError(error.message || 'Unable to save completion. Please try again.');
+                return;
+            }
+        }
+        setError('');
         const currentRoadmapId = roadmap?.id || selectedRoadmapId || 'default';
 
         setNodes(currentNodes => {
@@ -2428,13 +2397,13 @@ export default function Roadmap() {
                     };
                 }
 
-                if (nextNodeIds.has(n.id) || (idx === targetIndex + 1 && n.data?.status === 'locked')) {
+                if (saved ? saved.unlocked?.some(step => step.id === n.id) : nextNodeIds.has(n.id) || (idx === targetIndex + 1 && n.data?.status === 'locked')) {
                     // Unlock next step!
                     return {
                         ...n,
                         data: {
                             ...n.data,
-                            status: n.data?.status === 'locked' ? 'in-progress' : n.data?.status
+                            status: saved?.unlocked?.find(step => step.id === n.id)?.status || (n.data?.status === 'locked' ? 'available' : n.data?.status)
                         }
                     };
                 }
@@ -2464,14 +2433,7 @@ export default function Roadmap() {
             };
         });
 
-        // Trigger API if database UUID
-        const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(nodeId);
-        if (isUuid) {
-            api(`/roadmap/nodes/${nodeId}/complete`, { method: 'POST' }).catch(err => {
-                console.warn('API step complete non-fatal error:', err);
-            });
-        }
-    }, [edges, roadmap?.id, selectedRoadmapId]);
+    }, [edges, roadmap?.id, selectedRoadmapId, setNodes]);
 
 
     const handleSelectNext = useCallback((currentNodeId) => {
@@ -2494,6 +2456,10 @@ export default function Roadmap() {
             }
 
             if (nextNode) {
+                if (nextNode.data?.status === 'locked') {
+                    setError('Complete all prerequisite steps before opening this step.');
+                    return currentNodes;
+                }
                 const updated = currentNodes.map(n => {
                     if (n.id === nextNode.id) {
                         return {
@@ -2522,10 +2488,22 @@ export default function Roadmap() {
 
             return currentNodes;
         });
-    }, [edges, roadmap?.id, selectedRoadmapId]);
+    }, [edges, roadmap?.id, selectedRoadmapId, setNodes]);
 
 
-    const handleUpdateNodeProgress = useCallback((nodeId, { progress, problems }) => {
+    const handleUpdateNodeProgress = useCallback(async (nodeId, { progress, problems }) => {
+        const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(nodeId);
+        if (isUuid) {
+            try {
+                const saved = await api(`/roadmap/nodes/${nodeId}/practice`, { method: 'PUT', body: JSON.stringify({ problems }) });
+                progress = Number(saved.node.progress);
+                problems = saved.node.metadata.practiceProblems;
+                setError('');
+            } catch (error) {
+                setError(error.message || 'Unable to save practice. Please try again.');
+                return false;
+            }
+        }
         const currentRoadmapId = roadmap?.id || selectedRoadmapId || 'default';
         setNodes(currentNodes => {
             const updated = currentNodes.map(n => {
@@ -2557,20 +2535,15 @@ export default function Roadmap() {
                 }
             };
         });
-    }, [roadmap?.id, selectedRoadmapId]);
+        return true;
+    }, [roadmap?.id, selectedRoadmapId, setNodes]);
 
 
     /* ========================================================
        NODE CLICK
     ======================================================== */
 
-    const onNodeClick =
-        useCallback(
-            (event, node) => {
-                setSelectedNode(node);
-            },
-            []
-        );
+
 
     const nodesWithActions = useMemo(
         () =>
@@ -2579,64 +2552,25 @@ export default function Roadmap() {
                 data: {
                     ...node.data,
                     onStart: async () => {
-                        if (node.data?.status === 'locked') {
-                            return;
-                        }
-
-                        if (node.data?.status === 'completed') {
-                            setSelectedNode(node);
-                            return;
-                        }
-
-                        const currentRoadmapId =
-                            roadmap?.id ||
-                            selectedRoadmapId ||
-                            'default';
-
-                        setNodes(currentNodes => {
-                            const updated = currentNodes.map(currentNode => {
-                                if (currentNode.id === node.id) {
-                                    return {
-                                        ...currentNode,
-                                        data: {
-                                            ...currentNode.data,
-                                            status: 'in-progress'
-                                        }
-                                    };
-                                }
-                                return currentNode;
-                            });
-
-                            saveRoadmapProgress(currentRoadmapId, updated);
-                            return updated;
-                        });
-
-                        setSelectedNode({
-                            ...node,
-                            data: {
-                                ...node.data,
-                                status: 'in-progress'
-                            }
-                        });
-
+                        if (node.data?.status === 'locked') return;
+                        if (node.data?.status === 'completed') { setSelectedNode(node); return; }
                         const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(node.id);
-                        if (isUuid) {
-                            try {
-                                await api(`/roadmap/nodes/${node.id}/start`, { method: 'POST' });
-                            } catch (err) {
-                                console.warn('Non-fatal onStart error:', err);
-                            }
+                        try {
+                            if (isUuid) await api(`/roadmap/nodes/${node.id}/start`, { method: 'POST' });
+                            setError('');
+                            const started = { ...node, data: { ...node.data, status: 'in-progress' } };
+                            setNodes(current => current.map(item => item.id === node.id ? started : item));
+                            setSelectedNode(started);
+                        } catch (error) {
+                            setError(error.message || 'Unable to start this step. Please try again.');
                         }
                     },
                     onComplete: () => handleCompleteStep(node.id)
                 }
             })),
         [
-            edges,
             filteredNodes,
             handleCompleteStep,
-            roadmap,
-            selectedRoadmapId,
             setNodes
         ]
     );
@@ -2840,7 +2774,7 @@ export default function Roadmap() {
 
             {error && (
 
-                <div className="roadmap-error">
+                <div className="roadmap-error" role="alert">
                     {error}
                 </div>
 
@@ -3315,7 +3249,7 @@ export default function Roadmap() {
                                             : `Current ${recommendation.currentLevel || 0}%`
                                         }
 
-                                        {' Â· '}
+                                        {' · '}
 
                                         Target {recommendation.targetLevel || 0}%
                                     </small>
@@ -3374,7 +3308,7 @@ export default function Roadmap() {
 
                                         {nextNode.data.category}
 
-                                        {' Â· '}
+                                        {' · '}
 
                                         {nextNode.data.progress || 0}%
 

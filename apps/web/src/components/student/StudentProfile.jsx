@@ -38,18 +38,7 @@ const CURRENT_SITUATIONS = [
     'Preparing for higher studies'
 ];
 
-const INITIAL_FORM = {
-    degree: '',
-    branch: '',
-    academicYear: '',
-    semester: '',
-    graduationDate: '',
-    currentSituation: '',
-    targetRole: '',
-    hoursPerWeek: '',
-    targetTimelineWeeks: '',
-    deadline: ''
-};
+
 
 function normalizeForm(student) {
     return {
@@ -61,6 +50,7 @@ function normalizeForm(student) {
             ? String(student.graduationDate).slice(0, 10)
             : '',
         currentSituation: student?.currentSituation || '',
+        talentVisible: student?.talentVisible === true,
         targetRole: student?.targetRole || '',
         hoursPerWeek:
             student?.hoursPerWeek !== null &&
@@ -326,6 +316,7 @@ export default function StudentProfile({
 
                     currentSituation:
                         form.currentSituation || null,
+                    talentVisible: form.talentVisible,
 
                     targetRole:
                         form.targetRole || null,
@@ -669,6 +660,14 @@ export default function StudentProfile({
                     </section>
 
                     {/* SAVE */}
+                    <label className="mt-6 flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-700">
+                        <input type="checkbox" checked={form.talentVisible}
+                            onChange={event => setForm(previous => ({ ...previous, talentVisible: event.target.checked }))}
+                            className="mt-1" />
+                        <span>Let industry accounts discover my profile
+                            <span className="mt-1 block text-xs text-slate-500">Share my name, education, target role and recorded skill levels in talent search. Save this profile to apply. Turn this off and save to stop future discovery.</span>
+                        </span>
+                    </label>
 
                     <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">
                         <button

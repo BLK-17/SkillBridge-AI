@@ -1,0 +1,18 @@
+{
+  "provider": "mistral",
+  "model": "mistral-small-latest",
+  "status": "FAILED",
+  "http": 429,
+  "latencyMs": 815,
+  "errorType": "RATE_LIMIT",
+  "diagnostics": {
+    "providerCode": "1300",
+    "providerType": "rate_limited",
+    "retryAfterMs": 0,
+    "rateLimits": {
+      "x-ratelimit-limit-req-minute": 0,
+      "x-ratelimit-remaining-req-minute": 0
+    }
+  },
+  "generationPresent": false
+}

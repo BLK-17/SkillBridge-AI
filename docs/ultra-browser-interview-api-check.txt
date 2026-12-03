@@ -1,0 +1,1 @@
+{"purpose":"End only the browser-created demonstration interview after browser access was disabled","answersPersisted":1,"http":200,"status":"terminated","aiGenerated":false}

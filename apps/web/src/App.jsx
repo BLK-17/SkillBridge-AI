@@ -38,6 +38,7 @@ import './index.css';
  */
 
 function useAuth() {
+    const [sessionError, setSessionError] = useState('');
 
     const [user, setUser] = useState(
         () => getCurrentUser()
@@ -66,6 +67,7 @@ function useAuth() {
                 if (mounted) {
                     setUser(null);
                     setLoading(false);
+                    setSessionError('');
                 }
 
                 return;
@@ -78,6 +80,7 @@ function useAuth() {
              */
             if (mounted) {
                 setLoading(true);
+                setSessionError('');
             }
 
 
@@ -86,7 +89,7 @@ function useAuth() {
                 const result = await getMe();
 
 
-                if (!mounted) {
+                if (!mounted || token !== getToken()) {
                     return;
                 }
 
@@ -120,15 +123,19 @@ function useAuth() {
                 );
 
 
-                if (mounted) {
-                    clearAuth();
-                    setUser(null);
+                if (mounted && token === getToken()) {
+                    if (error.status === 401) {
+                        clearAuth();
+                        setUser(null);
+                    } else {
+                        setSessionError('We could not verify your session. Please retry when the service is available.');
+                    }
                 }
 
 
             } finally {
 
-                if (mounted) {
+                if (mounted && token === getToken()) {
                     setLoading(false);
                 }
             }
@@ -172,6 +179,7 @@ function useAuth() {
 
                 setUser(null);
                 setLoading(false);
+                setSessionError('');
 
                 return;
             }
@@ -181,6 +189,7 @@ function useAuth() {
              * New login / registration detected
              */
             setLoading(true);
+            setSessionError('');
 
 
             try {
@@ -189,7 +198,7 @@ function useAuth() {
                     await getMe();
 
 
-                if (!mounted) {
+                if (!mounted || token !== getToken()) {
                     return;
                 }
 
@@ -223,15 +232,19 @@ function useAuth() {
                 );
 
 
-                if (mounted) {
-                    clearAuth();
-                    setUser(null);
+                if (mounted && token === getToken()) {
+                    if (error.status === 401) {
+                        clearAuth();
+                        setUser(null);
+                    } else {
+                        setSessionError('We could not verify your session. Please retry when the service is available.');
+                    }
                 }
 
 
             } finally {
 
-                if (mounted) {
+                if (mounted && token === getToken()) {
                     setLoading(false);
                 }
             }
@@ -268,6 +281,7 @@ function useAuth() {
     return {
         user,
         loading,
+        sessionError,
         setUser
     };
 }
@@ -314,6 +328,7 @@ function AuthLoading() {
 function ProtectedRoute({
     user,
     loading,
+    sessionError,
     children
 }) {
 
@@ -323,6 +338,13 @@ function ProtectedRoute({
 
     if (loading) {
         return <AuthLoading />;
+    }
+
+    if (sessionError) {
+        return <main className="min-h-screen bg-paper flex flex-col gap-4 items-center justify-center px-6 text-center">
+            <p role="alert">{sessionError}</p>
+            <button type="button" className="rounded-lg bg-ink text-white px-5 py-3" onClick={() => window.location.reload()}>Retry session check</button>
+        </main>;
     }
 
 
@@ -528,6 +550,7 @@ export default function App() {
     const {
         user,
         loading,
+        sessionError,
         setUser
     } = useAuth();
 
@@ -573,6 +596,7 @@ export default function App() {
                             <ProtectedRoute
                                 user={user}
                                 loading={loading}
+                                sessionError={sessionError}
                             >
 
                                 <Layout

@@ -1,0 +1,16 @@
+[
+  {
+    "name": "fixture-migrations",
+    "command": "C:\\Program Files\\nodejs\\node.exe --input-type=module -e import pg from 'pg'; import {initDatabase} from './apps/api/src/initDb.js'; const p=new pg.Pool({host:process.env.DB_HOST,port:Number(process.env.DB_PORT),database:process.env.DB_NAME,user:process.env.DB_USER,password:process.env.DB_PASSWORD});try{await initDatabase(p,'test')}finally{await p.end()}",
+    "exit": 0,
+    "startedAtUtc": "2026-10-24T08:54:01.846Z",
+    "finishedAtUtc": "2026-10-24T08:54:02.641Z"
+  },
+  {
+    "name": "quality",
+    "command": "C:\\Program Files\\nodejs\\node.exe scripts/run-final-remediation-checks.mjs",
+    "exit": 1,
+    "startedAtUtc": "2026-10-24T08:54:02.669Z",
+    "finishedAtUtc": "2026-10-24T08:56:04.514Z"
+  }
+]

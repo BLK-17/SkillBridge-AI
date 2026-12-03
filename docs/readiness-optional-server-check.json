@@ -1,0 +1,16 @@
+[
+  {
+    "application": "rag_chatbot",
+    "http": 200,
+    "healthBody": "ok",
+    "loopbackOnly": true,
+    "physicalBrowserTest": false
+  },
+  {
+    "application": "genai_studio",
+    "http": 200,
+    "healthBody": "ok",
+    "loopbackOnly": true,
+    "physicalBrowserTest": false
+  }
+]

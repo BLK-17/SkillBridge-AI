@@ -1,0 +1,44 @@
+[
+  {
+    "seconds": 5.2464625,
+    "name": "core",
+    "exit": 0,
+    "log": "docs/pending-core.txt"
+  },
+  {
+    "seconds": 0.4644582,
+    "name": "retrieval",
+    "exit": 0,
+    "log": "docs/pending-retrieval.txt"
+  },
+  {
+    "seconds": 4.1293535,
+    "name": "optional",
+    "exit": 0,
+    "log": "docs/pending-optional.txt"
+  },
+  {
+    "seconds": 0.882955,
+    "name": "packaging",
+    "exit": 0,
+    "log": "docs/pending-packaging.txt"
+  },
+  {
+    "seconds": 5.9037742,
+    "name": "optional-startup",
+    "exit": 0,
+    "log": "docs/pending-optional-startup.txt"
+  },
+  {
+    "seconds": 1.8718452,
+    "name": "core-pip-check",
+    "exit": 0,
+    "log": "docs/pending-core-pip-check.txt"
+  },
+  {
+    "seconds": 1.036462,
+    "name": "optional-pip-check",
+    "exit": 0,
+    "log": "docs/pending-optional-pip-check.txt"
+  }
+]

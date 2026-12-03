@@ -1,0 +1,11 @@
+{
+  "startedAtUtc": "2026-10-27T15:11:54.809Z",
+  "nativeDatabaseModified": false,
+  "restoredAndComparedTables": 39,
+  "transactionalRestoreVerified": true,
+  "status": "passed",
+  "bytes": 113558,
+  "sha256": "57e4eb719a5db52d015152d54c296b8ceffc23562dcea00e97a881431e025d64",
+  "backup": ".local-runtime/docker/skillbridge-docker.dump",
+  "finishedAtUtc": "2026-10-27T15:12:02.806Z"
+}

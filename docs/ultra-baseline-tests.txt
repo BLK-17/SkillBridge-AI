@@ -1,0 +1,1036 @@
+npm notice run test:regression
+npm notice run node scripts/run-regression.mjs
+Isolated regression API ready on port 57962; external AI calls disabled.
+Running all api test files (20).
+TAP version 13
+# --- Running SkillBridge API Integration Test Suite ---
+# Targeting API at: http://127.0.0.1:57962/api
+# PASS: GET /api/health responds with 200 OK
+# FAIL: POST /api/auth/login with wrong credentials returns 401
+#       Expected values to be strictly equal:
+# 503 !== 401
+# FAIL: POST /api/auth/login with collegedemo succeeds with token
+#       Expected values to be strictly equal:
+# 503 !== 200
+# FAIL: Role Guard: College user receives 403 when accessing /api/students/me
+#       collegeToken is required
+# FAIL: POST /api/auth/login with studentdemo succeeds with token
+#       Expected values to be strictly equal:
+# 503 !== 200
+# FAIL: POST /api/auth/login with industrydemo succeeds with token
+#       Expected values to be strictly equal:
+# 503 !== 200
+# FAIL: Phase 7 institutional endpoints enforce role scope
+#       The expression evaluated to a falsy value:
+#   assert.ok(collegeToken && studentToken && industryToken)
+# FAIL: Phase 8 student simulations are deterministic and role-scoped
+#       Expected values to be strictly equal:
+# 401 !== 200
+# FAIL: Phase 9 passport is student-scoped and evidence-backed
+#       Expected values to be strictly equal:
+# 401 !== 200
+# FAIL: Role Guard: Student user receives 403 when accessing /api/college/me/alignment
+#       studentToken is required
+# FAIL: GET /api/auth/me returns authenticated user details
+#       Expected values to be strictly equal:
+# 401 !== 200
+# FAIL: GET /api/intelligence/skills returns skills array
+#       Expected values to be strictly equal:
+# 401 !== 200
+# FAIL: POST /api/ai/student-copilot returns grounded student context summary
+#       Expected values to be strictly equal:
+# 401 !== 200
+# FAIL: POST /api/ai/student-copilot rejects non-student roles
+#       collegeToken is required
+# FAIL: POST /api/ai/student-copilot validates empty messages
+#       Expected values to be strictly equal:
+# 401 !== 400
+# FAIL: Student Copilot supports grounded Phase 1-4 intents
+#       skill gaps
+# 401 !== 200
+# FAIL: Student Copilot does not accept an injected student identifier
+#       Expected values to be strictly equal:
+# 401 !== 200
+# PASS: Student Copilot rejects unauthenticated requests
+# FAIL: POST /api/ai/chat returns valid AI answer without crashing
+#       Expected values to be strictly equal:
+# 401 !== 200
+# FAIL: POST /api/ai/chat carries mock interview weakness context into the existing Mentor
+#       Expected values to be strictly equal:
+# 401 !== 200
+# FAIL: POST /api/ai/mock-interview/start creates a real session with the configured provider
+#       Expected values to be strictly equal:
+# 401 !== 200
+# FAIL: POST /api/ai/mock-interview/answer creates a real follow-up question
+#       Expected values to be strictly equal:
+# 401 !== 200
+# FAIL: POST /api/ai/mock-interview/end warns once and terminates on the second tab switch
+#       Expected values to be strictly equal:
+# 401 !== 200
+# Results: 2 passed, 21 failed
+# Subtest: src\\tests\\api.test.js
+not ok 1 - src\\tests\\api.test.js
+  ---
+  duration_ms: 415.1366
+  type: 'test'
+  location: 'C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\apps\\api\\src\\tests\\api.test.js:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# Subtest: career passport is factual, scoped, and categorized by evidence
+not ok 2 - career passport is factual, scoped, and categorized by evidence
+  ---
+  duration_ms: 8.0653
+  type: 'test'
+  location: 'C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\apps\\api\\src\\tests\\careerOutcomeService.test.js:20:1'
+  failureType: 'hookFailed'
+  error: ''
+  code: 'ECONNREFUSED'
+  name: 'AggregateError'
+  stack: |-
+    C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\node_modules\pg-pool\index.js:45:11
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/tests/careerOutcomeService.test.js:9:20)
+    async TestHook.run (node:internal/test_runner/test:1054:7)
+  ...
+# Subtest: passport reload returns the same persisted facts
+not ok 3 - passport reload returns the same persisted facts
+  ---
+  duration_ms: 1.2578
+  type: 'test'
+  location: 'C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\apps\\api\\src\\tests\\careerOutcomeService.test.js:38:1'
+  failureType: 'hookFailed'
+  error: ''
+  code: 'ECONNREFUSED'
+  name: 'AggregateError'
+  stack: |-
+    C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\node_modules\pg-pool\index.js:45:11
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/tests/careerOutcomeService.test.js:9:20)
+    async TestHook.run (node:internal/test_runner/test:1054:7)
+  ...
+# Subtest: passport does not expose another student record
+not ok 4 - passport does not expose another student record
+  ---
+  duration_ms: 0.1154
+  type: 'test'
+  location: 'C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\apps\\api\\src\\tests\\careerOutcomeService.test.js:47:1'
+  failureType: 'hookFailed'
+  error: ''
+  code: 'ECONNREFUSED'
+  name: 'AggregateError'
+  stack: |-
+    C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\node_modules\pg-pool\index.js:45:11
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/tests/careerOutcomeService.test.js:9:20)
+    async TestHook.run (node:internal/test_runner/test:1054:7)
+  ...
+# Subtest: career simulations are deterministic and non-persisting
+not ok 5 - career simulations are deterministic and non-persisting
+  ---
+  duration_ms: 5.5088
+  type: 'test'
+  location: 'C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\apps\\api\\src\\tests\\careerSimulationService.test.js:63:1'
+  failureType: 'hookFailed'
+  error: ''
+  code: 'ECONNREFUSED'
+  name: 'AggregateError'
+  stack: |-
+    C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\node_modules\pg-pool\index.js:45:11
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.loadFixture (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/tests/careerSimulationService.test.js:20:21)
+    async TestHook.run (node:internal/test_runner/test:1054:7)
+  ...
+# Subtest: career simulations reject unsupported inputs
+not ok 6 - career simulations reject unsupported inputs
+  ---
+  duration_ms: 1.0105
+  type: 'test'
+  location: 'C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\apps\\api\\src\\tests\\careerSimulationService.test.js:91:1'
+  failureType: 'hookFailed'
+  error: ''
+  code: 'ECONNREFUSED'
+  name: 'AggregateError'
+  stack: |-
+    C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\node_modules\pg-pool\index.js:45:11
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.loadFixture (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/tests/careerSimulationService.test.js:20:21)
+    async TestHook.run (node:internal/test_runner/test:1054:7)
+  ...
+# Subtest: confidence uses weighted signals while weakness-only evidence leaves proficiency unchanged
+ok 7 - confidence uses weighted signals while weakness-only evidence leaves proficiency unchanged
+  ---
+  duration_ms: 3.819
+  type: 'test'
+  ...
+# Subtest: invalid assessments do not produce proficiency, confidence or extra evidence
+ok 8 - invalid assessments do not produce proficiency, confidence or extra evidence
+  ---
+  duration_ms: 0.3814
+  type: 'test'
+  ...
+# Subtest: duplicate source rows and repeated interview aliases contribute once
+ok 9 - duplicate source rows and repeated interview aliases contribute once
+  ---
+  duration_ms: 0.3637
+  type: 'test'
+  ...
+# Subtest: missing and malformed timestamps retain finite, bounded confidence
+ok 10 - missing and malformed timestamps retain finite, bounded confidence
+  ---
+  duration_ms: 0.2559
+  type: 'test'
+  ...
+# Subtest: 29 to 39 regression comes from the ten-point interview term, without hardcoded skill results
+ok 11 - 29 to 39 regression comes from the ten-point interview term, without hardcoded skill results
+  ---
+  duration_ms: 0.2694
+  type: 'test'
+  ...
+# Subtest: confidence percent units and persisted activity reduce priority consistently
+ok 12 - confidence percent units and persisted activity reduce priority consistently
+  ---
+  duration_ms: 0.1233
+  type: 'test'
+  ...
+# Subtest: industry signals and college curriculum gaps use canonical real data
+not ok 13 - industry signals and college curriculum gaps use canonical real data
+  ---
+  duration_ms: 5.3931
+  type: 'test'
+  location: 'C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\apps\\api\\src\\tests\\institutionalIntelligenceService.test.js:42:1'
+  failureType: 'hookFailed'
+  error: ''
+  code: 'ECONNREFUSED'
+  name: 'AggregateError'
+  stack: |-
+    C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\node_modules\pg-pool\index.js:45:11
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.loadTenants (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/tests/institutionalIntelligenceService.test.js:15:21)
+    async TestHook.run (node:internal/test_runner/test:1054:7)
+  ...
+# Subtest: student industry impact reuses target-role gaps and roadmap links
+not ok 14 - student industry impact reuses target-role gaps and roadmap links
+  ---
+  duration_ms: 0.9595
+  type: 'test'
+  location: 'C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\apps\\api\\src\\tests\\institutionalIntelligenceService.test.js:73:1'
+  failureType: 'hookFailed'
+  error: ''
+  code: 'ECONNREFUSED'
+  name: 'AggregateError'
+  stack: |-
+    C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\node_modules\pg-pool\index.js:45:11
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.loadTenants (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/tests/institutionalIntelligenceService.test.js:15:21)
+    async TestHook.run (node:internal/test_runner/test:1054:7)
+  ...
+# Subtest: default interview refresh is valid and repeated recalculation keeps one roadmap and stable nodes
+not ok 15 - default interview refresh is valid and repeated recalculation keeps one roadmap and stable nodes
+  ---
+  duration_ms: 8.9353
+  type: 'test'
+  location: 'C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\apps\\api\\src\\tests\\majorUpdates.test.js:46:1'
+  failureType: 'hookFailed'
+  error: ''
+  code: 'ECONNREFUSED'
+  name: 'AggregateError'
+  stack: |-
+    C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\node_modules\pg-pool\index.js:45:11
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/tests/majorUpdates.test.js:28:9)
+    async TestHook.run (node:internal/test_runner/test:1054:7)
+  ...
+# Subtest: regeneration preserves completed learning activity and unlocks prerequisites without changing proficiency
+not ok 16 - regeneration preserves completed learning activity and unlocks prerequisites without changing proficiency
+  ---
+  duration_ms: 1.0253
+  type: 'test'
+  location: 'C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\apps\\api\\src\\tests\\majorUpdates.test.js:56:1'
+  failureType: 'hookFailed'
+  error: ''
+  code: 'ECONNREFUSED'
+  name: 'AggregateError'
+  stack: |-
+    C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\node_modules\pg-pool\index.js:45:11
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/tests/majorUpdates.test.js:28:9)
+    async TestHook.run (node:internal/test_runner/test:1054:7)
+  ...
+# Subtest: roadmap mutations enforce role, ownership, prerequisites and idempotent completion
+not ok 17 - roadmap mutations enforce role, ownership, prerequisites and idempotent completion
+  ---
+  duration_ms: 0.1632
+  type: 'test'
+  location: 'C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\apps\\api\\src\\tests\\majorUpdates.test.js:74:1'
+  failureType: 'hookFailed'
+  error: ''
+  code: 'ECONNREFUSED'
+  name: 'AggregateError'
+  stack: |-
+    C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\node_modules\pg-pool\index.js:45:11
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/tests/majorUpdates.test.js:28:9)
+    async TestHook.run (node:internal/test_runner/test:1054:7)
+  ...
+# Subtest: one interview contributes one item per canonical skill even if aliases repeat
+not ok 18 - one interview contributes one item per canonical skill even if aliases repeat
+  ---
+  duration_ms: 0.216
+  type: 'test'
+  location: 'C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\apps\\api\\src\\tests\\majorUpdates.test.js:91:1'
+  failureType: 'hookFailed'
+  error: ''
+  code: 'ECONNREFUSED'
+  name: 'AggregateError'
+  stack: |-
+    C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\node_modules\pg-pool\index.js:45:11
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/tests/majorUpdates.test.js:28:9)
+    async TestHook.run (node:internal/test_runner/test:1054:7)
+  ...
+# Subtest: college cannot enumerate students without an explicit sharing relationship
+not ok 19 - college cannot enumerate students without an explicit sharing relationship
+  ---
+  duration_ms: 0.1093
+  type: 'test'
+  location: 'C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\apps\\api\\src\\tests\\majorUpdates.test.js:101:1'
+  failureType: 'hookFailed'
+  error: ''
+  code: 'ECONNREFUSED'
+  name: 'AggregateError'
+  stack: |-
+    C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\node_modules\pg-pool\index.js:45:11
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/tests/majorUpdates.test.js:28:9)
+    async TestHook.run (node:internal/test_runner/test:1054:7)
+  ...
+# Subtest: student opt-in persists through profile reload and withdrawal removes talent discovery
+not ok 20 - student opt-in persists through profile reload and withdrawal removes talent discovery
+  ---
+  duration_ms: 0.0756
+  type: 'test'
+  location: 'C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\apps\\api\\src\\tests\\majorUpdates.test.js:109:1'
+  failureType: 'hookFailed'
+  error: ''
+  code: 'ECONNREFUSED'
+  name: 'AggregateError'
+  stack: |-
+    C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\node_modules\pg-pool\index.js:45:11
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/tests/majorUpdates.test.js:28:9)
+    async TestHook.run (node:internal/test_runner/test:1054:7)
+  ...
+# Subtest: reviewer consent scopes the college pipeline and withdrawal removes access immediately
+not ok 21 - reviewer consent scopes the college pipeline and withdrawal removes access immediately
+  ---
+  duration_ms: 0.1427
+  type: 'test'
+  location: 'C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\apps\\api\\src\\tests\\majorUpdates.test.js:122:1'
+  failureType: 'hookFailed'
+  error: ''
+  code: 'ECONNREFUSED'
+  name: 'AggregateError'
+  stack: |-
+    C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\node_modules\pg-pool\index.js:45:11
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/tests/majorUpdates.test.js:28:9)
+    async TestHook.run (node:internal/test_runner/test:1054:7)
+  ...
+# Subtest: industry requirements reach college and student APIs without multiplying survey or district totals
+not ok 22 - industry requirements reach college and student APIs without multiplying survey or district totals
+  ---
+  duration_ms: 0.0942
+  type: 'test'
+  location: 'C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\apps\\api\\src\\tests\\majorUpdates.test.js:133:1'
+  failureType: 'hookFailed'
+  error: ''
+  code: 'ECONNREFUSED'
+  name: 'AggregateError'
+  stack: |-
+    C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\node_modules\pg-pool\index.js:45:11
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/tests/majorUpdates.test.js:28:9)
+    async TestHook.run (node:internal/test_runner/test:1054:7)
+  ...
+# Subtest: demand recalculation failures propagate instead of reporting false success
+not ok 23 - demand recalculation failures propagate instead of reporting false success
+  ---
+  duration_ms: 0.4144
+  type: 'test'
+  location: 'C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\apps\\api\\src\\tests\\majorUpdates.test.js:175:1'
+  failureType: 'hookFailed'
+  error: ''
+  code: 'ECONNREFUSED'
+  name: 'AggregateError'
+  stack: |-
+    C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\node_modules\pg-pool\index.js:45:11
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/tests/majorUpdates.test.js:28:9)
+    async TestHook.run (node:internal/test_runner/test:1054:7)
+  ...
+# Subtest: job publication rejects invalid and unknown fields before persistence
+not ok 24 - job publication rejects invalid and unknown fields before persistence
+  ---
+  duration_ms: 0.2573
+  type: 'test'
+  location: 'C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\apps\\api\\src\\tests\\majorUpdates.test.js:179:1'
+  failureType: 'hookFailed'
+  error: ''
+  code: 'ECONNREFUSED'
+  name: 'AggregateError'
+  stack: |-
+    C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\node_modules\pg-pool\index.js:45:11
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/tests/majorUpdates.test.js:28:9)
+    async TestHook.run (node:internal/test_runner/test:1054:7)
+  ...
+# Subtest: placements remain scoped to their owning institution
+not ok 25 - placements remain scoped to their owning institution
+  ---
+  duration_ms: 0.0599
+  type: 'test'
+  location: 'C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\apps\\api\\src\\tests\\majorUpdates.test.js:195:1'
+  failureType: 'hookFailed'
+  error: ''
+  code: 'ECONNREFUSED'
+  name: 'AggregateError'
+  stack: |-
+    C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\node_modules\pg-pool\index.js:45:11
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/tests/majorUpdates.test.js:28:9)
+    async TestHook.run (node:internal/test_runner/test:1054:7)
+  ...
+# Subtest: missing accounts and database outages never return a fabricated student profile
+not ok 26 - missing accounts and database outages never return a fabricated student profile
+  ---
+  duration_ms: 0.0594
+  type: 'test'
+  location: 'C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\apps\\api\\src\\tests\\majorUpdates.test.js:206:1'
+  failureType: 'hookFailed'
+  error: ''
+  code: 'ECONNREFUSED'
+  name: 'AggregateError'
+  stack: |-
+    C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\node_modules\pg-pool\index.js:45:11
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/tests/majorUpdates.test.js:28:9)
+    async TestHook.run (node:internal/test_runner/test:1054:7)
+  ...
+not ok 27 - C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\apps\\api\\src\\tests\\majorUpdates.test.js
+  ---
+  duration_ms: 19.1968
+  location: 'C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\apps\\api\\src\\tests\\majorUpdates.test.js:214:6'
+  failureType: 'hookFailed'
+  error: ''
+  code: 'ECONNREFUSED'
+  name: 'AggregateError'
+  stack: |-
+    C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\node_modules\pg-pool\index.js:45:11
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/tests/majorUpdates.test.js:215:11)
+    async TestHook.run (node:internal/test_runner/test:1054:7)
+    async Test.runHook (node:internal/test_runner/test:965:9)
+    async after (node:internal/test_runner/test:1005:9)
+    async Test.run (node:internal/test_runner/test:1070:7)
+  ...
+# 🔄 Checking database connection and initializing schema...
+# 📄 Executing schema.sql...
+# ✅ Successfully executed schema.sql
+# 📄 Executing 002_lmi_foundation.sql...
+# ✅ Successfully executed 002_lmi_foundation.sql
+# 📄 Executing 003_lmi_seed_data.sql...
+# ✅ Successfully executed 003_lmi_seed_data.sql
+# 📄 Executing 004_lmi_demand_data.sql...
+# ✅ Successfully executed 004_lmi_demand_data.sql
+# 📄 Executing 005_college_curriculum.sql...
+# ✅ Successfully executed 005_college_curriculum.sql
+# 📄 Executing 006_demo_users.sql...
+# ✅ Successfully executed 006_demo_users.sql
+# 📄 Executing 008_governance.sql...
+# ✅ Successfully executed 008_governance.sql
+# 📄 Executing 009_mock_interviews.sql...
+# ✅ Successfully executed 009_mock_interviews.sql
+# 📄 Executing 010_project_progress.sql...
+# ✅ Successfully executed 010_project_progress.sql
+# 📄 Executing 011_project_reviews.sql...
+# ✅ Successfully executed 011_project_reviews.sql
+# 📄 Executing 012_talent_visibility.sql...
+# ✅ Successfully executed 012_talent_visibility.sql
+# 📄 Executing 013_roadmap_completion.sql...
+# ✅ Successfully executed 013_roadmap_completion.sql
+# 📄 Executing 014_roadmap_activity.sql...
+# ✅ Successfully executed 014_roadmap_activity.sql
+# 🎉 Database initialization complete!
+# 🔄 Checking database connection and initializing schema...
+# 🎉 Database initialization complete!
+# 🔄 Checking database connection and initializing schema...
+# 📄 Executing schema.sql...
+# ✅ Successfully executed schema.sql
+# 📄 Executing 002_lmi_foundation.sql...
+# ✅ Successfully executed 002_lmi_foundation.sql
+# 📄 Executing 003_lmi_seed_data.sql...
+# ✅ Successfully executed 003_lmi_seed_data.sql
+# 📄 Executing 005_college_curriculum.sql...
+# ✅ Successfully executed 005_college_curriculum.sql
+# 📄 Executing 008_governance.sql...
+# ✅ Successfully executed 008_governance.sql
+# 📄 Executing 009_mock_interviews.sql...
+# ✅ Successfully executed 009_mock_interviews.sql
+# 📄 Executing 010_project_progress.sql...
+# ✅ Successfully executed 010_project_progress.sql
+# 📄 Executing 011_project_reviews.sql...
+# ✅ Successfully executed 011_project_reviews.sql
+# 📄 Executing 012_talent_visibility.sql...
+# ✅ Successfully executed 012_talent_visibility.sql
+# 📄 Executing 013_roadmap_completion.sql...
+# ✅ Successfully executed 013_roadmap_completion.sql
+# 📄 Executing 014_roadmap_activity.sql...
+# ✅ Successfully executed 014_roadmap_activity.sql
+# 🎉 Database initialization complete!
+# 🔄 Checking database connection and initializing schema...
+# 📄 Executing schema.sql...
+# ❌ Error executing schema.sql: migration fixture failure
+# Subtest: migration ledger prevents repeated seeds and baselines existing demo demand
+ok 28 - migration ledger prevents repeated seeds and baselines existing demo demand
+  ---
+  duration_ms: 15.3035
+  type: 'test'
+  ...
+# Subtest: production does not install demo accounts or synthetic demand
+ok 29 - production does not install demo accounts or synthetic demand
+  ---
+  duration_ms: 3.3953
+  type: 'test'
+  ...
+# Subtest: failed migrations roll back, fail the command and release the lock
+ok 30 - failed migrations roll back, fail the command and release the lock
+  ---
+  duration_ms: 1.8727
+  type: 'test'
+  ...
+# Subtest: normalizeText collapses punctuation and lowercases text
+ok 31 - normalizeText collapses punctuation and lowercases text
+  ---
+  duration_ms: 2.6968
+  type: 'test'
+  ...
+# Subtest: tokenize produces stable terms without empty tokens
+ok 32 - tokenize produces stable terms without empty tokens
+  ---
+  duration_ms: 0.4461
+  type: 'test'
+  ...
+# Subtest: extractSkills normalizes ReactJS and React JS to React
+ok 33 - extractSkills normalizes ReactJS and React JS to React
+  ---
+  duration_ms: 2.166
+  type: 'test'
+  ...
+# Subtest: analyzeResumeText extracts core resume fields and entities
+ok 34 - analyzeResumeText extracts core resume fields and entities
+  ---
+  duration_ms: 3.3694
+  type: 'test'
+  ...
+# Subtest: analyzeJobDescription extracts role requirements and technologies
+ok 35 - analyzeJobDescription extracts role requirements and technologies
+  ---
+  duration_ms: 1.0848
+  type: 'test'
+  ...
+# Subtest: analyzeSkillGap identifies missing and matched skills deterministically
+ok 36 - analyzeSkillGap identifies missing and matched skills deterministically
+  ---
+  duration_ms: 0.3649
+  type: 'test'
+  ...
+# Subtest: analyzeMockInterviewAnswer surfaces technical concepts and communication cues
+ok 37 - analyzeMockInterviewAnswer surfaces technical concepts and communication cues
+  ---
+  duration_ms: 0.9642
+  type: 'test'
+  ...
+# Subtest: buildNlpOutput rejects invalid input gracefully
+ok 38 - buildNlpOutput rejects invalid input gracefully
+  ---
+  duration_ms: 0.2666
+  type: 'test'
+  ...
+# Subtest: PostgreSQL integrity has no duplicate canonical or orphaned core records
+not ok 39 - PostgreSQL integrity has no duplicate canonical or orphaned core records
+  ---
+  duration_ms: 12.6188
+  type: 'test'
+  location: 'C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\apps\\api\\src\\tests\\phase10Integrity.test.js:5:1'
+  failureType: 'testCodeFailure'
+  error: ''
+  code: 'ECONNREFUSED'
+  name: 'AggregateError'
+  stack: |-
+    C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\node_modules\pg-pool\index.js:45:11
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/tests/phase10Integrity.test.js:6:29)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: interview weakness updates evidence, job match, roadmap priority, and copilot context
+not ok 40 - interview weakness updates evidence, job match, roadmap priority, and copilot context
+  ---
+  duration_ms: 7.2589
+  type: 'test'
+  location: 'C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\apps\\api\\src\\tests\\phase6WeakSkill.test.js:62:1'
+  failureType: 'hookFailed'
+  error: ''
+  code: 'ECONNREFUSED'
+  name: 'AggregateError'
+  stack: |-
+    C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\node_modules\pg-pool\index.js:45:11
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async loadFixture (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/tests/phase6WeakSkill.test.js:19:20)
+    async TestContext.<anonymous> (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/tests/phase6WeakSkill.test.js:59:5)
+    async TestHook.run (node:internal/test_runner/test:1054:7)
+  ...
+not ok 41 - C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\apps\\api\\src\\tests\\phase6WeakSkill.test.js
+  ---
+  duration_ms: 6.4445
+  location: 'C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\apps\\api\\src\\tests\\phase6WeakSkill.test.js:184:6'
+  failureType: 'hookFailed'
+  error: ''
+  code: 'ECONNREFUSED'
+  name: 'AggregateError'
+  stack: |-
+    C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\node_modules\pg-pool\index.js:45:11
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/tests/phase6WeakSkill.test.js:185:25)
+    async TestHook.run (node:internal/test_runner/test:1054:7)
+    async Test.runHook (node:internal/test_runner/test:965:9)
+    async after (node:internal/test_runner/test:1005:9)
+    async Test.run (node:internal/test_runner/test:1070:7)
+  ...
+# Subtest: public questions omit answer keys and grading rejects incomplete or invalid answers
+ok 42 - public questions omit answer keys and grading rejects incomplete or invalid answers
+  ---
+  duration_ms: 1.9781
+  type: 'test'
+  ...
+# Subtest: server computes score, persists once across concurrent retries and scopes history
+not ok 43 - server computes score, persists once across concurrent retries and scopes history
+  ---
+  duration_ms: 273.3279
+  type: 'test'
+  location: 'C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\apps\\api\\src\\tests\\practiceAssessments.test.js:19:1'
+  failureType: 'testCodeFailure'
+  error: ''
+  code: 'ECONNREFUSED'
+  name: 'AggregateError'
+  stack: |-
+    C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\node_modules\pg-pool\index.js:45:11
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/tests/practiceAssessments.test.js:33:4)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Truthy NestJS API running on http://localhost:0
+# Ack NestJS API running on http://localhost:0
+# Subtest: truthy_api preview never reports a real authenticated session or database
+ok 44 - truthy_api preview never reports a real authenticated session or database
+  ---
+  duration_ms: 370.3478
+  type: 'test'
+  ...
+# Subtest: ack_api preview never reports a real authenticated session or database
+ok 45 - ack_api preview never reports a real authenticated session or database
+  ---
+  duration_ms: 33.3642
+  type: 'test'
+  ...
+# Subtest: project API validates input and scopes reads and writes to the authenticated student
+ok 46 - project API validates input and scopes reads and writes to the authenticated student
+  ---
+  duration_ms: 499.023
+  type: 'test'
+  ...
+# Subtest: paired report excludes unpaired, invalid and incompatible assessment records
+ok 47 - paired report excludes unpaired, invalid and incompatible assessment records
+  ---
+  duration_ms: 2.1999
+  type: 'test'
+  ...
+# Subtest: database-backed submission, scoped review, evidence, revision and pilot workflow
+not ok 48 - database-backed submission, scoped review, evidence, revision and pilot workflow
+  ---
+  duration_ms: 315.9012
+  type: 'test'
+  location: 'C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\apps\\api\\src\\tests\\projectWorkflow.test.js:20:1'
+  failureType: 'testCodeFailure'
+  error: ''
+  code: 'ECONNREFUSED'
+  name: 'AggregateError'
+  stack: |-
+    C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\node_modules\pg-pool\index.js:45:11
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/tests/projectWorkflow.test.js:64:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# [AI] Provider failed {"provider":"Openrouter","model":"openrouter/free","status":429,"category":"RATE_LIMIT","responseKeys":["error"],"providerCode":null,"retryAfterMs":0}
+# [AI] Provider failed {"provider":"Groq","model":"llama-3.3-70b-versatile","status":503,"category":"SERVER_ERROR","responseKeys":["error"],"providerCode":null,"retryAfterMs":0}
+# [AI] Provider failed {"provider":"Mistral","model":"mistral-test","status":503,"category":"SERVER_ERROR","responseKeys":["error"],"providerCode":null,"retryAfterMs":0}
+# [AI] Provider failed {"provider":"Nvidia","model":"nvidia-test","status":503,"category":"SERVER_ERROR","responseKeys":["error"],"providerCode":null,"retryAfterMs":0}
+# [AI] Provider failed {"provider":"Openrouter","model":"openrouter/free","status":503,"category":"SERVER_ERROR","responseKeys":["error"],"providerCode":null,"retryAfterMs":0}
+# [AI] Provider failed {"provider":"Gemini","model":"gemini-2.5-flash","status":null,"category":"UNKNOWN","responseKeys":[],"providerCode":null,"retryAfterMs":0}
+# [AI] Provider failed {"provider":"Openrouter","model":"openrouter/free","status":null,"category":"INVALID_RESPONSE","responseKeys":[],"providerCode":null,"retryAfterMs":0}
+# [AI] Provider failed {"provider":"Openrouter","model":"openrouter/free","status":null,"category":"INVALID_RESPONSE","responseKeys":[],"providerCode":null,"retryAfterMs":0}
+# Subtest: provider rotation falls back from OpenRouter to Groq
+ok 49 - provider rotation falls back from OpenRouter to Groq
+  ---
+  duration_ms: 4.6882
+  type: 'test'
+  ...
+# Subtest: provider orchestrator normalizes response shape
+ok 50 - provider orchestrator normalizes response shape
+  ---
+  duration_ms: 0.6399
+  type: 'test'
+  ...
+# Subtest: provider health tracking exposes the cooldown state
+ok 51 - provider health tracking exposes the cooldown state
+  ---
+  duration_ms: 0.3095
+  type: 'test'
+  ...
+# Subtest: provider rotation order is configurable via env
+ok 52 - provider rotation order is configurable via env
+  ---
+  duration_ms: 1.5302
+  type: 'test'
+  ...
+# Subtest: Mistral and NVIDIA use the normalized response shape
+ok 53 - Mistral and NVIDIA use the normalized response shape
+  ---
+  duration_ms: 1.709
+  type: 'test'
+  ...
+# Subtest: all configured providers unavailable return a clean platform fallback
+ok 54 - all configured providers unavailable return a clean platform fallback
+  ---
+  duration_ms: 33.7743
+  type: 'test'
+  ...
+# Subtest: provider failures are classified for failover decisions
+ok 55 - provider failures are classified for failover decisions
+  ---
+  duration_ms: 0.3589
+  type: 'test'
+  ...
+# Subtest: health probes leave a bounded visible-output budget for reasoning models
+ok 56 - health probes leave a bounded visible-output budget for reasoning models
+  ---
+  duration_ms: 0.5364
+  type: 'test'
+  ...
+# Subtest: unconfigured providers do not consume the actual provider-call budget
+ok 57 - unconfigured providers do not consume the actual provider-call budget
+  ---
+  duration_ms: 0.75
+  type: 'test'
+  ...
+# Subtest: classifier-only text and malformed JSON fall through to a usable provider
+ok 58 - classifier-only text and malformed JSON fall through to a usable provider
+  ---
+  duration_ms: 1.5363
+  type: 'test'
+  ...
+# Subtest: identical concurrent generations share one request and retain no completed cache
+ok 59 - identical concurrent generations share one request and retain no completed cache
+  ---
+  duration_ms: 46.1567
+  type: 'test'
+  ...
+# Subtest: generation rejects invalid limits before any provider request
+ok 60 - generation rejects invalid limits before any provider request
+  ---
+  duration_ms: 0.9574
+  type: 'test'
+  ...
+# Subtest: registration validates types and bcrypt limits before writing
+ok 61 - registration validates types and bcrypt limits before writing
+  ---
+  duration_ms: 315.0986
+  type: 'test'
+  ...
+# Subtest: all roles persist their profile, reload correctly and reject concurrent duplicate addresses
+ok 62 - all roles persist their profile, reload correctly and reject concurrent duplicate addresses
+  ---
+  duration_ms: 1358.7595
+  type: 'test'
+  ...
+# Registration error: TEST_FAILURE
+# Subtest: profile write failure rolls registration back and releases its connection
+ok 63 - profile write failure rolls registration back and releases its connection
+  ---
+  duration_ms: 278.8062
+  type: 'test'
+  ...
+# Subtest: industry cannot delete another owner posting or an ownerless market record
+ok 64 - industry cannot delete another owner posting or an ownerless market record
+  ---
+  duration_ms: 50.6749
+  type: 'test'
+  ...
+# Subtest: a new college remains empty until its owner saves real curriculum records
+ok 65 - a new college remains empty until its owner saves real curriculum records
+  ---
+  duration_ms: 34.6636
+  type: 'test'
+  ...
+# Subtest: career profiles reject invalid dates and numeric limits, then persist valid values
+ok 66 - career profiles reject invalid dates and numeric limits, then persist valid values
+  ---
+  duration_ms: 105.4387
+  type: 'test'
+  ...
+# Subtest: market opening totals count each posting once and keep equal-sized postings
+ok 67 - market opening totals count each posting once and keep equal-sized postings
+  ---
+  duration_ms: 507.8861
+  type: 'test'
+  ...
+# Industry overview error: Error: audit database failure
+#     at BoundPool.<anonymous> (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/tests/securityAudit.test.js:125:66)
+#     at Object.apply (node:internal/test_runner/mock/mock:765:20)
+#     at query (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/services/db.js:56:17)
+#     at file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/routes/industry.js:55:30
+#     at Layer.handleRequest (C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\node_modules\\router\\lib\\layer.js:152:17)
+#     at next (C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\node_modules\\router\\lib\\route.js:157:13)
+#     at Route.dispatch (C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\node_modules\\router\\lib\\route.js:117:3)
+#     at handle (C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\node_modules\\router\\index.js:435:11)
+#     at Layer.handleRequest (C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\node_modules\\router\\lib\\layer.js:152:17)
+#     at C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\node_modules\\router\\index.js:295:15 {
+#   code: 'TEST_DB_FAILURE'
+# }
+# Get college profile error: Error: audit database failure
+#     at BoundPool.<anonymous> (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/tests/securityAudit.test.js:125:66)
+#     at Object.apply (node:internal/test_runner/mock/mock:765:20)
+#     at file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/routes/college.js:505:39
+#     at Layer.handleRequest (C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\node_modules\\router\\lib\\layer.js:152:17)
+#     at next (C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\node_modules\\router\\lib\\route.js:157:13)
+#     at Route.dispatch (C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\node_modules\\router\\lib\\route.js:117:3)
+#     at handle (C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\node_modules\\router\\index.js:435:11)
+#     at Layer.handleRequest (C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\node_modules\\router\\lib\\layer.js:152:17)
+#     at C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\node_modules\\router\\index.js:295:15
+#     at processParams (C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\node_modules\\router\\index.js:582:12) {
+#   code: 'TEST_DB_FAILURE'
+# }
+# Login error: Error: audit database failure
+#     at BoundPool.<anonymous> (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/tests/securityAudit.test.js:125:66)
+#     at Object.apply (node:internal/test_runner/mock/mock:765:20)
+#     at query (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/services/db.js:56:17)
+#     at file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/routes/auth.js:426:27
+#     at Layer.handleRequest (C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\node_modules\\router\\lib\\layer.js:152:17)
+#     at next (C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\node_modules\\router\\lib\\route.js:157:13)
+#     at Route.dispatch (C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\node_modules\\router\\lib\\route.js:117:3)
+#     at handle (C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\node_modules\\router\\index.js:435:11)
+#     at Layer.handleRequest (C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\node_modules\\router\\lib\\layer.js:152:17)
+#     at C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\node_modules\\router\\index.js:295:15 {
+#   code: 'TEST_DB_FAILURE'
+# }
+# Get current user error: Error: audit database failure
+#     at BoundPool.<anonymous> (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/tests/securityAudit.test.js:125:66)
+#     at Object.apply (node:internal/test_runner/mock/mock:765:20)
+#     at query (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/services/db.js:56:17)
+#     at file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/routes/auth.js:585:27
+#     at Layer.handleRequest (C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\node_modules\\router\\lib\\layer.js:152:17)
+#     at next (C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\node_modules\\router\\lib\\route.js:157:13)
+#     at authenticateToken (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/middleware/authMiddleware.js:244:16)
+#     at Layer.handleRequest (C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\node_modules\\router\\lib\\layer.js:152:17)
+#     at next (C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\node_modules\\router\\lib\\route.js:157:13)
+#     at Route.dispatch (C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\node_modules\\router\\lib\\route.js:117:3) {
+#   code: 'TEST_DB_FAILURE'
+# }
+# Subtest: database failures never return invented overview counts or a fake authenticated session
+ok 68 - database failures never return invented overview counts or a fake authenticated session
+  ---
+  duration_ms: 39.7194
+  type: 'test'
+  ...
+# Subtest: self-entered marks cannot claim server-graded skill verification
+ok 69 - self-entered marks cannot claim server-graded skill verification
+  ---
+  duration_ms: 23.9329
+  type: 'test'
+  ...
+# Subtest: resume upload rejects filename-only and forged PDF inputs before parsing
+ok 70 - resume upload rejects filename-only and forged PDF inputs before parsing
+  ---
+  duration_ms: 13.9141
+  type: 'test'
+  ...
+# [Mock Interview] AI question generation failed; using server-side fallback question. AI returned malformed JSON
+# [Mock Interview] Answer evaluation failed; using server-side fallback. AI returned malformed JSON
+# [Mock Interview] Answer evaluation failed; using server-side fallback. AI returned malformed JSON
+# Subtest: concurrent interview answers persist exactly one response and one next question
+ok 71 - concurrent interview answers persist exactly one response and one next question
+  ---
+  duration_ms: 108.5539
+  type: 'test'
+  ...
+# Subtest: database TLS validates certificates and URL options cannot weaken verification
+ok 72 - database TLS validates certificates and URL options cannot weaken verification
+  ---
+  duration_ms: 1.1867
+  type: 'test'
+  ...
+# Subtest: production refuses absent, placeholder or short signing secrets
+ok 73 - production refuses absent, placeholder or short signing secrets
+  ---
+  duration_ms: 0.7021
+  type: 'test'
+  ...
+# JWT verification failed: jwt expired
+# JWT verification failed: invalid algorithm
+# Subtest: JWT expiry, algorithms, malformed identities and role boundaries are enforced
+ok 74 - JWT expiry, algorithms, malformed identities and role boundaries are enforced
+  ---
+  duration_ms: 393.8213
+  type: 'test'
+  ...
+# Subtest: malformed/oversized JSON and throttling return safe errors and request IDs
+ok 75 - malformed/oversized JSON and throttling return safe errors and request IDs
+  ---
+  duration_ms: 44.6357
+  type: 'test'
+  ...
+# Subtest: AI deadline remains active while consuming a stalled response body
+ok 76 - AI deadline remains active while consuming a stalled response body
+  ---
+  duration_ms: 29.3196
+  type: 'test'
+  ...
+# Subtest: canonical aliases resolve to existing skills
+ok 77 - canonical aliases resolve to existing skills
+  ---
+  duration_ms: 350.885
+  type: 'test'
+  ...
+# Subtest: populated student evidence is database-derived and source-labeled
+ok 78 - populated student evidence is database-derived and source-labeled
+  ---
+  duration_ms: 479.7502
+  type: 'test'
+  ...
+# Subtest: assessment and roadmap evidence are included only when stored mappings exist
+ok 79 - assessment and roadmap evidence are included only when stored mappings exist
+  ---
+  duration_ms: 13.9064
+  type: 'test'
+  ...
+# Subtest: sparse student returns limited real evidence without invented sources
+ok 80 - sparse student returns limited real evidence without invented sources
+  ---
+  duration_ms: 7.3
+  type: 'test'
+  ...
+# Subtest: verified and weak skill views use deterministic evidence status
+ok 81 - verified and weak skill views use deterministic evidence status
+  ---
+  duration_ms: 13.9159
+  type: 'test'
+  ...
+# Subtest: invalid skill evidence identifiers are rejected
+ok 82 - invalid skill evidence identifiers are rejected
+  ---
+  duration_ms: 0.7177
+  type: 'test'
+  ...
+# Subtest: student graph rejects invalid identifiers before database access
+ok 83 - student graph rejects invalid identifiers before database access
+  ---
+  duration_ms: 1.8533
+  type: 'test'
+  ...
+# Subtest: student gaps rejects invalid identifiers before database access
+ok 84 - student gaps rejects invalid identifiers before database access
+  ---
+  duration_ms: 0.4664
+  type: 'test'
+  ...
+# Subtest: skill dependencies rejects invalid identifiers before database access
+ok 85 - skill dependencies rejects invalid identifiers before database access
+  ---
+  duration_ms: 0.2543
+  type: 'test'
+  ...
+# Subtest: role requirements rejects invalid identifiers before database access
+ok 86 - role requirements rejects invalid identifiers before database access
+  ---
+  duration_ms: 0.2232
+  type: 'test'
+  ...
+# Subtest: job match student id rejects invalid identifiers before database access
+ok 87 - job match student id rejects invalid identifiers before database access
+  ---
+  duration_ms: 0.5862
+  type: 'test'
+  ...
+# Subtest: industry signal rejects invalid identifiers before database access
+ok 88 - industry signal rejects invalid identifiers before database access
+  ---
+  duration_ms: 0.2398
+  type: 'test'
+  ...
+# Subtest: curriculum coverage skill id rejects invalid identifiers before database access
+ok 89 - curriculum coverage skill id rejects invalid identifiers before database access
+  ---
+  duration_ms: 0.2572
+  type: 'test'
+  ...
+# Subtest: curriculum coverage requires a college context identifier
+ok 90 - curriculum coverage requires a college context identifier
+  ---
+  duration_ms: 0.2234
+  type: 'test'
+  ...
+# Subtest: job match returns explainable evidence-based categories and reasons
+ok 91 - job match returns explainable evidence-based categories and reasons
+  ---
+  duration_ms: 1139.171
+  type: 'test'
+  ...
+# Subtest: empty profiles get a role action; assessed baseline takes priority over invented progress
+ok 92 - empty profiles get a role action; assessed baseline takes priority over invented progress
+  ---
+  duration_ms: 2.8451
+  type: 'test'
+  ...
+# Subtest: requested changes are prioritized and pending submissions never count as approved
+ok 93 - requested changes are prioritized and pending submissions never count as approved
+  ---
+  duration_ms: 0.5957
+  type: 'test'
+  ...
+# Subtest: reassessment must be after a review of the same skill and interviews must be completed
+ok 94 - reassessment must be after a review of the same skill and interviews must be completed
+  ---
+  duration_ms: 0.7061
+  type: 'test'
+  ...
+# Subtest: gaps sort without mutating inputs; activity excludes invalid dates
+ok 95 - gaps sort without mutating inputs; activity excludes invalid dates
+  ---
+  duration_ms: 0.2388
+  type: 'test'
+  ...
+1..95
+# tests 95
+# suites 0
+# pass 69
+# fail 26
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 84315.457

@@ -1,0 +1,4 @@
+WARNING:pip_audit._cli:--no-deps is supported, but users are encouraged to fully hash their pinned dependencies
+WARNING:pip_audit._cli:Consider using a tool like `pip-compile`: https://pip-tools.readthedocs.io/en/latest/#using-hashes
+WARNING:pip_audit._cache:Failed to write to cache directory, performance may be degraded: [WinError 17] The system cannot move the file to a different disk drive: 'C:\\Users\\91903\\AppData\\Local\\pip-audit\\Cache\\f\\4\\0\\0\\3\\tmp6hvrqoh0' -> 'C:\\Users\\91903\\AppData\\Local\\pip-audit\\Cache\\f\\4\\0\\0\\3\\f4003693a66ed0293c01af94d60bbcea19099ede07650797cdaf20d8'
+No known vulnerabilities found

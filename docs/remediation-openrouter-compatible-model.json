@@ -1,0 +1,17 @@
+{
+  "model": "nvidia/nemotron-3.5-super-vl:free",
+  "catalogListed": true,
+  "responseFormatSupported": true,
+  "textProbe": {
+    "status": "OK",
+    "http": 200,
+    "latencyMs": 1158,
+    "errorType": null
+  },
+  "jsonProbe": {
+    "valid": true,
+    "http": 200,
+    "latencyMs": 2850,
+    "provider": "OpenRouter"
+  }
+}

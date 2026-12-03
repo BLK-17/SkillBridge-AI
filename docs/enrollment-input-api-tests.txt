@@ -1,0 +1,120 @@
+TAP version 13
+# Subtest: unverified, unauthorized and unauthenticated callers cannot bypass invitation authorization
+ok 1 - unverified, unauthorized and unauthenticated callers cannot bypass invitation authorization
+  ---
+  duration_ms: 1929.4965
+  type: 'test'
+  ...
+# Subtest: current verification is refreshed with the same login token after operator attestation and revocation
+ok 2 - current verification is refreshed with the same login token after operator attestation and revocation
+  ---
+  duration_ms: 69.7432
+  type: 'test'
+  ...
+# Subtest: backend rejects malformed email types and normalizes surrounding whitespace and case
+ok 3 - backend rejects malformed email types and normalizes surrounding whitespace and case
+  ---
+  duration_ms: 104.9652
+  type: 'test'
+  ...
+# Subtest: invitation creation does not enroll; intended student consent and college approval remain separate
+ok 4 - invitation creation does not enroll; intended student consent and college approval remain separate
+  ---
+  duration_ms: 200.738
+  type: 'test'
+  ...
+# Subtest: concurrent invitations keep a single active secret and never expose token hashes in lists
+ok 5 - concurrent invitations keep a single active secret and never expose token hashes in lists
+  ---
+  duration_ms: 55.6562
+  type: 'test'
+  ...
+# Subtest: expiry and invalid tokens retain safe client errors
+ok 6 - expiry and invalid tokens retain safe client errors
+  ---
+  duration_ms: 46.7403
+  type: 'test'
+  ...
+# Subtest: changed account role cannot preserve the old session capability
+ok 7 - changed account role cannot preserve the old session capability
+  ---
+  duration_ms: 59.3364
+  type: 'test'
+  ...
+# JWT verification failed: jwt expired
+# JWT verification failed: jwt malformed
+# Subtest: logout durably rejects the same token on a second API instance and preserves a separate session
+ok 8 - logout durably rejects the same token on a second API instance and preserves a separate session
+  ---
+  duration_ms: 1147.7484
+  type: 'test'
+  ...
+# Subtest: shared security-store outage fails closed for protected requests and logout
+ok 9 - shared security-store outage fails closed for protected requests and logout
+  ---
+  duration_ms: 38.3147
+  type: 'test'
+  ...
+# Subtest: two independent rate limiter instances enforce one atomic per-user budget
+ok 10 - two independent rate limiter instances enforce one atomic per-user budget
+  ---
+  duration_ms: 699.4527
+  type: 'test'
+  ...
+# Subtest: two shared generation coordinators execute once and store only an encrypted short-lived result
+ok 11 - two shared generation coordinators execute once and store only an encrypted short-lived result
+  ---
+  duration_ms: 234.3287
+  type: 'test'
+  ...
+# Subtest: shared generation failure releases its lease for retry
+ok 12 - shared generation failure releases its lease for retry
+  ---
+  duration_ms: 13.3568
+  type: 'test'
+  ...
+# Subtest: expired generation leases recover and the shared pending set has a hard capacity bound
+ok 13 - expired generation leases recover and the shared pending set has a hard capacity bound
+  ---
+  duration_ms: 19.7862
+  type: 'test'
+  ...
+# Subtest: only verified colleges issue invitations and only the addressed student can accept
+ok 14 - only verified colleges issue invitations and only the addressed student can accept
+  ---
+  duration_ms: 121.8691
+  type: 'test'
+  ...
+# Subtest: approval is institution-scoped and student data requires current consent and approval
+ok 15 - approval is institution-scoped and student data requires current consent and approval
+  ---
+  duration_ms: 156.3353
+  type: 'test'
+  ...
+# Subtest: expired and invalid invitations have explicit client errors
+ok 16 - expired and invalid invitations have explicit client errors
+  ---
+  duration_ms: 39.4173
+  type: 'test'
+  ...
+# Subtest: concurrent invitations from different colleges cannot create duplicate active enrollment
+ok 17 - concurrent invitations from different colleges cannot create duplicate active enrollment
+  ---
+  duration_ms: 75.2493
+  type: 'test'
+  ...
+# Subtest: revoking institution verification immediately denies new invitations and enrolled student reads
+ok 18 - revoking institution verification immediately denies new invitations and enrolled student reads
+  ---
+  duration_ms: 95.0011
+  type: 'test'
+  ...
+1..18
+# tests 18
+# suites 0
+# pass 18
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7130.2304

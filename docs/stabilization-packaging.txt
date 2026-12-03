@@ -1,0 +1,19 @@
+test_crc_corruption_in_metadata_is_detected (__main__.PackagingTests.test_crc_corruption_in_metadata_is_detected) ... ok
+test_duplicate_members_are_rejected (__main__.PackagingTests.test_duplicate_members_are_rejected) ... ok
+test_exact_member_set_and_hash_are_enforced (__main__.PackagingTests.test_exact_member_set_and_hash_are_enforced) ... ok
+test_failed_independent_verification_preserves_previous_delivery (__main__.PackagingTests.test_failed_independent_verification_preserves_previous_delivery) ... ok
+test_failed_verification_preserves_previous_delivery (__main__.PackagingTests.test_failed_verification_preserves_previous_delivery) ... ok
+test_filtered_inventory_never_traverses_excluded_private_directory (__main__.PackagingTests.test_filtered_inventory_never_traverses_excluded_private_directory) ... ok
+test_missing_bootstrap_source_is_rejected (__main__.PackagingTests.test_missing_bootstrap_source_is_rejected) ... ok
+test_safe_release_excludes_credentials_history_and_caches_but_keeps_dependencies (__main__.PackagingTests.test_safe_release_excludes_credentials_history_and_caches_but_keeps_dependencies) ... ok
+test_secret_scan_rejects_split_chunk_without_exposing_value (__main__.PackagingTests.test_secret_scan_rejects_split_chunk_without_exposing_value) ... ok
+test_size_limit_is_strict (__main__.PackagingTests.test_size_limit_is_strict) ... ok
+test_snapshot_requires_clean_shutdown_matching_version_and_no_pid (__main__.PackagingTests.test_snapshot_requires_clean_shutdown_matching_version_and_no_pid) ... ok
+test_streaming_boundaries_and_content (__main__.PackagingTests.test_streaming_boundaries_and_content) ... ok
+test_successful_publication_has_independent_receipt (__main__.PackagingTests.test_successful_publication_has_independent_receipt) ... ok
+test_truncated_archive_is_rejected_before_replacing_previous_delivery (__main__.PackagingTests.test_truncated_archive_is_rejected_before_replacing_previous_delivery) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.226s
+
+OK

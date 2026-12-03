@@ -1,0 +1,61 @@
+{
+  "date": "2026-10-22",
+  "baseline": {
+    "api": 108,
+    "web": 29,
+    "python_not_in_baseline": true
+  },
+  "final": {
+    "api": 121,
+    "web": 32,
+    "core_python": 5,
+    "optional_streamlit": 4,
+    "total": 162,
+    "passed": 162,
+    "failed": 0,
+    "skipped": 0
+  },
+  "resolved_implementation_groups": 8,
+  "remaining_issue_groups": 5,
+  "feature_statuses": {
+    "Verified Working": 2,
+    "Partially Working": 5,
+    "Blocked": 1
+  },
+  "changed_implementation_files": 37,
+  "lint": "pass; zero warnings; API syntax 63/63",
+  "build": "pass",
+  "npm_production_vulnerabilities": 0,
+  "npm_high_development_package_entries": 5,
+  "core_python_findings": 0,
+  "optional_pillow_findings": 24,
+  "live_providers": {
+    "passed": 3,
+    "failed": 2,
+    "health_exit": 1
+  },
+  "browser": "blocked in Work settings",
+  "load": {
+    "isolatedLocalDatabase": true,
+    "data": {
+      "students": 200,
+      "trackedSkills": 2000,
+      "postings": 500,
+      "postingSkills": 1500
+    },
+    "concurrency": 4,
+    "requested": 120,
+    "completed": 120,
+    "errors": 0,
+    "errorRate": 0,
+    "durationSeconds": 1.8,
+    "p50Ms": 35.1,
+    "p95Ms": 151.2,
+    "p99Ms": 178.7,
+    "apiPoolMax": 3,
+    "sharedPostgresSecurity": true,
+    "externalAiCalls": false,
+    "limitation": "Short local smoke load; includes cold calls and roadmap recalculation. Not a production SLA, sustained capacity test or memory-leak profile."
+  },
+  "archive": "../SkillBridge-AI-Complete.zip"
+}

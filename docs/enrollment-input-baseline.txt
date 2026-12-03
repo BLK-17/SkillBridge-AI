@@ -1,0 +1,1 @@
+{"reproduced":true,"method":"Actual React component server render, initial unverified state; not a browser keyboard test","emailInput":"<input type=\"email\" required=\"\" maxLength=\"254\" disabled=\"\" class=\"mt-1 w-full rounded-lg border p-3\" value=\"\"/>","reason":"disabled={busy || !verified} disables editable email before verification data arrives"}

@@ -1,12 +1,14 @@
+import { useEventCallback } from '../hooks/useEventCallback';
 import { academicYear, csvCell } from '../lib/institutionRecords';
 import WorkspaceWorkflow from '../components/WorkspaceWorkflow';
 import ProjectReviewCenter from '../components/college/ProjectReviewCenter';
+import EnrollmentCenter from '../components/EnrollmentCenter';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { api } from '../lib/api';
 import { Card, Header, Bar, Stat } from '../components/UI';
 import MaharashtraSkillHeatmap from '../components/college/MaharashtraSkillHeatmap';
-import PuneDistrictInsights from '../components/college/PuneDistrictInsights';
+
 import EarlyWarningSystem from '../components/college/EarlyWarningSystem';
 import CurriculumActionCenter from '../components/college/CurriculumActionCenter';
 import {
@@ -15,7 +17,6 @@ import {
     Download,
     FileText,
     Search,
-    Filter,
     ArrowRight,
     CheckCircle2,
     AlertTriangle,
@@ -25,12 +26,10 @@ import {
     Building2,
     Calendar,
     Award,
-    ExternalLink,
     RefreshCw,
     GraduationCap,
     Users,
     Briefcase,
-    Lightbulb,
     Zap
 } from 'lucide-react';
 /*
@@ -126,17 +125,7 @@ function skillName(item) {
 }
 
 
-function statusClass(status) {
-    if (status === 'covered') {
-        return 'text-teal';
-    }
 
-    if (status === 'priority') {
-        return 'text-red-600';
-    }
-
-    return 'text-amber-600';
-}
 
 
 /*
@@ -396,7 +385,7 @@ function DashboardView({
 }) {
     const navigate = useNavigate();
     const [talentSummary, setTalentSummary] = useState(null);
-    const [feedbackSummary, setFeedbackSummary] = useState(null);
+    const [, setFeedbackSummary] = useState(null);
     const [institutionalGaps, setInstitutionalGaps] = useState([]);
 
     // Fetch cross-module summaries for pulse cards
@@ -1500,87 +1489,7 @@ function SkillGapView({
  * ============================================================
  */
 
-function DataStateView({
-    title,
-    eyebrow,
-    icon,
-    description,
-    tableName,
-    nextStep
-}) {
 
-    return (
-        <div className="p-6 lg:p-10 max-w-7xl">
-
-            <Header
-                eyebrow={eyebrow}
-                title={title}
-            />
-
-
-            <Card>
-
-                <div className="flex items-start gap-4">
-
-                    <div className="w-11 h-11 rounded-xl bg-tealLight flex items-center justify-center text-teal text-lg">
-                        {icon}
-                    </div>
-
-                    <div>
-
-                        <h3 className="font-semibold">
-                            {title} data layer
-                        </h3>
-
-                        <p className="muted text-sm mt-2 leading-relaxed">
-                            {description}
-                        </p>
-
-                    </div>
-
-                </div>
-
-
-                <div className="border rounded-xl p-4 mt-6">
-
-                    <p className="text-xs uppercase tracking-wider muted">
-                        PostgreSQL source
-                    </p>
-
-                    <p className="font-medium text-sm mt-1 mono">
-                        {tableName}
-                    </p>
-
-                </div>
-
-
-                <div className="bg-paper rounded-xl p-4 mt-4">
-
-                    <p className="text-sm font-medium">
-                        Integration status
-                    </p>
-
-                    <p className="muted text-sm mt-1">
-                        The database foundation is available, but
-                        the College API endpoint for this view has
-                        not yet been exposed. No fake metrics are
-                        shown here.
-                    </p>
-
-                </div>
-
-
-                {nextStep && (
-                    <p className="text-xs muted mt-5">
-                        Next implementation: {nextStep}
-                    </p>
-                )}
-
-            </Card>
-
-        </div>
-    );
-}
 
 
 /*
@@ -3924,9 +3833,10 @@ function CollegePage({
     };
 
 
+    const loadInitialData = useEventCallback(() => loadData());
     useEffect(() => {
-        loadData();
-    }, []);
+        loadInitialData();
+    }, [loadInitialData]);
 
     useEffect(() => {
         if (location.state?.skillId) {
@@ -4355,6 +4265,7 @@ function CollegePage({
      * ==========================================================
      */
 
+    if (section === 'enrollment') return <EnrollmentCenter role="college" />;
     if (section === 'project-reviews') return <ProjectReviewCenter />;
 
     if (section === 'dashboard') {

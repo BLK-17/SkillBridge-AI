@@ -1,0 +1,59 @@
+2026-10-22 23:35:12.895 WARNING streamlit.runtime.scriptrunner_utils.script_run_context: Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+2026-10-22 23:35:14.361 Uncaught app execution
+Traceback (most recent call last):
+  File "C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\.local-runtime\optional-python\lib\site-packages\streamlit\runtime\scriptrunner\exec_code.py", line 136, in exec_func_with_error_handling
+    result = func()
+  File "C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\.local-runtime\optional-python\lib\site-packages\streamlit\runtime\scriptrunner\script_runner.py", line 924, in code_to_exec
+    exec(code, module.__dict__)  # noqa: S102
+  File "C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\services\rag_chatbot\app.py", line 145, in <module>
+    st.dataframe(CORPUS_DOCS, width="stretch")
+  File "C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\.local-runtime\optional-python\lib\site-packages\streamlit\runtime\metrics_util.py", line 725, in wrapped_func
+    result = non_optional_func(*args, **kwargs)
+  File "C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\.local-runtime\optional-python\lib\site-packages\streamlit\elements\arrow.py", line 1084, in dataframe
+    import pyarrow as pa
+  File "C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\.local-runtime\optional-python\lib\site-packages\pyarrow\__init__.py", line 71, in <module>
+    from pyarrow.lib import (BuildInfo, CppBuildInfo, RuntimeInfo, set_timezone_db_path,
+ImportError: DLL load failed while importing lib: The paging file is too small for this operation to complete.
+F2026-10-22 23:35:14.385 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+2026-10-22 23:35:14.669 Uncaught app execution
+Traceback (most recent call last):
+  File "C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\.local-runtime\optional-python\lib\site-packages\streamlit\runtime\scriptrunner\exec_code.py", line 136, in exec_func_with_error_handling
+    result = func()
+  File "C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\.local-runtime\optional-python\lib\site-packages\streamlit\runtime\scriptrunner\script_runner.py", line 924, in code_to_exec
+    exec(code, module.__dict__)  # noqa: S102
+  File "C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\services\rag_chatbot\app.py", line 145, in <module>
+    st.dataframe(CORPUS_DOCS, width="stretch")
+  File "C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\.local-runtime\optional-python\lib\site-packages\streamlit\runtime\metrics_util.py", line 725, in wrapped_func
+    result = non_optional_func(*args, **kwargs)
+  File "C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\.local-runtime\optional-python\lib\site-packages\streamlit\elements\arrow.py", line 1084, in dataframe
+    import pyarrow as pa
+  File "C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\.local-runtime\optional-python\lib\site-packages\pyarrow\__init__.py", line 71, in <module>
+    from pyarrow.lib import (BuildInfo, CppBuildInfo, RuntimeInfo, set_timezone_db_path,
+ImportError: DLL load failed while importing lib: The paging file is too small for this operation to complete.
+F2026-10-22 23:35:14.694 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+.2026-10-22 23:35:16.564 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+.
+======================================================================
+FAIL: test_faiss_startup_both_metrics_and_real_query (__main__.OptionalApplicationTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\scripts\test-optional-apps.py", line 35, in test_faiss_startup_both_metrics_and_real_query
+    app = self.start('rag_chatbot')
+  File "C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\scripts\test-optional-apps.py", line 14, in start
+    self.assertFalse(app.exception, str(app.exception))
+AssertionError: ElementList(_list=[Exception(message='DLL load failed while importing lib: The paging file is too small for this operation to complete.', stack_trace=['File "C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\services\\rag_chatbot\\app.py", line 145, in <module>\n    st.dataframe(CORPUS_DOCS, width="stretch")', 'File "C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\.local-runtime\\optional-python\\lib\\site-packages\\pyarrow\\__init__.py", line 71, in <module>\n    from pyarrow.lib import (BuildInfo, CppBuildInfo, RuntimeInfo, set_timezone_db_path,'])]) is not false : ElementList(_list=[Exception(message='DLL load failed while importing lib: The paging file is too small for this operation to complete.', stack_trace=['File "C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\services\\rag_chatbot\\app.py", line 145, in <module>\n    st.dataframe(CORPUS_DOCS, width="stretch")', 'File "C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\.local-runtime\\optional-python\\lib\\site-packages\\pyarrow\\__init__.py", line 71, in <module>\n    from pyarrow.lib import (BuildInfo, CppBuildInfo, RuntimeInfo, set_timezone_db_path,'])])
+
+======================================================================
+FAIL: test_faiss_unknown_query_returns_no_invented_answer (__main__.OptionalApplicationTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\scripts\test-optional-apps.py", line 45, in test_faiss_unknown_query_returns_no_invented_answer
+    app = self.start('rag_chatbot')
+  File "C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\scripts\test-optional-apps.py", line 14, in start
+    self.assertFalse(app.exception, str(app.exception))
+AssertionError: ElementList(_list=[Exception(message='DLL load failed while importing lib: The paging file is too small for this operation to complete.', stack_trace=['File "C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\services\\rag_chatbot\\app.py", line 145, in <module>\n    st.dataframe(CORPUS_DOCS, width="stretch")', 'File "C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\.local-runtime\\optional-python\\lib\\site-packages\\pyarrow\\__init__.py", line 71, in <module>\n    from pyarrow.lib import (BuildInfo, CppBuildInfo, RuntimeInfo, set_timezone_db_path,'])]) is not false : ElementList(_list=[Exception(message='DLL load failed while importing lib: The paging file is too small for this operation to complete.', stack_trace=['File "C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\services\\rag_chatbot\\app.py", line 145, in <module>\n    st.dataframe(CORPUS_DOCS, width="stretch")', 'File "C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\.local-runtime\\optional-python\\lib\\site-packages\\pyarrow\\__init__.py", line 71, in <module>\n    from pyarrow.lib import (BuildInfo, CppBuildInfo, RuntimeInfo, set_timezone_db_path,'])])
+
+----------------------------------------------------------------------
+Ran 4 tests in 3.929s
+
+FAILED (failures=2)

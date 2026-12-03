@@ -1,0 +1,10 @@
+{
+  "optionalAppTests": 0,
+  "optionalStartup": 0,
+  "optionalAudit": 0,
+  "coreAudit": 0,
+  "optionalPipCheck": 0,
+  "verifiedStartupEvidence": "docs/remediation-optional-server-check.json",
+  "historicalStartupFailureEvidence": "docs/remediation-optional-startup-final.txt",
+  "historicalFailureSupersededBy": "docs/remediation-optional-startup-verified.txt"
+}

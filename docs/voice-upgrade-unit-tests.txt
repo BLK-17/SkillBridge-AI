@@ -1,0 +1,106 @@
+TAP version 13
+# Subtest: empty, trivial and unrelated answers cannot receive high AI scores
+ok 1 - empty, trivial and unrelated answers cannot receive high AI scores
+  ---
+  duration_ms: 6.2246
+  type: 'test'
+  ...
+# Subtest: keyword stuffing is capped even when AI returns an inflated score
+ok 2 - keyword stuffing is capped even when AI returns an inflated score
+  ---
+  duration_ms: 0.5237
+  type: 'test'
+  ...
+# Subtest: fallback rewards relevant evidence and reasoning but never claims to verify correctness
+ok 3 - fallback rewards relevant evidence and reasoning but never claims to verify correctness
+  ---
+  duration_ms: 0.6234
+  type: 'test'
+  ...
+# Subtest: AI criterion bounds and untrusted field types are sanitized
+ok 4 - AI criterion bounds and untrusted field types are sanitized
+  ---
+  duration_ms: 0.6127
+  type: 'test'
+  ...
+# Subtest: practice plan is derived from saved advice and deduplicated
+ok 5 - practice plan is derived from saved advice and deduplicated
+  ---
+  duration_ms: 0.3592
+  type: 'test'
+  ...
+# Subtest: real API event lifecycle is mic-only, releases tracks on Stop, and waits for review without submission
+ok 6 - real API event lifecycle is mic-only, releases tracks on Stop, and waits for review without submission
+  ---
+  duration_ms: 5.5401
+  type: 'test'
+  ...
+# Subtest: permission denial gives recovery error and never starts recognition
+ok 7 - permission denial gives recovery error and never starts recognition
+  ---
+  duration_ms: 0.5633
+  type: 'test'
+  ...
+# Subtest: cancel during pending permission releases a late grant and cannot revive recording
+ok 8 - cancel during pending permission releases a late grant and cannot revive recording
+  ---
+  duration_ms: 6.9691
+  type: 'test'
+  ...
+# Subtest: permission timeout and late grant release resources
+ok 9 - permission timeout and late grant release resources
+  ---
+  duration_ms: 30.0136
+  type: 'test'
+  ...
+# Subtest: silence and empty recognition produce errors, release media and never invent transcript
+ok 10 - silence and empty recognition produce errors, release media and never invent transcript
+  ---
+  duration_ms: 31.0922
+  type: 'test'
+  ...
+# Subtest: network failure cleans streams; stale callbacks cannot alter a retried draft
+ok 11 - network failure cleans streams; stale callbacks cannot alter a retried draft
+  ---
+  duration_ms: 0.858
+  type: 'test'
+  ...
+# Subtest: maximum recording and finalization timeouts end capture and preserve actual recognized text
+ok 12 - maximum recording and finalization timeouts end capture and preserve actual recognized text
+  ---
+  duration_ms: 45.4724
+  type: 'test'
+  ...
+# Subtest: recording duration is driven by elapsed capture time and resets on retry
+ok 13 - recording duration is driven by elapsed capture time and resets on retry
+  ---
+  duration_ms: 292.9181
+  type: 'test'
+  ...
+# Subtest: unsupported recognition explicitly offers text mode without requesting a device
+ok 14 - unsupported recognition explicitly offers text mode without requesting a device
+  ---
+  duration_ms: 0.9674
+  type: 'test'
+  ...
+# Subtest: speech playback uses utterance, supports pause/resume/stop and ignores old callbacks
+ok 15 - speech playback uses utterance, supports pause/resume/stop and ignores old callbacks
+  ---
+  duration_ms: 1.2769
+  type: 'test'
+  ...
+# Subtest: playback failure is recoverable and never starts recording
+ok 16 - playback failure is recoverable and never starts recording
+  ---
+  duration_ms: 0.4063
+  type: 'test'
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 16
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 574.261

@@ -1,7 +1,7 @@
 import { compareRecordedSkills, numericRecord } from '../lib/institutionRecords';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { api, getCurrentUser } from '../lib/api';
+import { api, cachedFetch, getCurrentUser } from '../lib/api';
 import WorkspaceWorkflow from '../components/WorkspaceWorkflow';
 import { recordedValue, accountStorageKey } from '../lib/workspaceRecords';
 import {
@@ -11,7 +11,7 @@ import {
     Stat,
     QuickAction
 } from '../components/UI';
-import SkillDistrictHeatmap from '../components/heatmap/SkillDistrictHeatmap';
+
 import MaharashtraSkillHeatmap from '../components/college/MaharashtraSkillHeatmap';
 import {
     Search,
@@ -22,24 +22,13 @@ import {
     Eye,
     CheckCircle2,
     AlertTriangle,
-    TrendingUp,
-    Briefcase,
-    Building2,
     Sparkles,
-    Filter,
-    ArrowRight,
     GraduationCap,
-    Clock,
     Send,
     MapPin,
     Users,
-    ChevronRight,
-    ExternalLink,
     X,
-    Star,
-    Share2,
-    FileSpreadsheet,
-    Compass
+    FileSpreadsheet
 } from 'lucide-react';
 
 
@@ -302,7 +291,7 @@ function IndustryPage({
 
     const [jobDescription, setJobDescription] = useState('');
     const [extractingSkills, setExtractingSkills] = useState(false);
-    const [extractedSkills, setExtractedSkills] = useState([]);
+    const [, setExtractedSkills] = useState([]);
     const [detectedRole, setDetectedRole] = useState('');
     const [roleConfidence, setRoleConfidence] = useState(0);
 
@@ -391,9 +380,9 @@ function IndustryPage({
                 api('/industry/overview').catch(() => api('/intelligence/overview')),
                 api('/industry/demand').catch(() => api('/intelligence/demand/skills')),
                 api('/industry/job-postings'),
-                api('/industry/job-roles'),
-                api('/industry/districts'),
-                api('/industry/skills'),
+                cachedFetch('/industry/job-roles'),
+                cachedFetch('/industry/districts'),
+                cachedFetch('/industry/skills'),
                 api('/industry/emerging'),
                 api('/industry/candidates'),
                 api('/intelligence/colleges'),
@@ -586,6 +575,12 @@ function IndustryPage({
 
         if (!form.jobRoleId) {
             setMessage('Please select a target job role.');
+            setMessageType('warning');
+            return;
+        }
+
+        if (!form.districtId) {
+            setMessage('Please select the hiring district.');
             setMessageType('warning');
             return;
         }
@@ -2827,7 +2822,6 @@ function EmergingSkillsPage({
 function DistrictIntelligencePage({
     districts,
     postings,
-    demand,
     message
 }) {
     return (

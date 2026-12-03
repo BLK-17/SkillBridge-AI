@@ -1,0 +1,39 @@
+29.8.1
+Starting database, migrations, API, AI and web; waiting for health checks.
+ Container skillbridge-ai-postgres-1 Running 
+ Container skillbridge-ai-ai-1 Creating 
+ Container skillbridge-ai-migrate-1 Creating 
+ Container skillbridge-ai-migrate-1 Created 
+ Container skillbridge-ai-api-1 Creating 
+ Container skillbridge-ai-ai-1 Created 
+ Container skillbridge-ai-api-1 Created 
+ Container skillbridge-ai-web-1 Creating 
+ Container skillbridge-ai-web-1 Created 
+ Container skillbridge-ai-postgres-1 Waiting 
+ Container skillbridge-ai-ai-1 Starting 
+ Container skillbridge-ai-ai-1 Started 
+ Container skillbridge-ai-postgres-1 Healthy 
+ Container skillbridge-ai-migrate-1 Starting 
+ Container skillbridge-ai-migrate-1 Started 
+ Container skillbridge-ai-postgres-1 Waiting 
+ Container skillbridge-ai-migrate-1 Waiting 
+ Container skillbridge-ai-postgres-1 Healthy 
+ Container skillbridge-ai-migrate-1 Exited 
+ Container skillbridge-ai-api-1 Starting 
+ Container skillbridge-ai-api-1 Started 
+ Container skillbridge-ai-api-1 Waiting 
+ Container skillbridge-ai-api-1 Healthy 
+ Container skillbridge-ai-web-1 Starting 
+ Container skillbridge-ai-web-1 Started 
+ Container skillbridge-ai-postgres-1 Waiting 
+ Container skillbridge-ai-migrate-1 Waiting 
+ Container skillbridge-ai-api-1 Waiting 
+ Container skillbridge-ai-ai-1 Waiting 
+ Container skillbridge-ai-web-1 Waiting 
+ Container skillbridge-ai-api-1 Healthy 
+ Container skillbridge-ai-ai-1 Healthy 
+ Container skillbridge-ai-migrate-1 Exited 
+ Container skillbridge-ai-postgres-1 Healthy 
+ Container skillbridge-ai-web-1 Healthy 
+SUCCESS: SkillBridge Docker is ready at http://localhost:8080
+Normal restart: double-click Start-Docker.cmd. Existing Docker data is retained.

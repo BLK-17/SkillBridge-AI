@@ -42,8 +42,7 @@ export default function RoadmapDrawer({
         problems.length;
 
 
-    const prerequisites =
-        node?.prerequisites || [];
+    const prerequisites = useMemo(() => node?.prerequisites || [], [node?.prerequisites]);
 
 
     const prerequisiteNodes =

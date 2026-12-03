@@ -1,0 +1,209 @@
+TAP version 13
+# Subtest: confidence uses weighted signals while weakness-only evidence leaves proficiency unchanged
+ok 1 - confidence uses weighted signals while weakness-only evidence leaves proficiency unchanged
+  ---
+  duration_ms: 6.6029
+  type: 'test'
+  ...
+# Subtest: invalid assessments do not produce proficiency, confidence or extra evidence
+ok 2 - invalid assessments do not produce proficiency, confidence or extra evidence
+  ---
+  duration_ms: 0.8967
+  type: 'test'
+  ...
+# Subtest: duplicate source rows and repeated interview aliases contribute once
+ok 3 - duplicate source rows and repeated interview aliases contribute once
+  ---
+  duration_ms: 0.8104
+  type: 'test'
+  ...
+# Subtest: missing and malformed timestamps retain finite, bounded confidence
+ok 4 - missing and malformed timestamps retain finite, bounded confidence
+  ---
+  duration_ms: 0.4505
+  type: 'test'
+  ...
+# Subtest: 29 to 39 regression comes from the ten-point interview term, without hardcoded skill results
+ok 5 - 29 to 39 regression comes from the ten-point interview term, without hardcoded skill results
+  ---
+  duration_ms: 0.4671
+  type: 'test'
+  ...
+# Subtest: confidence percent units and persisted activity reduce priority consistently
+ok 6 - confidence percent units and persisted activity reduce priority consistently
+  ---
+  duration_ms: 0.1849
+  type: 'test'
+  ...
+# Subtest: default interview refresh is valid and repeated recalculation keeps one roadmap and stable nodes
+ok 7 - default interview refresh is valid and repeated recalculation keeps one roadmap and stable nodes
+  ---
+  duration_ms: 2571.0268
+  type: 'test'
+  ...
+# Subtest: regeneration preserves completed learning activity and unlocks prerequisites without changing proficiency
+ok 8 - regeneration preserves completed learning activity and unlocks prerequisites without changing proficiency
+  ---
+  duration_ms: 480.8638
+  type: 'test'
+  ...
+# Subtest: roadmap mutations enforce role, ownership, prerequisites and idempotent completion
+ok 9 - roadmap mutations enforce role, ownership, prerequisites and idempotent completion
+  ---
+  duration_ms: 269.2239
+  type: 'test'
+  ...
+# Subtest: one interview contributes one item per canonical skill even if aliases repeat
+ok 10 - one interview contributes one item per canonical skill even if aliases repeat
+  ---
+  duration_ms: 45.0493
+  type: 'test'
+  ...
+# Subtest: college cannot enumerate students without an explicit sharing relationship
+ok 11 - college cannot enumerate students without an explicit sharing relationship
+  ---
+  duration_ms: 26.2602
+  type: 'test'
+  ...
+# Subtest: student opt-in persists through profile reload and withdrawal removes talent discovery
+ok 12 - student opt-in persists through profile reload and withdrawal removes talent discovery
+  ---
+  duration_ms: 166.1675
+  type: 'test'
+  ...
+# Subtest: reviewer consent scopes the college pipeline and withdrawal removes access immediately
+ok 13 - reviewer consent scopes the college pipeline and withdrawal removes access immediately
+  ---
+  duration_ms: 47.4176
+  type: 'test'
+  ...
+# Subtest: industry requirements reach college and student APIs without multiplying survey or district totals
+ok 14 - industry requirements reach college and student APIs without multiplying survey or district totals
+  ---
+  duration_ms: 151.425
+  type: 'test'
+  ...
+# Subtest: demand recalculation failures propagate instead of reporting false success
+ok 15 - demand recalculation failures propagate instead of reporting false success
+  ---
+  duration_ms: 2.2901
+  type: 'test'
+  ...
+# Subtest: job publication rejects invalid and unknown fields before persistence
+ok 16 - job publication rejects invalid and unknown fields before persistence
+  ---
+  duration_ms: 132.7011
+  type: 'test'
+  ...
+# Subtest: placements remain scoped to their owning institution
+ok 17 - placements remain scoped to their owning institution
+  ---
+  duration_ms: 52.1489
+  type: 'test'
+  ...
+# Get student profile error: Error: Injected database outage
+#     at BoundPool.<anonymous> (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/tests/majorUpdates.test.js:202:54)
+#     at Object.apply (node:internal/test_runner/mock/mock:765:20)
+#     at query (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/services/db.js:56:17)
+#     at file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/routes/student.js:104:37
+#     at Layer.handleRequest (C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\node_modules\\router\\lib\\layer.js:152:17)
+#     at next (C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\node_modules\\router\\lib\\route.js:157:13)
+#     at Route.dispatch (C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\node_modules\\router\\lib\\route.js:117:3)
+#     at handle (C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\node_modules\\router\\index.js:435:11)
+#     at Layer.handleRequest (C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\node_modules\\router\\lib\\layer.js:152:17)
+#     at C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\node_modules\\router\\index.js:295:15
+# Subtest: missing accounts and database outages never return a fabricated student profile
+ok 18 - missing accounts and database outages never return a fabricated student profile
+  ---
+  duration_ms: 11.194
+  type: 'test'
+  ...
+# [AI] Provider failed {"provider":"Openrouter","model":"openrouter/free","status":429,"category":"RATE_LIMIT","responseKeys":["error"],"providerCode":null,"retryAfterMs":0}
+# [AI] Provider failed {"provider":"Groq","model":"llama-3.3-70b-versatile","status":503,"category":"SERVER_ERROR","responseKeys":["error"],"providerCode":null,"retryAfterMs":0}
+# [AI] Provider failed {"provider":"Mistral","model":"mistral-test","status":503,"category":"SERVER_ERROR","responseKeys":["error"],"providerCode":null,"retryAfterMs":0}
+# [AI] Provider failed {"provider":"Nvidia","model":"nvidia-test","status":503,"category":"SERVER_ERROR","responseKeys":["error"],"providerCode":null,"retryAfterMs":0}
+# [AI] Provider failed {"provider":"Openrouter","model":"openrouter/free","status":503,"category":"SERVER_ERROR","responseKeys":["error"],"providerCode":null,"retryAfterMs":0}
+# [AI] Provider failed {"provider":"Gemini","model":"gemini-2.5-flash","status":null,"category":"UNKNOWN","responseKeys":[],"providerCode":null,"retryAfterMs":0}
+# [AI] Provider failed {"provider":"Openrouter","model":"openrouter/free","status":null,"category":"INVALID_RESPONSE","responseKeys":[],"providerCode":null,"retryAfterMs":0}
+# [AI] Provider failed {"provider":"Openrouter","model":"openrouter/free","status":null,"category":"INVALID_RESPONSE","responseKeys":[],"providerCode":null,"retryAfterMs":0}
+# Subtest: provider rotation falls back from OpenRouter to Groq
+ok 19 - provider rotation falls back from OpenRouter to Groq
+  ---
+  duration_ms: 9.2907
+  type: 'test'
+  ...
+# Subtest: provider orchestrator normalizes response shape
+ok 20 - provider orchestrator normalizes response shape
+  ---
+  duration_ms: 1.1233
+  type: 'test'
+  ...
+# Subtest: provider health tracking exposes the cooldown state
+ok 21 - provider health tracking exposes the cooldown state
+  ---
+  duration_ms: 0.5187
+  type: 'test'
+  ...
+# Subtest: provider rotation order is configurable via env
+ok 22 - provider rotation order is configurable via env
+  ---
+  duration_ms: 1.2895
+  type: 'test'
+  ...
+# Subtest: Mistral and NVIDIA use the normalized response shape
+ok 23 - Mistral and NVIDIA use the normalized response shape
+  ---
+  duration_ms: 2.973
+  type: 'test'
+  ...
+# Subtest: all configured providers unavailable return a clean platform fallback
+ok 24 - all configured providers unavailable return a clean platform fallback
+  ---
+  duration_ms: 40.5021
+  type: 'test'
+  ...
+# Subtest: provider failures are classified for failover decisions
+ok 25 - provider failures are classified for failover decisions
+  ---
+  duration_ms: 0.5594
+  type: 'test'
+  ...
+# Subtest: health probes leave a bounded visible-output budget for reasoning models
+ok 26 - health probes leave a bounded visible-output budget for reasoning models
+  ---
+  duration_ms: 0.8973
+  type: 'test'
+  ...
+# Subtest: unconfigured providers do not consume the actual provider-call budget
+ok 27 - unconfigured providers do not consume the actual provider-call budget
+  ---
+  duration_ms: 1.4764
+  type: 'test'
+  ...
+# Subtest: classifier-only text and malformed JSON fall through to a usable provider
+ok 28 - classifier-only text and malformed JSON fall through to a usable provider
+  ---
+  duration_ms: 3.5778
+  type: 'test'
+  ...
+# Subtest: identical concurrent generations share one request and retain no completed cache
+ok 29 - identical concurrent generations share one request and retain no completed cache
+  ---
+  duration_ms: 57.6318
+  type: 'test'
+  ...
+# Subtest: generation rejects invalid limits before any provider request
+ok 30 - generation rejects invalid limits before any provider request
+  ---
+  duration_ms: 1.7482
+  type: 'test'
+  ...
+1..30
+# tests 30
+# suites 0
+# pass 30
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5848.0829

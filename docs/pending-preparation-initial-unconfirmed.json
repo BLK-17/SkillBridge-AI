@@ -1,0 +1,9 @@
+{
+  "checkedAtUtc": "2026-10-24T05:08:55.180Z",
+  "userReportedSuccess": true,
+  "completionReceiptExists": false,
+  "staleMetadataStillPresent": true,
+  "snapshotStartedAtUtc": "2026-10-24T04:37:52.997Z",
+  "result": "Blocked / Unable to Verify; waiting for actual helper output",
+  "previousArchivePreserved": true
+}

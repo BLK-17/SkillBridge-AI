@@ -1,0 +1,7 @@
+{
+  "checkedAtUtc": "2026-10-24T05:15:18.603Z",
+  "authenticatedDatabaseReady": true,
+  "serverVersionNumber": "180004",
+  "port": 5433,
+  "readOnlyProbe": true
+}

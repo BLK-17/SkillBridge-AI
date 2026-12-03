@@ -1,0 +1,12 @@
+test_configured_secret_rejection_never_exposes_value (__main__.RecoveryTests.test_configured_secret_rejection_never_exposes_value) ... ok
+test_duplicate_entries_rejected (__main__.RecoveryTests.test_duplicate_entries_rejected) ... ok
+test_exact_archive_hash_required_before_receipt_changes (__main__.RecoveryTests.test_exact_archive_hash_required_before_receipt_changes) ... ok
+test_extraction_failure_preserves_the_existing_receipt_and_archive (__main__.RecoveryTests.test_extraction_failure_preserves_the_existing_receipt_and_archive) ... ok
+test_payload_hash_mismatch_rejects_a_whole_file_hash_matched_zip (__main__.RecoveryTests.test_payload_hash_mismatch_rejects_a_whole_file_hash_matched_zip) ... ok
+test_recovery_is_explicitly_historical_and_archive_is_unchanged (__main__.RecoveryTests.test_recovery_is_explicitly_historical_and_archive_is_unchanged) ... ok
+test_traversal_and_running_marker_are_rejected (__main__.RecoveryTests.test_traversal_and_running_marker_are_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.117s
+
+OK

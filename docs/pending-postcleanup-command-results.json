@@ -1,0 +1,38 @@
+[
+  {
+    "log": "docs/pending-postcleanup-core.txt",
+    "seconds": 5.6979111,
+    "name": "core",
+    "exit": 0
+  },
+  {
+    "log": "docs/pending-postcleanup-retrieval.txt",
+    "seconds": 0.4838995,
+    "name": "retrieval",
+    "exit": 0
+  },
+  {
+    "log": "docs/pending-postcleanup-optional.txt",
+    "seconds": 4.3258414,
+    "name": "optional",
+    "exit": 0
+  },
+  {
+    "log": "docs/pending-postcleanup-packaging.txt",
+    "seconds": 0.7895183,
+    "name": "packaging",
+    "exit": 0
+  },
+  {
+    "log": "docs/pending-postcleanup-core-pip-check.txt",
+    "seconds": 1.068568,
+    "name": "core-pip-check",
+    "exit": 0
+  },
+  {
+    "log": "docs/pending-postcleanup-optional-pip-check.txt",
+    "seconds": 1.3076566,
+    "name": "optional-pip-check",
+    "exit": 0
+  }
+]
