@@ -32,48 +32,20 @@ SkillBridge AI is a full-stack platform designed for three core personas:
 ## Architecture & How It Works
 
 ```mermaid
-flowchart TB
-    subgraph Client ["1. Frontend — React 19 SPA (apps/web)"]
-        S["Student Portal<br/>Roadmaps, Mock Interview, Skill Passport"]
-        C["College Portal<br/>Enrollment, Verification, District Heatmap"]
-        I["Industry Portal<br/>LMI, Talent Pipeline, Forecasting"]
-    end
-
-    subgraph Backend ["2. Backend — Express 5 API (apps/api)"]
-        MW["Auth (JWT) + Role Guard + Rate Limiter"]
-        SVC["Domain Services<br/>Roadmap, Interview, Enrollment, Skill Evidence"]
-        PROV["AI Provider Router<br/>(Fallback Chain + Guided Fallback)"]
-    end
-
-    subgraph Data ["3. Persistence — PostgreSQL 18"]
-        PG[("PostgreSQL 18<br/>Users, Roadmaps, Interviews, Skill Evidence")]
-    end
-
-    subgraph AI ["4. AI & Microservices (services/)"]
-        FAST["FastAPI AI Service (services/ai)"]
-        LLM["Gemini → Groq → NVIDIA → OpenRouter"]
-        MICRO["RAG Chatbot · ML Service · GenAI Studio · Streamlit Hub"]
-    end
-
-    S & C & I -->|HTTPS / REST + JWT| MW
-    MW --> SVC
-    SVC -->|SQL Queries & Migrations| PG
-    SVC -->|AI Generation & Evaluation| PROV
-    PROV -->|HTTP| FAST
-    FAST --> LLM
-    SVC -.->|Optional Tools| MICRO
+flowchart LR
+    A["1. Users<br/>Students · Colleges · Industry"] --> B["2. Frontend<br/>React 19 Web App"]
+    B -->|REST API + JWT| C["3. Backend API<br/>Express 5 Server"]
+    C -->|Read / Write Data| D[("4. PostgreSQL 18<br/>Users · Roadmaps · Interviews")]
+    C -->|AI Tasks| E["5. AI Service (FastAPI)<br/>Gemini → Groq → NVIDIA → OpenRouter"]
+    C -.->|Extra Tools| F["6. Microservices<br/>RAG Chatbot · ML · Streamlit"]
 ```
 
-### Runtime Flow (Step by Step)
-1. **Authentication & Role Routing:** Users sign in through the React SPA (`apps/web`). The Express API (`apps/api`) verifies credentials against PostgreSQL 18, issues a JWT, and enforces role-based access (`student`, `college`, `industry`).
-2. **Student Workflow (Roadmaps & Mock Interviews):**
-   - When a student requests a learning roadmap or starts a mock interview (text or voice), the API creates/updates session state in PostgreSQL 18 and syncs progress every 15 seconds.
-   - AI requests go through the provider router, which tries configured LLM providers in sequence (**Gemini → Groq → NVIDIA → OpenRouter**) and falls back to guided/deterministic responses if providers are unavailable.
-   - Completed interviews and projects update the student's **Skill Evidence** and **Digital Skill Passport**.
-3. **College & Industry Workflows:**
-   - **Colleges** manage student enrollments, trigger verification events, and inspect district-level skill heatmaps backed by aggregated PostgreSQL queries.
-   - **Industry** partners view talent visibility, readiness scores, and labor market intelligence derived from verified student skill evidence.
-4. **Supporting Microservices (`services/`):** Specialized services (`rag_chatbot` with FAISS/LangChain, `ml_microservice`, `genai_studio`, `streamlit_hub`) run alongside the core stack for document Q&A, ML predictions, and interactive data tools.
+### Simple Step-by-Step Flow
+1. **Users & Frontend (`apps/web`):** Students, Colleges, and Industry users log in to their dedicated portal in the React web app.
+2. **Backend API (`apps/api`):** The Express server checks the user's JWT token and role, then routes the request to the right feature (roadmaps, mock interviews, enrollments, or analytics).
+3. **Database (`PostgreSQL 18`):** Stores all accounts, learning progress, interview transcripts, and verified skill scores.
+4. **AI Service (`services/ai`):** Generates personalized roadmaps and evaluates mock interviews by trying AI providers in order (**Gemini → Groq → NVIDIA → OpenRouter**), with automatic fallback if a provider is unavailable.
+5. **Microservices (`services/`):** Optional add-on services handle document chat (RAG), ML predictions, and Streamlit dashboards.
 
 ---
 
