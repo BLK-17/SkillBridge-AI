@@ -3,6 +3,11 @@ import { fileURLToPath } from 'node:url';
 import { randomBytes } from 'node:crypto';
 
 // Load before modules construct pools, token signers or provider clients.
+<<<<<<< HEAD
+=======
+dotenv.config({ path: fileURLToPath(new URL('../../../.env', import.meta.url)) });
+dotenv.config({ path: fileURLToPath(new URL('../../.env', import.meta.url)) });
+>>>>>>> e6c1b2c (Complete full-stack audit fixes and interview kit flow)
 dotenv.config({ path: fileURLToPath(new URL('../../../../.env', import.meta.url)) });
 
 export function resolveJwtSecret(env = process.env) {

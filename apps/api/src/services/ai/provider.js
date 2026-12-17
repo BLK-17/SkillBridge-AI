@@ -499,7 +499,23 @@ async function generateAIRequest({
             const content = validateAssistantContent(result);
             if (jsonMode) {
                 try {
+<<<<<<< HEAD
                     const parsed = JSON.parse(content.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, ''));
+=======
+                    let cleaned = String(content || '')
+                        .replace(/<think>[\s\S]*?<\/think>/gi, '')
+                        .replace(/^```(?:json)?\s*/i, '')
+                        .replace(/\s*```$/, '')
+                        .trim();
+                    const firstBrace = cleaned.indexOf('{');
+                    const lastBrace = cleaned.lastIndexOf('}');
+                    if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
+                        cleaned = cleaned.slice(firstBrace, lastBrace + 1);
+                    }
+                    // Repair common trailing commas before closing braces/brackets
+                    cleaned = cleaned.replace(/,\s*([}\\]])/g, '$1');
+                    const parsed = JSON.parse(cleaned);
+>>>>>>> e6c1b2c (Complete full-stack audit fixes and interview kit flow)
                     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Expected a JSON object');
                 } catch {
                     throw Object.assign(new Error('Provider returned malformed structured output'), { invalidResponse: true });
