@@ -24,7 +24,9 @@ const SQL_FILES = [
     '016_security_coordination.sql',
     '017_college_enrollment.sql',
     '018_college_verification_events.sql',
-    '019_interview_voice_evaluation.sql'
+    '019_interview_voice_evaluation.sql',
+    '020_ai_engine_telemetry.sql',
+    '021_performance_indexes.sql'
 ];
 
 export async function initDatabase(database = pool, environment = process.env.NODE_ENV) {

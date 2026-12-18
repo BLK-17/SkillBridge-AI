@@ -81,6 +81,7 @@ const DigitalSkillPassport = lazy(() => import('../components/student/DigitalSki
 
 const SmartInterviewKit = lazy(() => import('../components/student/SmartInterviewKit'));
 const MockInterview = lazy(() => import('../components/student/MockInterview'));
+const ReportExportCenter = lazy(() => import('../components/ReportExportCenter'));
 
 export default function Student(props) {
   return <Suspense fallback={<div role="status" className="p-6">Loading workspace...</div>}><StudentPage {...props} /></Suspense>;
@@ -1303,6 +1304,7 @@ function StudentPage({
    */
 
   if (section === 'enrollment') return <EnrollmentCenter role="student" />;
+  if (section === 'reports') return <div className="p-6 lg:p-10 max-w-6xl"><ReportExportCenter role="student" /></div>;
   if (section === 'profile') {
 
     return (

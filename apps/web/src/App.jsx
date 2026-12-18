@@ -19,6 +19,7 @@ const College = lazy(() => import('./pages/College'));
 const Industry = lazy(() => import('./pages/Industry'));
 const Login = lazy(() => import('./pages/Login'));
 const Register = lazy(() => import('./pages/Register'));
+const Landing = lazy(() => import('./pages/Landing'));
 
 import {
     getCurrentUser,
@@ -573,6 +574,13 @@ export default function App() {
                     ================================================== */}
 
                     <Route
+                        path="/"
+                        element={
+                            <Landing />
+                        }
+                    />
+
+                    <Route
                         path="/login"
                         element={
                             <LoginRoute />
@@ -617,7 +625,7 @@ export default function App() {
                         ================================================== */}
 
                         <Route
-                            path="/"
+                            path="/app"
                             element={
                                 <HomeRedirect />
                             }

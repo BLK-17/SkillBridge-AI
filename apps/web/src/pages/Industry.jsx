@@ -1,5 +1,5 @@
 import { compareRecordedSkills, numericRecord } from '../lib/institutionRecords';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, lazy, Suspense } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, cachedFetch, getCurrentUser } from '../lib/api';
 import WorkspaceWorkflow from '../components/WorkspaceWorkflow';
@@ -13,6 +13,7 @@ import {
 } from '../components/UI';
 
 import MaharashtraSkillHeatmap from '../components/college/MaharashtraSkillHeatmap';
+const ReportExportCenter = lazy(() => import('../components/ReportExportCenter'));
 import {
     Search,
     Bookmark,
@@ -2649,6 +2650,16 @@ function IndustryPage({
      * SECTION 10: AI COPILOT (PRESERVED)
      * ============================================================
      */
+
+    if (section === 'reports') {
+        return (
+            <Suspense fallback={<div role="status" className="p-6">Loading reports…</div>}>
+                <div className="p-6 lg:p-10 max-w-6xl">
+                    <ReportExportCenter role="industry" />
+                </div>
+            </Suspense>
+        );
+    }
 
     if (section === 'assist') {
         return (

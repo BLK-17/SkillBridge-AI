@@ -12,6 +12,9 @@ import { authRouter } from './routes/auth.js';
 import { intelligenceRouter } from './routes/intelligence.js';
 import { roadmapRouter } from './routes/roadmap.js';
 import { enrollmentRouter } from './routes/enrollment.js';
+import { aiEngineRouter } from './routes/aiEngine.js';
+import { reportsRouter } from './routes/reports.js';
+import { responseTimingMiddleware } from './middleware/performanceMiddleware.js';
 import { cleanupSecurityState } from './services/sharedSecurityStore.js';
 import {
     analyzeJobDescription,
@@ -27,7 +30,7 @@ import {
     authenticateToken,
     requireRole
 } from './middleware/authMiddleware.js';
-import { closeDatabase, pool } from './services/db.js';
+import { closeDatabase, getPoolStats, pool } from './services/db.js';
 import { readinessHandler, serverLifecycle } from './services/serverLifecycle.js';
 import { initDatabase } from './initDb.js';
 import { getProviderHealthSnapshot } from './services/ai/provider.js';
@@ -39,7 +42,9 @@ import { authLimiter, registerLimiter, aiLimiter, aiIpLimiter } from './middlewa
 
 const app = express();
 let lifecycle;
+const httpTiming = responseTimingMiddleware();
 app.use(requestId);
+app.use(httpTiming);
 const requestMetrics = {
     total: 0,
     errors: 0,
@@ -160,7 +165,7 @@ app.get('/api/health/metrics', (_req, res) => {
     res.json({
         ok: true,
         uptimeSeconds: Math.round(process.uptime()),
-        databasePool: { total: pool.totalCount, idle: pool.idleCount, waiting: pool.waitingCount, max: pool.options.max },
+        databasePool: getPoolStats(),
         memory: process.memoryUsage(),
         requests: {
             total: requestMetrics.total,
@@ -171,7 +176,8 @@ app.get('/api/health/metrics', (_req, res) => {
             averageLatencyMs: requestMetrics.total
                 ? Math.round(requestMetrics.totalLatencyMs / requestMetrics.total)
                 : 0,
-            byStatus: requestMetrics.byStatus
+            byStatus: requestMetrics.byStatus,
+            routes: httpTiming.getMetricsSnapshot()
         },
         ai: getProviderHealthSnapshot()
     });
@@ -515,11 +521,33 @@ app.use(
  */
 
 app.use(
+    '/api/ai/engine',
+    authenticateToken,
+    aiLimiter,
+    aiIpLimiter,
+    aiEngineRouter
+);
+
+app.use(
+    '/api/ai/stream',
+    authenticateToken,
+    aiLimiter,
+    aiIpLimiter,
+    aiEngineRouter
+);
+
+app.use(
     '/api/ai',
     authenticateToken,
     aiLimiter,
     aiIpLimiter,
     aiRouter
+);
+
+app.use(
+    '/api/reports',
+    authenticateToken,
+    reportsRouter
 );
 
 app.post('/api/nlp/analyze-text', authenticateToken, async (req, res) => {

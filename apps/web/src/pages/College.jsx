@@ -3,7 +3,7 @@ import { academicYear, csvCell } from '../lib/institutionRecords';
 import WorkspaceWorkflow from '../components/WorkspaceWorkflow';
 import ProjectReviewCenter from '../components/college/ProjectReviewCenter';
 import EnrollmentCenter from '../components/EnrollmentCenter';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, lazy, Suspense } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { api } from '../lib/api';
 import { Card, Header, Bar, Stat } from '../components/UI';
@@ -11,6 +11,7 @@ import MaharashtraSkillHeatmap from '../components/college/MaharashtraSkillHeatm
 
 import EarlyWarningSystem from '../components/college/EarlyWarningSystem';
 import CurriculumActionCenter from '../components/college/CurriculumActionCenter';
+const ReportExportCenter = lazy(() => import('../components/ReportExportCenter'));
 import {
     Sparkles,
     TrendingUp,
@@ -4267,6 +4268,15 @@ function CollegePage({
 
     if (section === 'enrollment') return <EnrollmentCenter role="college" />;
     if (section === 'project-reviews') return <ProjectReviewCenter />;
+    if (section === 'reports') {
+        return (
+            <Suspense fallback={<div role="status" className="p-6">Loading reports…</div>}>
+                <div className="p-6 lg:p-10 max-w-6xl">
+                    <ReportExportCenter role="college" />
+                </div>
+            </Suspense>
+        );
+    }
 
     if (section === 'dashboard') {
         return (
