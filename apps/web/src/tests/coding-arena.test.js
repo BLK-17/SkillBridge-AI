@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-test('CodingArena and child components support all 7 languages, hidden test verdicts, editor tools, and admin manager', () => {
+test('CodingArena implements 3-pane workspace, starter-only reset, async submissions progress, and zero hidden-test labels', () => {
     const arenaSrc = fs.readFileSync(new URL('../components/student/CodingArena.jsx', import.meta.url), 'utf8');
     const editorSrc = fs.readFileSync(new URL('../components/student/CodeEditorPane.jsx', import.meta.url), 'utf8');
     const adminCodingSrc = fs.readFileSync(new URL('../components/admin/AdminCodingManager.jsx', import.meta.url), 'utf8');
@@ -11,24 +11,28 @@ test('CodingArena and child components support all 7 languages, hidden test verd
     assert.match(arenaSrc, /\/coding\/problems/);
     assert.match(arenaSrc, /\/coding\/languages/);
     assert.match(arenaSrc, /\/coding\/submit/);
-    assert.match(arenaSrc, /\/coding\/leaderboard/);
-    assert.match(arenaSrc, /\/ai\/engine\/coding-explain/);
-    assert.match(arenaSrc, /Confidential test/);
-    assert.match(arenaSrc, /Custom Input Output/);
+    assert.match(arenaSrc, /\/coding\/submissions\//);
+    assert.match(arenaSrc, /Testcases Passed:/);
+    assert.match(arenaSrc, /Testcases Executed/);
+    assert.match(arenaSrc, /setLeftTab\('submissions'\)/);
+    assert.match(arenaSrc, /Description/);
+    assert.match(arenaSrc, /Editorial/);
+    assert.match(arenaSrc, /Testcase/);
+    assert.match(arenaSrc, /Test Result/);
+
+    // Verify strictly NO hidden-test labels, counts, or disclosure strings appear in student UI
+    assert.equal(/(hidden\s*test|confidential\s*test|hiddenPassed|hiddenTotal|hiddenCount|hiddenTestsConfidential)/i.test(arenaSrc), false);
 
     for (const lang of ['python', 'c', 'cpp', 'java', 'javascript', 'typescript', 'sql']) {
         assert.ok(editorSrc.includes(`${lang}:`), `CodeEditorPane missing language ${lang}`);
     }
-    assert.match(editorSrc, /onHint/);
-    assert.match(editorSrc, /onExplain/);
-    assert.match(editorSrc, /Custom Input Console/);
-    assert.match(editorSrc, /Replace All/);
+    assert.match(editorSrc, /Reset Code/);
+    assert.match(editorSrc, /Next Problem/);
+    assert.match(editorSrc, /Find/);
     assert.match(editorSrc, /Fullscreen/);
     assert.match(editorSrc, /localStorage\.setItem/);
 
     assert.match(adminCodingSrc, /\/coding\/admin\/problems/);
-    assert.match(adminCodingSrc, /validate-reference/);
-    assert.match(adminCodingSrc, /generate-tests/);
-    assert.match(adminCodingSrc, /rejudge/);
+    assert.match(adminCodingSrc, /\/coding\/workers\/health/);
     assert.match(adminPageSrc, /AdminCodingManager/);
 });

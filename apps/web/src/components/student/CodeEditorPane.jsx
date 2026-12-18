@@ -7,9 +7,10 @@ import {
     RotateCcw,
     Search,
     Send,
+    Settings2,
+    SkipForward,
     Sparkles,
     Sun,
-    Terminal,
     Wand2
 } from 'lucide-react';
 import { ActionButton, Badge } from '../UI';
@@ -44,13 +45,14 @@ export default function CodeEditorPane({
     code,
     onCodeChange,
     onReset,
-    customInput = '',
-    onCustomInputChange,
+    onNextProblem,
+    hasNextProblem = false,
     onRun,
     onSubmit,
     onHint,
     onExplain,
     busy = false,
+    submitting = false,
     hintLoading = false,
     explainLoading = false
 }) {
@@ -59,13 +61,15 @@ export default function CodeEditorPane({
         : Object.keys(ALL_LANGUAGE_LABELS);
     const languages = problemLangs;
 
-    const [theme, setTheme] = useState('light');
+    // Dark editor inside light application shell per Section 10 spec, toggleable by user
+    const [theme, setTheme] = useState('dark');
     const [fontSize, setFontSize] = useState(13);
+    const [tabSize, setTabSize] = useState(2);
+    const [showSettings, setShowSettings] = useState(false);
     const [fullscreen, setFullscreen] = useState(false);
     const [showFind, setShowFind] = useState(false);
     const [findText, setFindText] = useState('');
     const [replaceText, setReplaceText] = useState('');
-    const [showCustomInput, setShowCustomInput] = useState(false);
     const [autosaveAt, setAutosaveAt] = useState(null);
     const gutterRef = useRef(null);
     const editorRef = useRef(null);
@@ -87,7 +91,7 @@ export default function CodeEditorPane({
                 window.localStorage.setItem(`sb:coding:${problem.slug}:${language}`, String(code || ''));
                 setAutosaveAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
             } catch { /* ignore storage failure */ }
-        }, 350);
+        }, 300);
         return () => clearTimeout(timer);
     }, [code, language, problem?.slug]);
 
@@ -95,6 +99,8 @@ export default function CodeEditorPane({
         if (!findText) return;
         onCodeChange?.(String(code || '').split(findText).join(replaceText));
     };
+
+    const indentSpaces = ' '.repeat(tabSize);
 
     const handleKeyDown = (e) => {
         const target = e.currentTarget;
@@ -114,19 +120,19 @@ export default function CodeEditorPane({
             const end = target.selectionEnd;
             if (e.shiftKey && start === end) {
                 const before = code.slice(0, start);
-                if (before.endsWith('  ')) {
-                    const next = before.slice(0, -2) + code.slice(end);
+                if (before.endsWith(indentSpaces)) {
+                    const next = before.slice(0, -indentSpaces.length) + code.slice(end);
                     onCodeChange?.(next);
                     requestAnimationFrame(() => {
-                        target.selectionStart = target.selectionEnd = Math.max(0, start - 2);
+                        target.selectionStart = target.selectionEnd = Math.max(0, start - indentSpaces.length);
                     });
                 }
                 return;
             }
-            const next = code.slice(0, start) + '  ' + code.slice(end);
+            const next = code.slice(0, start) + indentSpaces + code.slice(end);
             onCodeChange?.(next);
             requestAnimationFrame(() => {
-                target.selectionStart = target.selectionEnd = start + 2;
+                target.selectionStart = target.selectionEnd = start + indentSpaces.length;
             });
             return;
         }
@@ -135,7 +141,7 @@ export default function CodeEditorPane({
             const lineStart = code.lastIndexOf('\n', start - 1) + 1;
             const currentLine = code.slice(lineStart, start);
             const indentMatch = currentLine.match(/^(\s+)/);
-            const extra = /[{:]$/.test(currentLine.trim()) ? '  ' : '';
+            const extra = /[{:]$/.test(currentLine.trim()) ? indentSpaces : '';
             const indent = (indentMatch ? indentMatch[1] : '') + extra;
             if (indent) {
                 e.preventDefault();
@@ -152,38 +158,37 @@ export default function CodeEditorPane({
         <div
             className={fullscreen
                 ? 'fixed inset-0 z-50 bg-paper p-5 flex flex-col gap-3 overflow-y-auto'
-                : 'space-y-3'}
+                : 'space-y-2.5'}
         >
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
-                    <label htmlFor="coding-lang-select" className="text-xs font-semibold text-muted uppercase">
-                        Language
+                    <label htmlFor="coding-lang-select" className="sr-only">
+                        Programming Language
                     </label>
                     <select
                         id="coding-lang-select"
                         value={language}
                         onChange={(e) => onLanguageChange?.(e.target.value)}
-                        className="rounded-lg border border-border bg-white px-3 py-1.5 text-xs font-medium text-ink"
+                        className="rounded-lg border border-border bg-white px-2.5 py-1.5 text-xs font-semibold text-ink"
                     >
                         {languages.map((lang) => {
                             const cap = capabilityMap.get(lang);
                             const label = cap?.label || ALL_LANGUAGE_LABELS[lang] || lang;
-                            const tag = cap && !cap.runtimeAvailable ? ' (Compiler Unavailable)' : '';
+                            const suffix = cap && !cap.runtimeAvailable ? ' (Unavailable)' : '';
                             return (
                                 <option key={lang} value={lang}>
-                                    {label}{tag}
+                                    {label}{suffix}
                                 </option>
                             );
                         })}
                     </select>
-                    <Badge variant="slate">{problem?.entryFunction || 'solution'}()</Badge>
                     {activeCap && (
                         <Badge variant={activeCap.runtimeAvailable ? 'default' : 'coral'}>
                             {activeCap.runtimeAvailable ? activeCap.version : 'Runtime Unavailable'}
                         </Badge>
                     )}
                     <Badge variant={bracketsBalanced ? 'slate' : 'amber'}>
-                        {bracketsBalanced ? 'Brackets OK' : 'Unmatched Bracket'}
+                        {bracketsBalanced ? 'Brackets Balanced' : 'Unmatched Bracket'}
                     </Badge>
                 </div>
 
@@ -196,32 +201,30 @@ export default function CodeEditorPane({
                     >
                         <Search size={12} aria-hidden="true" /> Find
                     </button>
-                    <select
-                        aria-label="Editor font size"
-                        value={fontSize}
-                        onChange={(e) => setFontSize(Number(e.target.value))}
-                        className="rounded-lg border border-border bg-white px-2 py-1 text-[11px] text-ink"
-                    >
-                        <option value={12}>12px</option>
-                        <option value={13}>13px</option>
-                        <option value={15}>15px</option>
-                    </select>
                     <button
                         type="button"
-                        onClick={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
-                        title="Toggle editor theme"
+                        onClick={() => setShowSettings((prev) => !prev)}
+                        title="Editor Settings"
                         className="rounded-lg border border-border bg-white px-2 py-1 text-[11px] font-medium text-ink hover:border-teal inline-flex items-center gap-1"
                     >
-                        {theme === 'light' ? <Moon size={12} aria-hidden="true" /> : <Sun size={12} aria-hidden="true" />}
-                        {theme === 'light' ? 'Dark' : 'Light'}
+                        <Settings2 size={12} aria-hidden="true" /> Settings
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+                        title="Switch editor theme"
+                        className="rounded-lg border border-border bg-white px-2 py-1 text-[11px] font-medium text-ink hover:border-teal inline-flex items-center gap-1"
+                    >
+                        {theme === 'dark' ? <Sun size={12} aria-hidden="true" /> : <Moon size={12} aria-hidden="true" />}
+                        {theme === 'dark' ? 'Light' : 'Dark'}
                     </button>
                     <button
                         type="button"
                         onClick={onReset}
-                        title="Reset to starter template"
+                        title="Reset Code to empty starter template"
                         className="rounded-lg border border-border bg-white px-2 py-1 text-[11px] font-medium text-ink hover:border-teal inline-flex items-center gap-1"
                     >
-                        <RotateCcw size={12} aria-hidden="true" /> Reset
+                        <RotateCcw size={12} aria-hidden="true" /> Reset Code
                     </button>
                     <button
                         type="button"
@@ -237,7 +240,37 @@ export default function CodeEditorPane({
 
             {activeCap && !activeCap.runtimeAvailable && (
                 <div className="rounded-xl border border-amber/40 bg-amber/10 px-3 py-2 text-xs text-ink">
-                    <strong>Compiler notice:</strong> {activeCap.blockerReason || `${activeCap.label} compiler is not installed on this local host.`} Choose Python, JavaScript, TypeScript, or SQL for live local execution, or deploy a worker image with GCC/JDK.
+                    <strong>Runtime unavailable:</strong> {activeCap.blockerReason || `${activeCap.label} is not installed on this host.`} Select Python 3, JavaScript, TypeScript, or SQL for live local evaluation.
+                </div>
+            )}
+
+            {showSettings && (
+                <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-paper p-2.5 text-xs">
+                    <label className="flex items-center gap-1.5">
+                        Font size:
+                        <select
+                            aria-label="Editor font size"
+                            value={fontSize}
+                            onChange={(e) => setFontSize(Number(e.target.value))}
+                            className="rounded-lg border border-border bg-white px-2 py-0.5 text-xs"
+                        >
+                            <option value={12}>12px</option>
+                            <option value={13}>13px</option>
+                            <option value={15}>15px</option>
+                        </select>
+                    </label>
+                    <label className="flex items-center gap-1.5">
+                        Indent:
+                        <select
+                            aria-label="Indent size"
+                            value={tabSize}
+                            onChange={(e) => setTabSize(Number(e.target.value))}
+                            className="rounded-lg border border-border bg-white px-2 py-0.5 text-xs"
+                        >
+                            <option value={2}>2 spaces</option>
+                            <option value={4}>4 spaces</option>
+                        </select>
+                    </label>
                 </div>
             )}
 
@@ -264,16 +297,16 @@ export default function CodeEditorPane({
             )}
 
             <div
-                className={`relative flex rounded-xl border border-border overflow-hidden ${
-                    theme === 'dark' ? 'bg-slate-950 text-slate-100' : 'bg-paper/80 text-ink'
+                className={`relative flex rounded-xl border overflow-hidden ${
+                    theme === 'dark' ? 'border-slate-800 bg-slate-950 text-slate-100' : 'border-border bg-white text-ink'
                 }`}
             >
                 <div
                     ref={gutterRef}
                     aria-hidden="true"
                     style={{ fontSize: `${fontSize}px`, lineHeight: '1.6' }}
-                    className={`select-none px-3 py-4 text-right mono border-r ${
-                        theme === 'dark' ? 'border-slate-800 bg-slate-900 text-slate-500' : 'border-border bg-white/70 text-muted'
+                    className={`select-none px-3 py-3.5 text-right mono border-r ${
+                        theme === 'dark' ? 'border-slate-800 bg-slate-900 text-slate-500' : 'border-border bg-paper/70 text-muted'
                     }`}
                 >
                     {Array.from({ length: lineCount }, (_, idx) => (
@@ -292,7 +325,7 @@ export default function CodeEditorPane({
                     }}
                     onChange={(e) => onCodeChange?.(e.target.value)}
                     onKeyDown={handleKeyDown}
-                    className={`w-full resize-y bg-transparent p-4 mono focus:outline-none ${
+                    className={`w-full resize-y bg-transparent p-3.5 mono focus:outline-none ${
                         theme === 'dark' ? 'text-slate-100' : 'text-ink'
                     }`}
                 />
@@ -300,53 +333,32 @@ export default function CodeEditorPane({
 
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-3 text-[11px] text-muted">
-                    <button
-                        type="button"
-                        onClick={() => setShowCustomInput((prev) => !prev)}
-                        className="inline-flex items-center gap-1 font-medium text-teal hover:underline"
-                    >
-                        <Terminal size={12} aria-hidden="true" />
-                        {showCustomInput ? 'Hide Custom Input Console' : 'Custom Input Console'}
-                    </button>
-                    {autosaveAt && <span>Auto-saved {autosaveAt}</span>}
-                    <span className="hidden sm:inline">Shortcuts: Ctrl+Enter run · Ctrl+F find</span>
+                    {autosaveAt && <span>Saved {autosaveAt}</span>}
+                    <span className="hidden sm:inline">Ctrl+Enter to Run · Ctrl+F Find</span>
                 </div>
 
                 <div className="flex flex-wrap gap-2">
                     <ActionButton type="button" size="sm" variant="outline" icon={Sparkles} loading={hintLoading} onClick={onHint}>
-                        AI Hint
+                        Hint
                     </ActionButton>
                     {onExplain && (
                         <ActionButton type="button" size="sm" variant="outline" icon={Wand2} loading={explainLoading} onClick={onExplain}>
-                            Explain Code
+                            Explain
                         </ActionButton>
                     )}
-                    <ActionButton type="button" size="sm" variant="secondary" icon={Play} loading={busy} onClick={onRun}>
-                        Run Sample Tests
+                    {onNextProblem && (
+                        <ActionButton type="button" size="sm" variant="outline" icon={SkipForward} disabled={!hasNextProblem} onClick={onNextProblem}>
+                            Next Problem
+                        </ActionButton>
+                    )}
+                    <ActionButton type="button" size="sm" variant="secondary" icon={Play} loading={busy && !submitting} onClick={onRun}>
+                        Run
                     </ActionButton>
-                    <ActionButton type="button" size="sm" variant="primary" icon={Send} loading={busy} onClick={onSubmit}>
-                        Submit Solution
+                    <ActionButton type="button" size="sm" variant="primary" icon={Send} loading={submitting} onClick={onSubmit}>
+                        Submit
                     </ActionButton>
                 </div>
             </div>
-
-            {showCustomInput && (
-                <div className="rounded-xl border border-border bg-white p-3 space-y-1.5">
-                    <label htmlFor="coding-custom-input" className="text-[11px] font-semibold text-muted uppercase">
-                        Custom Input (JSON arguments array for JS/TS/Python or INSERT statements for SQL)
-                    </label>
-                    <textarea
-                        id="coding-custom-input"
-                        rows={3}
-                        value={customInput}
-                        onChange={(e) => onCustomInputChange?.(e.target.value)}
-                        placeholder={language === 'sql'
-                            ? "INSERT INTO employees VALUES (1, 'Neha', 'AI', 150000);"
-                            : '[[2, 7, 11, 15], 9]'}
-                        className="w-full rounded-lg border border-border bg-paper/60 p-2 mono text-xs text-ink"
-                    />
-                </div>
-            )}
         </div>
     );
 }
