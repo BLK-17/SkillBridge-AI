@@ -1,22 +1,17 @@
-import fs from 'node:fs';
 import vm from 'node:vm';
 import moduleApi from 'node:module';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const MAX_OUTPUT_BYTES = 32768;
-const FORBIDDEN_JS_PATTERNS = /\b(process|require|globalThis|Function|eval|child_process|fs|net|http|worker_threads)\b/;
+const FORBIDDEN_JS_PATTERNS = /\b(process|require|import|globalThis|Function|eval|child_process|fs|net|http|worker_threads)\b/;
 const FORBIDDEN_STATIC_IMPORT = /(^|\n)\s*import\s+[\w*{'"`]/;
 
 function canonicalSortJson(value) {
-    if (Array.isArray(value)) {
-        return value.map(canonicalSortJson);
-    }
+    if (Array.isArray(value)) return value.map(canonicalSortJson);
     if (value && typeof value === 'object') {
         const out = {};
-        for (const key of Object.keys(value).sort()) {
-            out[key] = canonicalSortJson(value[key]);
-        }
+        for (const key of Object.keys(value).sort()) out[key] = canonicalSortJson(value[key]);
         return out;
     }
     return value;
@@ -35,13 +30,10 @@ function compareOutputs(actual, expected, checkerMode = 'exact') {
         return { matched: true, presentationMismatch: false };
     }
     if (typeof actual === 'string' && typeof expected === 'string') {
-        const normA = actual.replace(/\s+/g, ' ').trim();
-        const normE = expected.replace(/\s+/g, ' ').trim();
-        if (normA === normE) {
-            if (checkerMode === 'normalized_whitespace') {
-                return { matched: true, presentationMismatch: false };
-            }
-            return { matched: false, presentationMismatch: true };
+        if (actual.replace(/\s+/g, ' ').trim() === expected.replace(/\s+/g, ' ').trim()) {
+            return checkerMode === 'normalized_whitespace'
+                ? { matched: true, presentationMismatch: false }
+                : { matched: false, presentationMismatch: true };
         }
     }
     return { matched: false, presentationMismatch: false };
@@ -67,8 +59,7 @@ function transpileTypeScript(code) {
                         ? diag.file.getLineAndCharacterOfPosition(diag.start)
                         : null;
                     const loc = pos ? ` (line ${pos.line + 1}, col ${pos.character + 1})` : '';
-                    const msg = ts.flattenDiagnosticMessageText(diag.messageText, ' ');
-                    diagnostics.push(`${msg}${loc}`);
+                    diagnostics.push(`${ts.flattenDiagnosticMessageText(diag.messageText, ' ')}${loc}`);
                 }
             }
         }
@@ -79,8 +70,7 @@ function transpileTypeScript(code) {
     } catch (err) {
         if (typeof moduleApi.stripTypeScriptTypes === 'function') {
             try {
-                const jsCode = moduleApi.stripTypeScriptTypes(code, { mode: 'transform' });
-                return { ok: true, jsCode };
+                return { ok: true, jsCode: moduleApi.stripTypeScriptTypes(code, { mode: 'transform' }) };
             } catch (stripErr) {
                 return { ok: false, error: String(stripErr?.message || 'TypeScript syntax error').slice(0, 300) };
             }
@@ -94,25 +84,23 @@ export function runJsOrTsInIsolatedVm({
     code = '',
     entryFunction = 'solution',
     testCases = [],
-    timeLimitMs = 1200,
+    timeLimitMs = 1500,
     memoryLimitMb = 64,
     checkerMode = 'exact',
-    customInput = null
+    customInput = null,
+    emitProgress = null
 }) {
     const startMs = Date.now();
-    const publicTotal = testCases.filter((tc) => !tc.hidden).length;
-    const hiddenTotal = testCases.filter((tc) => tc.hidden).length;
+    const totalCount = testCases.length;
 
     if (typeof code !== 'string' || !code.trim() || code.length > 32000) {
         return {
             status: 'compilation_error',
             verdict: 'compilation_error',
             passedCount: 0,
-            totalCount: testCases.length,
-            publicPassed: 0,
-            publicTotal,
-            hiddenPassed: 0,
-            hiddenTotal,
+            executedCount: 0,
+            totalCount,
+            progressPct: 100,
             runtimeMs: 0,
             memoryKb: 0,
             weightedScore: 0,
@@ -126,11 +114,9 @@ export function runJsOrTsInIsolatedVm({
             status: 'runtime_error',
             verdict: 'runtime_error',
             passedCount: 0,
-            totalCount: testCases.length,
-            publicPassed: 0,
-            publicTotal,
-            hiddenPassed: 0,
-            hiddenTotal,
+            executedCount: 0,
+            totalCount,
+            progressPct: 100,
             runtimeMs: 0,
             memoryKb: 0,
             weightedScore: 0,
@@ -147,11 +133,9 @@ export function runJsOrTsInIsolatedVm({
                 status: 'compilation_error',
                 verdict: 'compilation_error',
                 passedCount: 0,
-                totalCount: testCases.length,
-                publicPassed: 0,
-                publicTotal,
-                hiddenPassed: 0,
-                hiddenTotal,
+                executedCount: 0,
+                totalCount,
+                progressPct: 100,
                 runtimeMs: Math.max(1, Date.now() - startMs),
                 memoryKb: Math.round(process.memoryUsage().heapUsed / 1024),
                 weightedScore: 0,
@@ -167,38 +151,33 @@ export function runJsOrTsInIsolatedVm({
     const safeLog = (...parts) => {
         const text = parts.map((p) => (typeof p === 'string' ? p : JSON.stringify(p))).join(' ');
         capturedOutputBytes += Buffer.byteLength(text, 'utf8') + 1;
-        if (capturedOutputBytes > MAX_OUTPUT_BYTES) {
-            throw new Error('OUTPUT_LIMIT_EXCEEDED');
-        }
-        if (stdoutLines.length < 40) {
-            stdoutLines.push(text.slice(0, 240));
-        }
+        if (capturedOutputBytes > MAX_OUTPUT_BYTES) throw new Error('OUTPUT_LIMIT_EXCEEDED');
+        if (stdoutLines.length < 40) stdoutLines.push(text.slice(0, 240));
     };
 
     const sandbox = Object.create(null);
-    sandbox.Math = Math;
-    sandbox.JSON = JSON;
-    sandbox.Array = Array;
-    sandbox.Object = Object;
-    sandbox.Map = Map;
-    sandbox.Set = Set;
-    sandbox.Number = Number;
-    sandbox.String = String;
-    sandbox.Boolean = Boolean;
-    sandbox.Infinity = Infinity;
-    sandbox.NaN = NaN;
-    sandbox.console = { log: safeLog, warn: safeLog, error: safeLog };
-
-    const context = vm.createContext(sandbox, {
-        codeGeneration: { strings: false, wasm: false }
+    Object.assign(sandbox, {
+        Math, JSON, Array, Object, Map, Set, Number, String, Boolean, Infinity, NaN,
+        console: { log: safeLog, warn: safeLog, error: safeLog }
     });
 
-    const timeout = Math.max(200, Math.min(8000, Number(timeLimitMs) || 1200));
+    const context = vm.createContext(sandbox, { codeGeneration: { strings: false, wasm: false } });
+    const timeout = Math.max(200, Math.min(8000, Number(timeLimitMs) || 1500));
     const heapBefore = process.memoryUsage().heapUsed;
     let peakDeltaBytes = 0;
 
+    // Resolve top-level function OR Solution class instance method cleanly.
+    const bootstrapSnippet = `
+${executableCode}
+;globalThis.__sb_entry = typeof ${entryFunction} === 'function'
+  ? ${entryFunction}
+  : (typeof Solution === 'function' && typeof new Solution().${entryFunction} === 'function'
+      ? (...a) => new Solution().${entryFunction}(...a)
+      : null);
+`;
+
     try {
-        vm.runInContext(`${executableCode}\n;globalThis.__sb_entry = typeof ${entryFunction} === 'function' ? ${entryFunction} : null;`, context, { timeout });
+        vm.runInContext(bootstrapSnippet, context, { timeout });
     } catch (err) {
         const msg = String(err?.message || 'Syntax error');
         const isTimeout = /timed out/i.test(msg);
@@ -208,11 +187,9 @@ export function runJsOrTsInIsolatedVm({
             status: verdict,
             verdict,
             passedCount: 0,
-            totalCount: testCases.length,
-            publicPassed: 0,
-            publicTotal,
-            hiddenPassed: 0,
-            hiddenTotal,
+            executedCount: 0,
+            totalCount,
+            progressPct: 100,
             runtimeMs: Math.max(1, Date.now() - startMs),
             memoryKb: Math.max(1, Math.round(process.memoryUsage().heapUsed / 1024)),
             weightedScore: 0,
@@ -226,16 +203,14 @@ export function runJsOrTsInIsolatedVm({
             status: 'compilation_error',
             verdict: 'compilation_error',
             passedCount: 0,
-            totalCount: testCases.length,
-            publicPassed: 0,
-            publicTotal,
-            hiddenPassed: 0,
-            hiddenTotal,
+            executedCount: 0,
+            totalCount,
+            progressPct: 100,
             runtimeMs: Math.max(1, Date.now() - startMs),
             memoryKb: Math.max(1, Math.round(process.memoryUsage().heapUsed / 1024)),
             weightedScore: 0,
             testResults: [],
-            error: `Expected entry function "${entryFunction}" to be defined.`
+            error: `Expected function or Solution.${entryFunction}() to be defined.`
         };
     }
 
@@ -261,20 +236,21 @@ export function runJsOrTsInIsolatedVm({
 
     const testResults = [];
     let passedCount = 0;
-    let publicPassed = 0;
-    let hiddenPassed = 0;
+    let executedCount = 0;
     let weightedScore = 0;
     let weightedTotal = 0;
     let hadRuntimeError = false;
     let hadPresentationError = false;
     let firstError = null;
     const memLimitBytes = Math.max(16, Number(memoryLimitMb) || 64) * 1024 * 1024;
+    const batchStride = Math.max(1, Math.min(10, Math.floor(totalCount / 4) || 1));
 
-    for (let idx = 0; idx < testCases.length; idx += 1) {
+    for (let idx = 0; idx < totalCount; idx += 1) {
         const tc = testCases[idx];
         const isHidden = Boolean(tc.hidden ?? tc.is_hidden);
         const weight = Number(tc.weight || 1);
         weightedTotal += weight;
+
         try {
             const argsJson = JSON.stringify(tc.args ?? tc.input_data ?? []);
             const actualJson = vm.runInContext(
@@ -284,18 +260,15 @@ export function runJsOrTsInIsolatedVm({
             );
             const memDelta = Math.max(0, process.memoryUsage().heapUsed - heapBefore);
             if (memDelta > peakDeltaBytes) peakDeltaBytes = memDelta;
-            if (memDelta > memLimitBytes) {
-                throw new Error('MEMORY_LIMIT_EXCEEDED');
-            }
+            if (memDelta > memLimitBytes) throw new Error('MEMORY_LIMIT_EXCEEDED');
 
             const actual = actualJson !== undefined ? JSON.parse(actualJson) : null;
             const expected = tc.expected !== undefined ? tc.expected : tc.expected_output;
             const cmp = compareOutputs(actual, expected, checkerMode);
+            executedCount += 1;
             if (cmp.matched) {
                 passedCount += 1;
                 weightedScore += weight;
-                if (isHidden) hiddenPassed += 1;
-                else publicPassed += 1;
             } else if (cmp.presentationMismatch) {
                 hadPresentationError = true;
             }
@@ -305,7 +278,6 @@ export function runJsOrTsInIsolatedVm({
                 index: idx + 1,
                 testCaseId: tc.id || `tc-${idx + 1}`,
                 hidden: isHidden,
-                category: tc.category || (isHidden ? 'hidden' : 'sample'),
                 passed: cmp.matched,
                 verdict,
                 weight,
@@ -320,15 +292,13 @@ export function runJsOrTsInIsolatedVm({
                 ? 'time_limit_exceeded'
                 : (isOle ? 'output_limit_exceeded' : (isMle ? 'memory_limit_exceeded' : 'runtime_error'));
 
-            if (!firstError && !isHidden) {
-                firstError = msg.slice(0, 200);
-            }
+            executedCount += 1;
+            if (!firstError && !isHidden) firstError = msg.slice(0, 200);
             hadRuntimeError = true;
             testResults.push({
                 index: idx + 1,
                 testCaseId: tc.id || `tc-${idx + 1}`,
                 hidden: isHidden,
-                category: tc.category || (isHidden ? 'hidden' : 'sample'),
                 passed: false,
                 verdict: caseVerdict,
                 weight,
@@ -336,15 +306,16 @@ export function runJsOrTsInIsolatedVm({
             });
 
             if (isTimeout || isOle || isMle) {
+                if (typeof emitProgress === 'function') {
+                    emitProgress({ executedCount, passedCount, totalCount });
+                }
                 return {
                     status: caseVerdict,
                     verdict: caseVerdict,
                     passedCount,
-                    totalCount: testCases.length,
-                    publicPassed,
-                    publicTotal,
-                    hiddenPassed,
-                    hiddenTotal,
+                    executedCount,
+                    totalCount,
+                    progressPct: Math.round((executedCount / Math.max(1, totalCount)) * 100),
                     weightedScore,
                     weightedTotal,
                     runtimeMs: Math.max(1, Date.now() - startMs),
@@ -355,9 +326,13 @@ export function runJsOrTsInIsolatedVm({
                 };
             }
         }
+
+        if (typeof emitProgress === 'function' && (executedCount % batchStride === 0 || executedCount === totalCount)) {
+            emitProgress({ executedCount, passedCount, totalCount });
+        }
     }
 
-    const finalVerdict = passedCount === testCases.length
+    const finalVerdict = passedCount === totalCount
         ? 'accepted'
         : (hadRuntimeError ? 'runtime_error' : (hadPresentationError ? 'presentation_error' : 'wrong_answer'));
 
@@ -365,11 +340,9 @@ export function runJsOrTsInIsolatedVm({
         status: finalVerdict,
         verdict: finalVerdict,
         passedCount,
-        totalCount: testCases.length,
-        publicPassed,
-        publicTotal,
-        hiddenPassed,
-        hiddenTotal,
+        executedCount,
+        totalCount,
+        progressPct: 100,
         weightedScore,
         weightedTotal,
         runtimeMs: Math.max(1, Date.now() - startMs),
@@ -388,7 +361,12 @@ if (process.argv[1] && process.argv[1].endsWith('judgeWorker.js')) {
     process.stdin.on('end', () => {
         try {
             const payload = JSON.parse(raw || '{}');
-            const out = runJsOrTsInIsolatedVm(payload);
+            const out = runJsOrTsInIsolatedVm({
+                ...payload,
+                emitProgress: (prog) => {
+                    process.stderr.write(`__SB_PROGRESS__:${JSON.stringify(prog)}\n`);
+                }
+            });
             process.stdout.write(JSON.stringify(out));
             process.exit(0);
         } catch (err) {
@@ -396,11 +374,9 @@ if (process.argv[1] && process.argv[1].endsWith('judgeWorker.js')) {
                 status: 'internal_judge_error',
                 verdict: 'internal_judge_error',
                 passedCount: 0,
+                executedCount: 0,
                 totalCount: 0,
-                publicPassed: 0,
-                publicTotal: 0,
-                hiddenPassed: 0,
-                hiddenTotal: 0,
+                progressPct: 100,
                 runtimeMs: 0,
                 memoryKb: 0,
                 testResults: [],
