@@ -1,0 +1,14 @@
+{
+  "updatedAt": "2026-12-18T09:26:00Z",
+  "currentWave": 0,
+  "summary": {
+    "totalTasks": 19,
+    "completedTasks": 1,
+    "verifiedTasks": 0,
+    "runningTasks": 1,
+    "pendingTasks": 17,
+    "blockedTasks": 0,
+    "failedTasks": 0
+  },
+  "agents": {}
+}
