@@ -1,0 +1,33 @@
+{
+  "name": "@skillbridge/ai-engine",
+  "version": "3.0.0-rc.1",
+  "description": "Multi-provider AI routing, circuit breaker, SSE parser, and exponential retry utilities.",
+  "type": "module",
+  "main": "./src/index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./src/index.js"
+    }
+  },
+  "files": [
+    "src/",
+    "index.d.ts",
+    "examples/",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/BLK-17/SkillBridge-AI.git",
+    "directory": "packages/ai-engine"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

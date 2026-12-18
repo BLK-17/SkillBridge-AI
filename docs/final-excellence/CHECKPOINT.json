@@ -1,27 +1,18 @@
 {
   "version": "3.0.0-rc.1",
-  "updatedAt": "2026-12-18T11:16:00Z",
-  "phase": "V3-COMPLETE-RELEASE-CANDIDATE",
+  "updatedAt": "2026-12-18T11:20:00Z",
+  "phase": "SECTION-36-ECOSYSTEM-PACKAGED",
   "baseCommit": "e51d34d",
-  "verifiedCodeCommit": "7f3d240",
-  "branches": {
-    "v3Ai": { "branch": "swarm/v3-ai", "commit": "ce1629f", "status": "verified" },
-    "v3Judge": { "branch": "swarm/v3-judge", "commit": "f15be62", "status": "verified" },
-    "v3Ui": { "branch": "swarm/v3-ui", "commit": "c0f322b", "status": "verified" },
-    "v3Integration": { "branch": "swarm/v3-integration", "commit": "7f3d240", "status": "verified" }
-  },
-  "verificationSummary": {
-    "apiSuites": 42,
-    "apiPassed": 219,
-    "apiFailed": 0,
-    "webSuites": 38,
-    "webPassed": 164,
-    "webFailed": 0,
-    "totalDistinctPassed": 383,
-    "eslintWarnings": 0,
-    "apiSyntaxPassed": "135/135",
-    "providerHealth": "4/4 HTTP 200 (Groq, NVIDIA, OpenRouter, Gemini)",
-    "browserVerified": true,
-    "postgresStoppedCleanly": true
-  }
+  "pr2MergedMainCommit": "pending_check",
+  "ecosystemBranch": "swarm/v3-ecosystem",
+  "npmPackagesVerified": [
+    "@skillbridge/sdk@3.0.0-rc.1",
+    "@skillbridge/ai-engine@3.0.0-rc.1",
+    "@skillbridge/judge-client@3.0.0-rc.1",
+    "@skillbridge/ui@3.0.0-rc.1"
+  ],
+  "pythonPackagePytest": "2 passed in 0.08s",
+  "pythonWheelBuild": "blocked_no_setuptools_locally",
+  "dockerService": "stopped_blocked_locally",
+  "npmPublish": "blocked_not_authenticated"
 }

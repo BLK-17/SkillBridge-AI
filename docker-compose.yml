@@ -1,7 +1,7 @@
 name: skillbridge-ai
 
 x-api-image: &api-image
-  image: skillbridge-ai-api:local
+  image: ${GHCR_PREFIX:-ghcr.io/blk-17}/skillbridge-ai-api:${IMAGE_TAG:-3.0.0-rc.1}
   build:
     context: .
     dockerfile: apps/api/Dockerfile
@@ -87,7 +87,7 @@ services:
         condition: service_completed_successfully
 
   ai:
-    image: skillbridge-ai-ai:local
+    image: ${GHCR_PREFIX:-ghcr.io/blk-17}/skillbridge-ai-ai:${IMAGE_TAG:-3.0.0-rc.1}
     build: ./services/ai
     restart: unless-stopped
     environment:
@@ -104,7 +104,7 @@ services:
       retries: 6
 
   web:
-    image: skillbridge-ai-web:local
+    image: ${GHCR_PREFIX:-ghcr.io/blk-17}/skillbridge-ai-web:${IMAGE_TAG:-3.0.0-rc.1}
     build:
       context: .
       dockerfile: apps/web/Dockerfile
@@ -119,6 +119,21 @@ services:
     depends_on:
       api:
         condition: service_healthy
+
+  judge:
+    image: ${GHCR_PREFIX:-ghcr.io/blk-17}/skillbridge-ai-judge:${IMAGE_TAG:-3.0.0-rc.1}
+    build:
+      context: .
+      dockerfile: apps/judge/Dockerfile
+    profiles: [judge-worker]
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    network_mode: none
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    mem_limit: 256m
 
   mongo:
     image: mongo:7
