@@ -1,0 +1,47 @@
+TAP version 13
+# Unable to dispatch auth event: ReferenceError: window is not defined
+#     at notifyAuthChanged (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/web/src/lib/api.js:114:9)
+#     at clearAuth (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/web/src/lib/api.js:421:9)
+#     at logout (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/web/src/lib/api.js:768:5)
+#     at async TestContext.<anonymous> (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/web/src/tests/api-cache.test.js:52:3)
+#     at async Test.run (node:internal/test_runner/test:1054:7)
+#     at async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+# Subtest: structured API errors retain their readable message, status and code
+ok 1 - structured API errors retain their readable message, status and code
+  ---
+  duration_ms: 23.6565
+  type: 'test'
+  ...
+# Subtest: account changes in another tab cannot reuse cached profile data
+ok 2 - account changes in another tab cannot reuse cached profile data
+  ---
+  duration_ms: 0.8383
+  type: 'test'
+  ...
+# Subtest: an old request receiving 401 does not sign out a new session
+ok 3 - an old request receiving 401 does not sign out a new session
+  ---
+  duration_ms: 0.4743
+  type: 'test'
+  ...
+# Subtest: logout waits for server revocation before clearing client credentials
+ok 4 - logout waits for server revocation before clearing client credentials
+  ---
+  duration_ms: 1.1709
+  type: 'test'
+  ...
+# Subtest: failed revocation preserves the client session so secure logout can be retried
+ok 5 - failed revocation preserves the client session so secure logout can be retried
+  ---
+  duration_ms: 0.758
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 123.3935

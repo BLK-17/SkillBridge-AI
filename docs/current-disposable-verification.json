@@ -1,0 +1,20 @@
+{
+  "startedAtUtc": "2026-12-03T09:12:24.706Z",
+  "newCluster": "C:\\Users\\91903\\AppData\\Local\\Temp\\skillbridge-disposable-check-jTqSYe\\data",
+  "originalNativeDataOpened": false,
+  "externalProvidersEnabled": false,
+  "steps": [
+    {
+      "command": "node scripts/stabilization-checks.mjs --quality-only",
+      "exit": 0
+    },
+    {
+      "command": "node scripts/verify-live-interview.mjs --offline",
+      "exit": 0
+    }
+  ],
+  "remainingFixtureDatabases": 0,
+  "status": "passed",
+  "clusterStopped": true,
+  "finishedAtUtc": "2026-12-03T09:14:33.966Z"
+}

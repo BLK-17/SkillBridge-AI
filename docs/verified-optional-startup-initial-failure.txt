@@ -1,0 +1,4 @@
+Traceback (most recent call last):
+  File "C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\scripts\check-optional-startup.py", line 33, in <module>
+    raise RuntimeError(f'{app} exited during startup; see its local startup log')
+RuntimeError: genai_studio exited during startup; see its local startup log

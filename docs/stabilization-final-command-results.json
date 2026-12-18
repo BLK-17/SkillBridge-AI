@@ -1,0 +1,51 @@
+[
+  {
+    "name": "regression",
+    "command": "npm run test:regression",
+    "exit": 0,
+    "seconds": 89.2,
+    "log": "docs/stabilization-final-regression.txt"
+  },
+  {
+    "name": "lint",
+    "command": "npm run lint",
+    "exit": 0,
+    "seconds": 12.1,
+    "log": "docs/stabilization-final-lint.txt"
+  },
+  {
+    "name": "typecheck-contracts",
+    "command": "npm run typecheck:contracts",
+    "exit": 0,
+    "seconds": 0.5,
+    "log": "docs/stabilization-final-typecheck-contracts.txt"
+  },
+  {
+    "name": "build",
+    "command": "npm run build",
+    "exit": 0,
+    "seconds": 10.2,
+    "log": "docs/stabilization-final-build.txt"
+  },
+  {
+    "name": "production-audit",
+    "command": "npm audit --omit=dev --json",
+    "exit": 0,
+    "seconds": 2.2,
+    "log": "docs/stabilization-final-production-audit.txt"
+  },
+  {
+    "name": "full-audit",
+    "command": "npm audit --json",
+    "exit": 0,
+    "seconds": 1.5,
+    "log": "docs/stabilization-final-full-audit.txt"
+  },
+  {
+    "name": "dependencies",
+    "command": "npm ls --all",
+    "exit": 0,
+    "seconds": 1.7,
+    "log": "docs/stabilization-final-dependencies.txt"
+  }
+]

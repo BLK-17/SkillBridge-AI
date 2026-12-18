@@ -1,0 +1,60 @@
+{
+  "date": "2026-10-23",
+  "method": "Supported in-app browser UI; public demo accounts; text answers; no injected tokens or hidden browser-state writes",
+  "student_demo_login": true,
+  "journey_single_main_landmark": true,
+  "roadmap": {
+    "practice_saved": true,
+    "reload_preserved_1_of_3": true,
+    "regeneration_preserved_progress": true,
+    "blocked_practice_request_did_not_complete_or_unlock": true
+  },
+  "interview": {
+    "five_answers_submitted_through_ui": true,
+    "completed_record_visible_in_journey": true,
+    "recent_feedback_opened_from_account": true,
+    "rendered_report_source": "ai",
+    "rendered_practice_score": 85,
+    "reload_text_identical": true,
+    "physical_microphone": false,
+    "camera": false
+  },
+  "responsive": {
+    "phone": {
+      "viewport_width": 390,
+      "document_scroll_width": 384,
+      "height": 844
+    },
+    "tablet": {
+      "viewport_width": 768,
+      "document_scroll_width": 762,
+      "height": 1024
+    },
+    "desktop": "Rendered report screenshot at normal viewport; one main landmark"
+  },
+  "enrollment": {
+    "student_empty_state": true,
+    "no_consent_submit_disabled": true,
+    "invalid_code_rejected_no_record_created": true,
+    "college_demo_role_navigation_rendered": true,
+    "verified_college_approval_and_revocation_ui": "not verified; no institutional identity was fabricated"
+  },
+  "logout": {
+    "blocked_network_request_showed_alert_and_kept_session": true,
+    "network_restored": true,
+    "retry_reached_login": true,
+    "reload_stayed_signed_out": true
+  },
+  "limitations": [
+    "During the latest continuation, further browser actions were disabled by Work settings. No workaround attempted.",
+    "Industry demo and verified-institution approval/revocation UI were not completed in this pass. API role/ownership and enrollment integration tests passed.",
+    "Responsive emulation is not a physical phone/tablet test.",
+    "No physical microphone speech, camera or end-to-end audio capture test.",
+    "No screen-reader user test, automated full accessibility audit or production browser-matrix certification."
+  ],
+  "screenshots": [
+    "docs/screenshots/remediation-interview-desktop.jpg",
+    "docs/screenshots/remediation-interview-phone.jpg",
+    "docs/screenshots/remediation-signout-recovery.jpg"
+  ]
+}

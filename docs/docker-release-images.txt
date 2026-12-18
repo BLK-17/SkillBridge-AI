@@ -1,0 +1,4 @@
+["skillbridge-ai-api:local"] | sha256:91d48089ce94cfb8104589bd0ca26b5aa9d0e072cea034ecf61a69d820bac0a2 | 489230822
+["skillbridge-ai-web:local"] | sha256:eac762aee867fb36c5a733067a76c599a57cdf9e07ee8358558fa8ff04c8cb75 | 102682963
+["skillbridge-ai-ai:local"] | sha256:3e43ee27d2d221f08c13dda44b346dcfeed4b32766ff79ac7a42e1a5df0485fc | 608567933
+["postgres:18.6-alpine"] | sha256:898c60cb390d1085bc97bdd6a1ae968757421df394b071848b52b1c09c89d6a5 | 432741923

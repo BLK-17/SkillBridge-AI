@@ -1,0 +1,40 @@
+{
+  "automatedTests": {
+    "api": 128,
+    "web": 32,
+    "corePython": 5,
+    "optionalAppTests": 4,
+    "packager": 8,
+    "total": 177,
+    "passed": 177,
+    "failed": 0,
+    "skipped": 0
+  },
+  "checks": {
+    "lint": 0,
+    "build": 0,
+    "productionNpmAudit": 0,
+    "fullNpmAudit": 1,
+    "npmDependencyTree": 0,
+    "cleanNpmInstall": 0,
+    "optionalPipCheck": 0,
+    "optionalPythonAudit": 0,
+    "corePythonAudit": 0,
+    "composeConfiguration": 0,
+    "gitWhitespace": 0,
+    "providerHealth": 1
+  },
+  "providerProbes": {
+    "passed": 4,
+    "failed": 1,
+    "remaining": "Mistral HTTP 429 RATE_LIMIT"
+  },
+  "remainingNodeAdvisory": {
+    "id": "GHSA-vfj7-8cjw-p6xm",
+    "highAffectedDevelopmentPackages": 5
+  },
+  "browserEvidence": "docs/remediation-browser-checks.json",
+  "offlineSnapshotControl": "docs/remediation-db-control-check.json",
+  "report": "docs/readiness-final-remediation-report.md",
+  "publication": "Requires successful complete archive verification and atomic replacement; finalized receipt printed outside archive to avoid a circular self-hash"
+}

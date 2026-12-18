@@ -1,0 +1,18 @@
+npm notice run lint
+npm notice run npm --workspace apps/web run lint && npm --workspace apps/api run lint
+npm notice run skillbridge-web@1.0.0 lint
+npm notice run eslint . --max-warnings 0
+
+C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\apps\web\src\components\roadmap\Roadmap.jsx
+  2560:9  warning  React Hook useMemo has unnecessary dependencies: 'roadmap' and 'selectedRoadmapId'. Either exclude them or remove the dependency array  react-hooks/exhaustive-deps
+
+✖ 1 problem (0 errors, 1 warning)
+
+ESLint found too many warnings (maximum: 0).
+npm error Lifecycle script `lint` failed with error:
+npm error code 1
+npm error path C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\apps\web
+npm error workspace skillbridge-web@1.0.0
+npm error location C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\apps\web
+npm error command failed
+npm error command C:\Windows\system32\cmd.exe /d /s /c eslint . --max-warnings 0

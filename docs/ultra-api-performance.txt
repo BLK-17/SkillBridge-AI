@@ -1,0 +1,16 @@
+┌─────────┬────────────┬──────────────────────────────────────┬─────────┬──────────────┬───────────┬────────┐
+│ (index) │ role       │ path                                 │ firstMs │ warmMedianMs │ warmMaxMs │ bytes  │
+├─────────┼────────────┼──────────────────────────────────────┼─────────┼──────────────┼───────────┼────────┤
+│ 0       │ 'student'  │ '/students/me'                       │ 23.1    │ 16.2         │ 21.5      │ 9378   │
+│ 1       │ 'student'  │ '/students/me/passport'              │ 456.1   │ 30.3         │ 42.5      │ 52879  │
+│ 2       │ 'student'  │ '/students/me/intelligence/evidence' │ 16.4    │ 15.1         │ 16.7      │ 4794   │
+│ 3       │ 'student'  │ '/roadmap/me'                        │ 61.8    │ 57.2         │ 69.7      │ 28848  │
+│ 4       │ 'college'  │ '/college/me'                        │ 10.5    │ 13.6         │ 15.4      │ 306    │
+│ 5       │ 'college'  │ '/college/me/courses'                │ 4.3     │ 12.6         │ 14.9      │ 572    │
+│ 6       │ 'college'  │ '/college/me/alignment'              │ 22.4    │ 10.5         │ 16.3      │ 13243  │
+│ 7       │ 'college'  │ '/college/me/demand'                 │ 13.4    │ 14.4         │ 16.4      │ 2200   │
+│ 8       │ 'industry' │ '/industry/overview'                 │ 11      │ 15.7         │ 16.3      │ 111    │
+│ 9       │ 'industry' │ '/industry/job-postings'             │ 32.1    │ 27.3         │ 27.9      │ 210232 │
+│ 10      │ 'industry' │ '/industry/candidates'               │ 8.5     │ 8.5          │ 16.8      │ 2      │
+│ 11      │ 'industry' │ '/industry/demand'                   │ 17.8    │ 15.2         │ 16        │ 5383   │
+└─────────┴────────────┴──────────────────────────────────────┴─────────┴──────────────┴───────────┴────────┘

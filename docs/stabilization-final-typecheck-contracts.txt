@@ -1,0 +1,4 @@
+
+> typecheck:contracts
+> tsc -p tsconfig.contracts.json
+

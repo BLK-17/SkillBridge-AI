@@ -1,0 +1,14 @@
+Traceback (most recent call last):
+  File "C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\scripts\package-full-project.py", line 218, in <module>
+    main()
+  File "C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\scripts\package-full-project.py", line 133, in main
+    database_status = validate_snapshot(args.db_snapshot,
+  File "C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\scripts\package-full-project.py", line 59, in validate_snapshot
+    result = subprocess.run([str(control_tool), str(snapshot)], capture_output=True,
+  File "C:\Users\91903\AppData\Local\Programs\Python\Python310\lib\subprocess.py", line 503, in run
+    with Popen(*popenargs, **kwargs) as process:
+  File "C:\Users\91903\AppData\Local\Programs\Python\Python310\lib\subprocess.py", line 971, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+  File "C:\Users\91903\AppData\Local\Programs\Python\Python310\lib\subprocess.py", line 1456, in _execute_child
+    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+FileNotFoundError: [WinError 2] The system cannot find the file specified

@@ -1,0 +1,91 @@
+{
+  "validationDate": "2026-10-24",
+  "scope": "Local Docker deployment with existing source and preserved native data",
+  "overallStatus": "Verified Working: local Docker stack; native-account import remains blocked",
+  "project": "skillbridge-ai",
+  "webUrl": "http://localhost:8080/login",
+  "apiUrl": "http://localhost:4080/api/ready",
+  "aiUrl": "http://localhost:18000/health",
+  "postgresPort": 15432,
+  "imageBuilds": 3,
+  "healthyServices": 4,
+  "migrationExit": 0,
+  "tests": {
+    "currentUnitTests": 15,
+    "passed": 15,
+    "failed": 0,
+    "skipped": 0,
+    "dockerInterviewEvaluation": 5,
+    "packaging": 10,
+    "httpChecks": 11,
+    "freshAndRepeatedMigrationRuns": 2,
+    "backupTablesCompared": 39,
+    "populatedDestinationPreserved": true
+  },
+  "historicalFullTestTotal": 233,
+  "historicalTestsNotClaimedAsRerun": true,
+  "lint": 0,
+  "scriptSyntax": 0,
+  "apiProductionDependencyFindings": 0,
+  "aiDependencyFindings": 0,
+  "aiInstalledDistributions": 30,
+  "runtimeSecurity": {
+    "production": true,
+    "strongRuntimeJwt": true,
+    "noBakedEnv": true,
+    "autoInitDisabled": true
+  },
+  "data": {
+    "mode": "Fresh separate Docker database; register a Docker account",
+    "nativeDataImported": false,
+    "nativeImportStatus": "Blocked / Unable to Verify: native PostgreSQL 5433 unavailable; chat confirmations did not produce a fresh receipt",
+    "nativeFilesPreserved": true,
+    "nativeMutatingTestsRun": false,
+    "nativeSnapshot": {
+      "startedAtUtc": "2026-10-24T05:14:05.205Z",
+      "manualInvocation": true,
+      "source": "C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\.local-runtime\\postgres-data",
+      "snapshot": "C:\\Users\\91903\\AppData\\Local\\Temp\\skillbridge-final-offline-OuAWrF\\postgres-data",
+      "copyComplete": true,
+      "originalReadyAfterCopy": true,
+      "firewallChanged": false,
+      "dataReset": false,
+      "finishedAtUtc": "2026-10-24T05:14:15.441Z"
+    },
+    "nativeSnapshotScope": "Last acknowledged offline copy from 10:44 AM IST; exact hashes match preceding valid ZIP; not a new Docker-pass native snapshot",
+    "dockerBackup": {
+      "startedAtUtc": "2026-10-24T08:19:45.336Z",
+      "nativeDatabaseModified": false,
+      "restoredAndComparedTables": 39,
+      "transactionalRestoreVerified": true,
+      "status": "passed",
+      "bytes": 112537,
+      "sha256": "b3e14dcaaabbdb9cb737a648f7c7cae58edde7752a2e738a6a506bf0656120fa",
+      "backup": ".local-runtime/docker/skillbridge-docker.dump",
+      "finishedAtUtc": "2026-10-24T08:19:51.243Z"
+    }
+  },
+  "providerHealth": {
+    "passed": 4,
+    "total": 4,
+    "scope": "Actual Docker API container",
+    "evidence": "docs/docker-release-provider-health.txt"
+  },
+  "supportedProviders": [
+    "groq",
+    "nvidia",
+    "openrouter",
+    "gemini"
+  ],
+  "removedProviders": [
+    "mistral"
+  ],
+  "renderedBrowserVerified": false,
+  "physicalMicrophoneVerified": false,
+  "sourceFiles": 277,
+  "sourceChanges": 11,
+  "report": "docs/docker-release-report.md",
+  "archive": "../SkillBridge-AI-Complete.zip",
+  "archiveStatus": "Atomic publication gated on all CRC/hash/manifest and strict 512000000-byte checks; sealed receipt in final reply",
+  "updatedAtUtc": "2026-10-24T08:29:59.607Z"
+}

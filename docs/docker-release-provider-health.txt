@@ -1,0 +1,6 @@
+Provider | Model | Status | HTTP | Latency | Error Type
+-------- | ----- | ------ | ---- | ------- | ----------
+Groq | openai/gpt-oss-20b | OK | 200 | 517ms | -
+NVIDIA | nvidia/nemotron-3.5-lightning-30b-a3b | OK | 200 | 2717ms | -
+OpenRouter | nvidia/nemotron-3.5-super-vl:free | OK | 200 | 949ms | -
+Gemini | gemini-2.5-flash | OK | 200 | 1130ms | -

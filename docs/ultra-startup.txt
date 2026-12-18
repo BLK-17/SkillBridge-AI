@@ -1,0 +1,4 @@
+Local PostgreSQL ready on port 5433
+api started (process 12980). Logs: .local-runtime
+web started (process 1368). Logs: .local-runtime
+SkillBridge: http://localhost:5173

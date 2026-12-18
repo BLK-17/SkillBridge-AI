@@ -1,0 +1,434 @@
+npm notice run skillbridge-web@1.0.0 test
+npm notice run node --test --test-concurrency=1 src/tests/*.test.js
+TAP version 13
+# Unable to dispatch auth event: ReferenceError: window is not defined
+#     at notifyAuthChanged (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/web/src/lib/api.js:114:9)
+#     at clearAuth (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/web/src/lib/api.js:421:9)
+#     at logout (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/web/src/lib/api.js:770:5)
+#     at async TestContext.<anonymous> (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/web/src/tests/api-cache.test.js:52:3)
+#     at async Test.run (node:internal/test_runner/test:1054:7)
+#     at async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+# Subtest: structured API errors retain their readable message, status and code
+ok 1 - structured API errors retain their readable message, status and code
+  ---
+  duration_ms: 44.1532
+  type: 'test'
+  ...
+# Subtest: account changes in another tab cannot reuse cached profile data
+ok 2 - account changes in another tab cannot reuse cached profile data
+  ---
+  duration_ms: 1.2419
+  type: 'test'
+  ...
+# Subtest: an old request receiving 401 does not sign out a new session
+ok 3 - an old request receiving 401 does not sign out a new session
+  ---
+  duration_ms: 0.9424
+  type: 'test'
+  ...
+# Subtest: logout waits for server revocation before clearing client credentials
+ok 4 - logout waits for server revocation before clearing client credentials
+  ---
+  duration_ms: 2.9635
+  type: 'test'
+  ...
+# Subtest: failed revocation preserves the client session so secure logout can be retried
+ok 5 - failed revocation preserves the client session so secure logout can be retried
+  ---
+  duration_ms: 1.3201
+  type: 'test'
+  ...
+# Subtest: finishing an old logout cannot clear an account that signed in during revocation
+ok 6 - finishing an old logout cannot clear an account that signed in during revocation
+  ---
+  duration_ms: 0.8194
+  type: 'test'
+  ...
+# Subtest: each new attempt includes a different opening question and a fresh member
+ok 7 - each new attempt includes a different opening question and a fresh member
+  ---
+  duration_ms: 1.7912
+  type: 'test'
+  ...
+# Subtest: empty profile has no invented achievements or candidate history
+ok 8 - empty profile has no invented achievements or candidate history
+  ---
+  duration_ms: 4.7413
+  type: 'test'
+  ...
+# Subtest: keyword extraction does not confuse JavaScript with Java or PostgreSQL with Go
+ok 9 - keyword extraction does not confuse JavaScript with Java or PostgreSQL with Go
+  ---
+  duration_ms: 1.2405
+  type: 'test'
+  ...
+# Subtest: milestones use actual assessment scale and reject impossible scores
+ok 10 - milestones use actual assessment scale and reject impossible scores
+  ---
+  duration_ms: 0.2624
+  type: 'test'
+  ...
+# Subtest: unverified email accepts typing, paste, select-all replacement and deletion without unlocking invitations
+ok 11 - unverified email accepts typing, paste, select-all replacement and deletion without unlocking invitations
+  ---
+  duration_ms: 4.3435
+  type: 'test'
+  ...
+# Subtest: loading and refresh errors never lock or erase the email and fail closed for invitations
+ok 12 - loading and refresh errors never lock or erase the email and fail closed for invitations
+  ---
+  duration_ms: 0.5175
+  type: 'test'
+  ...
+# Subtest: invalid email is explained and cannot be submitted even with a verified college
+ok 13 - invalid email is explained and cannot be submitted even with a verified college
+  ---
+  duration_ms: 0.7215
+  type: 'test'
+  ...
+# Subtest: genuine refreshed verification enables invitations and revocation disables them without losing input
+ok 14 - genuine refreshed verification enables invitations and revocation disables them without losing input
+  ---
+  duration_ms: 0.4699
+  type: 'test'
+  ...
+# Subtest: latest refresh wins even if the older ignored-abort response arrives afterwards
+ok 15 - latest refresh wins even if the older ignored-abort response arrives afterwards
+  ---
+  duration_ms: 0.3996
+  type: 'test'
+  ...
+# Subtest: failed refresh cannot reuse a previous verified capability
+ok 16 - failed refresh cannot reuse a previous verified capability
+  ---
+  duration_ms: 0.7162
+  type: 'test'
+  ...
+# Subtest: only backend-confirmed role, permission and attestation together authorize the button
+ok 17 - only backend-confirmed role, permission and attestation together authorize the button
+  ---
+  duration_ms: 0.4814
+  type: 'test'
+  ...
+# Subtest: verified submission trims email, uses its current value, blocks double clicks and displays only actual confirmation
+ok 18 - verified submission trims email, uses its current value, blocks double clicks and displays only actual confirmation
+  ---
+  duration_ms: 1.8339
+  type: 'test'
+  ...
+# Subtest: permission failure preserves typed email and refreshes revoked status
+ok 19 - permission failure preserves typed email and refreshes revoked status
+  ---
+  duration_ms: 1.0457
+  type: 'test'
+  ...
+# Subtest: request timeout ends loading and preserves input; a late success cannot reauthorize the form
+ok 20 - request timeout ends loading and preserves input; a late success cannot reauthorize the form
+  ---
+  duration_ms: 14.0663
+  type: 'test'
+  ...
+# Subtest: malformed success is never displayed as a created invitation; retry preserves entered text
+ok 21 - malformed success is never displayed as a created invitation; retry preserves entered text
+  ---
+  duration_ms: 1.1675
+  type: 'test'
+  ...
+# 9:17:05 pm [vite] (client) [optimizer] scanning dependencies...
+# Subtest: actual college component initially renders an editable labelled email while verification loads
+ok 22 - actual college component initially renders an editable labelled email while verification loads
+  ---
+  duration_ms: 1741.541
+  type: 'test'
+  ...
+# Subtest: student component retains explicit consent and separate invitation acceptance
+ok 23 - student component retains explicit consent and separate invitation acceptance
+  ---
+  duration_ms: 1.7447
+  type: 'test'
+  ...
+# Subtest: a superseded restore cannot overwrite a newer session even when transport ignores abort
+ok 24 - a superseded restore cannot overwrite a newer session even when transport ignores abort
+  ---
+  duration_ms: 4.7043
+  type: 'test'
+  ...
+# Subtest: unmount cancellation suppresses late rejection and loading callbacks
+ok 25 - unmount cancellation suppresses late rejection and loading callbacks
+  ---
+  duration_ms: 2.9287
+  type: 'test'
+  ...
+# Subtest: restore timeout releases loading, aborts transport and ignores a late success
+ok 26 - restore timeout releases loading, aborts transport and ignores a late success
+  ---
+  duration_ms: 13.5513
+  type: 'test'
+  ...
+# Subtest: feedback headings require positive provenance and never call fallback or unknown feedback AI-generated
+ok 27 - feedback headings require positive provenance and never call fallback or unknown feedback AI-generated
+  ---
+  duration_ms: 0.4564
+  type: 'test'
+  ...
+# Subtest: real API event lifecycle is mic-only, releases tracks on Stop, and waits for review without submission
+ok 28 - real API event lifecycle is mic-only, releases tracks on Stop, and waits for review without submission
+  ---
+  duration_ms: 4.5128
+  type: 'test'
+  ...
+# Subtest: permission denial gives recovery error and never starts recognition
+ok 29 - permission denial gives recovery error and never starts recognition
+  ---
+  duration_ms: 0.5982
+  type: 'test'
+  ...
+# Subtest: cancel during pending permission releases a late grant and cannot revive recording
+ok 30 - cancel during pending permission releases a late grant and cannot revive recording
+  ---
+  duration_ms: 5.8383
+  type: 'test'
+  ...
+# Subtest: permission timeout and late grant release resources
+ok 31 - permission timeout and late grant release resources
+  ---
+  duration_ms: 38.7285
+  type: 'test'
+  ...
+# Subtest: silence and empty recognition produce errors, release media and never invent transcript
+ok 32 - silence and empty recognition produce errors, release media and never invent transcript
+  ---
+  duration_ms: 32.9138
+  type: 'test'
+  ...
+# Subtest: network failure cleans streams; stale callbacks cannot alter a retried draft
+ok 33 - network failure cleans streams; stale callbacks cannot alter a retried draft
+  ---
+  duration_ms: 1.191
+  type: 'test'
+  ...
+# Subtest: maximum recording and finalization timeouts end capture and preserve actual recognized text
+ok 34 - maximum recording and finalization timeouts end capture and preserve actual recognized text
+  ---
+  duration_ms: 44.5688
+  type: 'test'
+  ...
+# Subtest: recording duration is driven by elapsed capture time and resets on retry
+ok 35 - recording duration is driven by elapsed capture time and resets on retry
+  ---
+  duration_ms: 296.5519
+  type: 'test'
+  ...
+# Subtest: unsupported recognition explicitly offers text mode without requesting a device
+ok 36 - unsupported recognition explicitly offers text mode without requesting a device
+  ---
+  duration_ms: 0.8907
+  type: 'test'
+  ...
+# Subtest: missing and busy microphones never construct recognition or request camera access
+ok 37 - missing and busy microphones never construct recognition or request camera access
+  ---
+  duration_ms: 1.1407
+  type: 'test'
+  ...
+# Subtest: recognition startup timeout releases the granted microphone and rejects a late start
+ok 38 - recognition startup timeout releases the granted microphone and rejects a late start
+  ---
+  duration_ms: 45.0058
+  type: 'test'
+  ...
+# Subtest: interruption cancels capture without losing the real draft or accepting late results
+ok 39 - interruption cancels capture without losing the real draft or accepting late results
+  ---
+  duration_ms: 0.9492
+  type: 'test'
+  ...
+# Subtest: stopping with no recognized speech times out without a fabricated review answer
+ok 40 - stopping with no recognized speech times out without a fabricated review answer
+  ---
+  duration_ms: 46.8804
+  type: 'test'
+  ...
+# Subtest: speech playback uses utterance, supports pause/resume/stop and ignores old callbacks
+ok 41 - speech playback uses utterance, supports pause/resume/stop and ignores old callbacks
+  ---
+  duration_ms: 0.7452
+  type: 'test'
+  ...
+# Subtest: playback failure is recoverable and never starts recording
+ok 42 - playback failure is recoverable and never starts recording
+  ---
+  duration_ms: 0.1788
+  type: 'test'
+  ...
+# Subtest: all shipped roadmap skills and backend steps have relevant reading and practical briefs
+ok 43 - all shipped roadmap skills and backend steps have relevant reading and practical briefs
+  ---
+  duration_ms: 6.1045
+  type: 'test'
+  ...
+# Subtest: unstarted v2 rows get distinct exercises while completed work keeps its original assignment
+ok 44 - unstarted v2 rows get distinct exercises while completed work keeps its original assignment
+  ---
+  duration_ms: 2.4486
+  type: 'test'
+  ...
+# Subtest: saved practice ids and completion are preserved without assigning credit to new tasks
+ok 45 - saved practice ids and completion are preserved without assigning credit to new tasks
+  ---
+  duration_ms: 0.4719
+  type: 'test'
+  ...
+# Subtest: skill lookup is exact and never sends unknown or security topics to unrelated JavaScript challenges
+ok 46 - skill lookup is exact and never sends unknown or security topics to unrelated JavaScript challenges
+  ---
+  duration_ms: 0.4747
+  type: 'test'
+  ...
+# Subtest: invalid memory limits cannot create an eviction loop
+ok 47 - invalid memory limits cannot create an eviction loop
+  ---
+  duration_ms: 2.0144
+  type: 'test'
+  ...
+# Subtest: concurrent reads share one request and cache falsy values
+ok 48 - concurrent reads share one request and cache falsy values
+  ---
+  duration_ms: 1.9298
+  type: 'test'
+  ...
+# Subtest: expired data is refreshed and memory is bounded
+ok 49 - expired data is refreshed and memory is bounded
+  ---
+  duration_ms: 0.5764
+  type: 'test'
+  ...
+# Subtest: logout or mutation invalidation prevents stale requests repopulating cache
+ok 50 - logout or mutation invalidation prevents stale requests repopulating cache
+  ---
+  duration_ms: 0.9349
+  type: 'test'
+  ...
+# Subtest: failed requests can be retried and prefix invalidation keeps unrelated data
+ok 51 - failed requests can be retried and prefix invalidation keeps unrelated data
+  ---
+  duration_ms: 1.0717
+  type: 'test'
+  ...
+# Subtest: merges role gaps without duplicating skills and keeps target milestone out of scores
+ok 52 - merges role gaps without duplicating skills and keeps target milestone out of scores
+  ---
+  duration_ms: 6.9033
+  type: 'test'
+  ...
+# Subtest: retains same-stage, reverse-stage and unlisted prerequisite relationships
+ok 53 - retains same-stage, reverse-stage and unlisted prerequisite relationships
+  ---
+  duration_ms: 21.6214
+  type: 'test'
+  ...
+# Subtest: empty and invalid numeric values never fabricate progress
+ok 54 - empty and invalid numeric values never fabricate progress
+  ---
+  duration_ms: 0.317
+  type: 'test'
+  ...
+# Subtest: recorded proficiency, evidence confidence, readiness and verification remain distinct
+ok 55 - recorded proficiency, evidence confidence, readiness and verification remain distinct
+  ---
+  duration_ms: 1.9878
+  type: 'test'
+  ...
+# Subtest: an unmet evidence requirement is never invented from a high recorded level
+ok 56 - an unmet evidence requirement is never invented from a high recorded level
+  ---
+  duration_ms: 0.4344
+  type: 'test'
+  ...
+# Subtest: empty data and invalid numeric inputs yield bounded metrics
+ok 57 - empty data and invalid numeric inputs yield bounded metrics
+  ---
+  duration_ms: 0.4652
+  type: 'test'
+  ...
+# Subtest: accepts guided fallback feedback and rejects missing feedback
+ok 58 - accepts guided fallback feedback and rejects missing feedback
+  ---
+  duration_ms: 3.4253
+  type: 'test'
+  ...
+# Subtest: returns the permitted device stream
+ok 59 - returns the permitted device stream
+  ---
+  duration_ms: 2.3979
+  type: 'test'
+  ...
+# Subtest: propagates denied access without leaving a pending check
+ok 60 - propagates denied access without leaving a pending check
+  ---
+  duration_ms: 0.7353
+  type: 'test'
+  ...
+# Subtest: times out unanswered prompts and stops a late device stream
+ok 61 - times out unanswered prompts and stops a late device stream
+  ---
+  duration_ms: 38.8792
+  type: 'test'
+  ...
+# Subtest: camera preview requests video only after explicit selection
+ok 62 - camera preview requests video only after explicit selection
+  ---
+  duration_ms: 1.6811
+  type: 'test'
+  ...
+# Subtest: speech failures give actionable messages without submitting or exposing raw service errors
+ok 63 - speech failures give actionable messages without submitting or exposing raw service errors
+  ---
+  duration_ms: 0.6852
+  type: 'test'
+  ...
+# Subtest: leaving capture discards late recognition events before ending microphone and camera tracks
+ok 64 - leaving capture discards late recognition events before ending microphone and camera tracks
+  ---
+  duration_ms: 0.4656
+  type: 'test'
+  ...
+# Subtest: already-ended recognition and a failing track cannot prevent remaining media cleanup
+ok 65 - already-ended recognition and a failing track cannot prevent remaining media cleanup
+  ---
+  duration_ms: 0.4452
+  type: 'test'
+  ...
+# --- Running SkillBridge Web Utils Test Suite ---
+# PASS: normalizeRole trims and lowercases roles
+# PASS: isValidRole validates permitted platform roles
+# PASS: getRoleHome returns appropriate path for valid roles
+# PASS: resolveApiUrl returns fallback without crashing
+# Results: 4 passed, 0 failed
+# Subtest: src\\tests\\web-utils.test.js
+ok 13 - src\\tests\\web-utils.test.js
+  ---
+  duration_ms: 112.0402
+  type: 'test'
+  ...
+# Subtest: missing metrics stay missing while recorded zero stays zero
+ok 67 - missing metrics stay missing while recorded zero stays zero
+  ---
+  duration_ms: 25.7652
+  type: 'test'
+  ...
+# Subtest: recruitment drafts and notes are separated by account
+ok 68 - recruitment drafts and notes are separated by account
+  ---
+  duration_ms: 1.1511
+  type: 'test'
+  ...
+1..68
+# tests 68
+# suites 0
+# pass 68
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5725.1242

@@ -1,0 +1,16 @@
+npm notice run skillbridge-api@2.0.0 provider:health
+npm notice run node src/scripts/provider-health.js
+Provider | Model | Status | HTTP | Latency | Error Type
+-------- | ----- | ------ | ---- | ------- | ----------
+Groq | openai/gpt-oss-20b | OK | 200 | 958ms | -
+Mistral | mistral-small-latest | FAILED | 429 | 545ms | RATE_LIMIT
+NVIDIA | meta/llama-3.1-8b-instruct | FAILED | 410 | 611ms | MODEL_UNAVAILABLE
+OpenRouter | nvidia/nemotron-3.5-content-safety:free | OK | 200 | 3376ms | -
+Gemini | gemini-2.5-flash | OK | 200 | 1060ms | -
+npm error Lifecycle script `provider:health` failed with error:
+npm error code 1
+npm error path C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\apps\api
+npm error workspace skillbridge-api@2.0.0
+npm error location C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\apps\api
+npm error command failed
+npm error command C:\Windows\system32\cmd.exe /d /s /c node src/scripts/provider-health.js

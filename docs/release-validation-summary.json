@@ -1,0 +1,148 @@
+{
+  "generatedAtUtc": "2026-10-24T09:09:45.483Z",
+  "automatedChecks": "Passed",
+  "releaseArchiveAtSourceFreeze": "Not Verified",
+  "archiveReceipt": "Post-seal appendix in docs/final-pending-work-report.md and final delivery message",
+  "manualBrowserAcceptance": "Pending User Testing",
+  "browserAndHardware": "Not Run — User Manual Testing Pending",
+  "tests": {
+    "api": 151,
+    "web": 64,
+    "pythonCore": 3,
+    "retrieval": 2,
+    "optionalAppTests": 4,
+    "packaging": 13,
+    "distinctTotal": 237,
+    "failed": 0,
+    "skipped": 0
+  },
+  "httpChecks": 11,
+  "migrations": {
+    "productionLedgerRows": 16,
+    "repeatIdempotent": true,
+    "demoUsersCreated": 0
+  },
+  "nodeAudits": {
+    "full": 0,
+    "production": 0,
+    "linuxApiProduction": 0
+  },
+  "pythonAudits": {
+    "core": {
+      "packages": 64,
+      "findings": 0
+    },
+    "optional": {
+      "packages": 37,
+      "findings": 0
+    },
+    "tool": {
+      "packages": 29,
+      "findings": 0
+    }
+  },
+  "providers": {
+    "groq": {
+      "http": 200,
+      "latencyMs": 1673
+    },
+    "nvidia": {
+      "http": 200,
+      "latencyMs": 6021
+    },
+    "openrouter": {
+      "http": 200,
+      "latencyMs": 2359
+    },
+    "gemini": {
+      "http": 200,
+      "latencyMs": 1542
+    }
+  },
+  "liveInterview": {
+    "isolatedDatabase": true,
+    "physicalMicrophone": false,
+    "browserRendering": false,
+    "liveProvidersEnabled": true,
+    "answersSaved": 5,
+    "answerGenerationSources": [
+      "fallback",
+      "ai",
+      "ai",
+      "fallback",
+      "fallback"
+    ],
+    "status": "passed",
+    "finalGenerationSource": "fallback",
+    "savedReportReloadMatches": true,
+    "perAnswerEvaluationSaved": true,
+    "repeatedAnswersAvoidedProviderCalls": true,
+    "repeatedEvaluationAvoidedProviderCalls": true,
+    "persistedStatus": "completed"
+  },
+  "data": {
+    "startedAtUtc": "2026-10-24T08:59:43.012Z",
+    "source": "skillbridge-ai Docker PostgreSQL",
+    "nativeDatabaseModified": false,
+    "sourceDataModified": false,
+    "originalRestored": true,
+    "cleanSourceCopyAtUtc": "2026-10-24T09:00:00.360Z",
+    "comparedPublicTables": 39,
+    "status": "passed",
+    "snapshot": "C:\\Users\\91903\\AppData\\Local\\Temp\\skillbridge-docker-offline-iejGqR\\postgres-data",
+    "clusterState": "shut down",
+    "releaseCopyHasUsers": false,
+    "releaseCopyRolePasswordCount": 0,
+    "snapshotKind": "Linux Docker PostgreSQL 18",
+    "nativeAccountsIncluded": false,
+    "finishedAtUtc": "2026-10-24T09:02:19.630Z",
+    "nativeAccountsImported": false,
+    "nativeDataPreserved": true,
+    "delivery": "Credential-free current Docker snapshot; private native data excluded"
+  },
+  "deliveryPolicy": "Safe release: own credentials required on another machine",
+  "qualityCommands": [
+    {
+      "name": "regression",
+      "command": "npm run test:regression",
+      "exit": 0,
+      "seconds": 80.8,
+      "log": "docs/stabilization-final-regression.txt"
+    },
+    {
+      "name": "lint",
+      "command": "npm run lint",
+      "exit": 0,
+      "seconds": 15.8,
+      "log": "docs/stabilization-final-lint.txt"
+    },
+    {
+      "name": "build",
+      "command": "npm run build",
+      "exit": 0,
+      "seconds": 14.5,
+      "log": "docs/stabilization-final-build.txt"
+    },
+    {
+      "name": "production-audit",
+      "command": "npm audit --omit=dev --json",
+      "exit": 0,
+      "seconds": 4.8,
+      "log": "docs/stabilization-final-production-audit.txt"
+    },
+    {
+      "name": "full-audit",
+      "command": "npm audit --json",
+      "exit": 0,
+      "seconds": 4,
+      "log": "docs/stabilization-final-full-audit.txt"
+    },
+    {
+      "name": "dependencies",
+      "command": "npm ls --all",
+      "exit": 0,
+      "seconds": 2.4,
+      "log": "docs/stabilization-final-dependencies.txt"
+    }
+  ]
+}

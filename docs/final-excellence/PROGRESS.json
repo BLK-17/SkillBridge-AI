@@ -1,0 +1,20 @@
+{
+  "version": "5.0.0-rc.1",
+  "updatedAt": "2026-12-18T13:20:00Z",
+  "completedModules": [
+    "v5-database-031-hub-bookmarks-votes-feedback-drafts-sharing",
+    "v5-coding-api-independent-best-latest-capped-scores-leaderboard-fix",
+    "v5-coding-arena-opening-hub-dashboard-and-7col-table",
+    "v5-side-by-side-42-58-workspace-and-actions-modal",
+    "v5-editor-cloud-drafts-save-format-wordwrap",
+    "v5-openapi-coding-v5-spec-and-judge-client-upgrades",
+    "v5-post-edit-392-tests-and-live-browser-verification"
+  ],
+  "blockedOrUnverifiedItems": [
+    "C/C++/Java & 9 extended runtimes unavailable/container-only on Windows host (never simulated)",
+    "Docker image builds/GHCR push blocked locally (com.docker.service Stopped; ~1 GB free RAM)",
+    "Remote npm/PyPI publish & local .whl setuptools build blocked",
+    "Live Render/Netlify URLs, SMTP delivery, Lighthouse CLS/LCP/INP, local fastapi deps unverified"
+  ],
+  "strictlyUntouched": "verified EXCLUDED_DIFF_COUNT=0 on ci.yml, package*.json, and security modules"
+}

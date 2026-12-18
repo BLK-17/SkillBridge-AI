@@ -1,0 +1,82 @@
+2026-10-22 20:48:52.273 WARNING streamlit.runtime.scriptrunner_utils.script_run_context: Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+2026-10-22 20:48:53.006 Please replace `use_container_width` with `width`.
+
+`use_container_width` will be removed after 2025-12-31.
+
+For `use_container_width=True`, use `width='stretch'`. For `use_container_width=False`, use `width='content'`.
+2026-10-22 20:48:53.517 Please replace `use_container_width` with `width`.
+
+`use_container_width` will be removed after 2025-12-31.
+
+For `use_container_width=True`, use `width='stretch'`. For `use_container_width=False`, use `width='content'`.
+2026-10-22 20:48:53.546 Please replace `use_container_width` with `width`.
+
+`use_container_width` will be removed after 2025-12-31.
+
+For `use_container_width=True`, use `width='stretch'`. For `use_container_width=False`, use `width='content'`.
+2026-10-22 20:48:53.580 Please replace `use_container_width` with `width`.
+
+`use_container_width` will be removed after 2025-12-31.
+
+For `use_container_width=True`, use `width='stretch'`. For `use_container_width=False`, use `width='content'`.
+.2026-10-22 20:48:53.592 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+2026-10-22 20:48:53.741 Please replace `use_container_width` with `width`.
+
+`use_container_width` will be removed after 2025-12-31.
+
+For `use_container_width=True`, use `width='stretch'`. For `use_container_width=False`, use `width='content'`.
+2026-10-22 20:48:53.767 Please replace `use_container_width` with `width`.
+
+`use_container_width` will be removed after 2025-12-31.
+
+For `use_container_width=True`, use `width='stretch'`. For `use_container_width=False`, use `width='content'`.
+2026-10-22 20:48:53.796 Please replace `use_container_width` with `width`.
+
+`use_container_width` will be removed after 2025-12-31.
+
+For `use_container_width=True`, use `width='stretch'`. For `use_container_width=False`, use `width='content'`.
+F2026-10-22 20:48:53.811 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+2026-10-22 20:48:53.991 Please replace `use_container_width` with `width`.
+
+`use_container_width` will be removed after 2025-12-31.
+
+For `use_container_width=True`, use `width='stretch'`. For `use_container_width=False`, use `width='content'`.
+2026-10-22 20:48:54.021 Please replace `use_container_width` with `width`.
+
+`use_container_width` will be removed after 2025-12-31.
+
+For `use_container_width=True`, use `width='stretch'`. For `use_container_width=False`, use `width='content'`.
+E2026-10-22 20:48:54.027 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+2026-10-22 20:48:54.139 Please replace `use_container_width` with `width`.
+
+`use_container_width` will be removed after 2025-12-31.
+
+For `use_container_width=True`, use `width='stretch'`. For `use_container_width=False`, use `width='content'`.
+2026-10-22 20:48:54.162 Please replace `use_container_width` with `width`.
+
+`use_container_width` will be removed after 2025-12-31.
+
+For `use_container_width=True`, use `width='stretch'`. For `use_container_width=False`, use `width='content'`.
+.
+======================================================================
+ERROR: test_studio_no_match_and_retrieval_disabled (__main__.OptionalApplicationTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\scripts\test-optional-apps.py", line 29, in test_studio_no_match_and_retrieval_disabled
+    app.sidebar.checkbox[0].uncheck().run()
+  File "C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\.local-runtime\optional-python\lib\site-packages\streamlit\testing\v1\element_tree.py", line 353, in __getitem__
+    return self._list[idx]
+IndexError: list index out of range
+
+======================================================================
+FAIL: test_faiss_unknown_query_returns_no_invented_answer (__main__.OptionalApplicationTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\scripts\test-optional-apps.py", line 49, in test_faiss_unknown_query_returns_no_invented_answer
+    self.assertIn('No local source', app.session_state['rag_messages'][-1]['content'])
+AssertionError: 'No local source' not found in 'No local document meets your relevance cutoff. Try a more specific technical term or adjust the cutoff.'
+
+----------------------------------------------------------------------
+Ran 4 tests in 1.905s
+
+FAILED (failures=1, errors=1)

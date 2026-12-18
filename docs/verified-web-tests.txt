@@ -1,0 +1,241 @@
+npm notice run skillbridge-web@1.0.0 test
+npm notice run node --test --test-concurrency=1 src/tests/*.test.js
+TAP version 13
+# Unable to dispatch auth event: ReferenceError: window is not defined
+#     at notifyAuthChanged (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/web/src/lib/api.js:114:9)
+#     at clearAuth (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/web/src/lib/api.js:421:9)
+#     at logout (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/web/src/lib/api.js:770:5)
+#     at async TestContext.<anonymous> (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/web/src/tests/api-cache.test.js:52:3)
+#     at async Test.run (node:internal/test_runner/test:1054:7)
+#     at async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+# Subtest: structured API errors retain their readable message, status and code
+ok 1 - structured API errors retain their readable message, status and code
+  ---
+  duration_ms: 30.5747
+  type: 'test'
+  ...
+# Subtest: account changes in another tab cannot reuse cached profile data
+ok 2 - account changes in another tab cannot reuse cached profile data
+  ---
+  duration_ms: 1.1077
+  type: 'test'
+  ...
+# Subtest: an old request receiving 401 does not sign out a new session
+ok 3 - an old request receiving 401 does not sign out a new session
+  ---
+  duration_ms: 0.5879
+  type: 'test'
+  ...
+# Subtest: logout waits for server revocation before clearing client credentials
+ok 4 - logout waits for server revocation before clearing client credentials
+  ---
+  duration_ms: 2.0799
+  type: 'test'
+  ...
+# Subtest: failed revocation preserves the client session so secure logout can be retried
+ok 5 - failed revocation preserves the client session so secure logout can be retried
+  ---
+  duration_ms: 1.4212
+  type: 'test'
+  ...
+# Subtest: finishing an old logout cannot clear an account that signed in during revocation
+ok 6 - finishing an old logout cannot clear an account that signed in during revocation
+  ---
+  duration_ms: 0.8163
+  type: 'test'
+  ...
+# Subtest: each new attempt includes a different opening question and a fresh member
+ok 7 - each new attempt includes a different opening question and a fresh member
+  ---
+  duration_ms: 1.098
+  type: 'test'
+  ...
+# Subtest: empty profile has no invented achievements or candidate history
+ok 8 - empty profile has no invented achievements or candidate history
+  ---
+  duration_ms: 5.4745
+  type: 'test'
+  ...
+# Subtest: keyword extraction does not confuse JavaScript with Java or PostgreSQL with Go
+ok 9 - keyword extraction does not confuse JavaScript with Java or PostgreSQL with Go
+  ---
+  duration_ms: 2.0977
+  type: 'test'
+  ...
+# Subtest: milestones use actual assessment scale and reject impossible scores
+ok 10 - milestones use actual assessment scale and reject impossible scores
+  ---
+  duration_ms: 0.4824
+  type: 'test'
+  ...
+# Subtest: all shipped roadmap skills and backend steps have relevant reading and practical briefs
+ok 11 - all shipped roadmap skills and backend steps have relevant reading and practical briefs
+  ---
+  duration_ms: 7.6171
+  type: 'test'
+  ...
+# Subtest: unstarted v2 rows get distinct exercises while completed work keeps its original assignment
+ok 12 - unstarted v2 rows get distinct exercises while completed work keeps its original assignment
+  ---
+  duration_ms: 1.4477
+  type: 'test'
+  ...
+# Subtest: saved practice ids and completion are preserved without assigning credit to new tasks
+ok 13 - saved practice ids and completion are preserved without assigning credit to new tasks
+  ---
+  duration_ms: 0.2514
+  type: 'test'
+  ...
+# Subtest: skill lookup is exact and never sends unknown or security topics to unrelated JavaScript challenges
+ok 14 - skill lookup is exact and never sends unknown or security topics to unrelated JavaScript challenges
+  ---
+  duration_ms: 0.3543
+  type: 'test'
+  ...
+# Subtest: invalid memory limits cannot create an eviction loop
+ok 15 - invalid memory limits cannot create an eviction loop
+  ---
+  duration_ms: 1.6666
+  type: 'test'
+  ...
+# Subtest: concurrent reads share one request and cache falsy values
+ok 16 - concurrent reads share one request and cache falsy values
+  ---
+  duration_ms: 1.419
+  type: 'test'
+  ...
+# Subtest: expired data is refreshed and memory is bounded
+ok 17 - expired data is refreshed and memory is bounded
+  ---
+  duration_ms: 0.4552
+  type: 'test'
+  ...
+# Subtest: logout or mutation invalidation prevents stale requests repopulating cache
+ok 18 - logout or mutation invalidation prevents stale requests repopulating cache
+  ---
+  duration_ms: 0.3157
+  type: 'test'
+  ...
+# Subtest: failed requests can be retried and prefix invalidation keeps unrelated data
+ok 19 - failed requests can be retried and prefix invalidation keeps unrelated data
+  ---
+  duration_ms: 0.7266
+  type: 'test'
+  ...
+# Subtest: merges role gaps without duplicating skills and keeps target milestone out of scores
+ok 20 - merges role gaps without duplicating skills and keeps target milestone out of scores
+  ---
+  duration_ms: 1.3329
+  type: 'test'
+  ...
+# Subtest: retains same-stage, reverse-stage and unlisted prerequisite relationships
+ok 21 - retains same-stage, reverse-stage and unlisted prerequisite relationships
+  ---
+  duration_ms: 10.2838
+  type: 'test'
+  ...
+# Subtest: empty and invalid numeric values never fabricate progress
+ok 22 - empty and invalid numeric values never fabricate progress
+  ---
+  duration_ms: 0.5126
+  type: 'test'
+  ...
+# Subtest: recorded proficiency, evidence confidence, readiness and verification remain distinct
+ok 23 - recorded proficiency, evidence confidence, readiness and verification remain distinct
+  ---
+  duration_ms: 2.3712
+  type: 'test'
+  ...
+# Subtest: an unmet evidence requirement is never invented from a high recorded level
+ok 24 - an unmet evidence requirement is never invented from a high recorded level
+  ---
+  duration_ms: 0.2159
+  type: 'test'
+  ...
+# Subtest: empty data and invalid numeric inputs yield bounded metrics
+ok 25 - empty data and invalid numeric inputs yield bounded metrics
+  ---
+  duration_ms: 0.2593
+  type: 'test'
+  ...
+# Subtest: accepts guided fallback feedback and rejects missing feedback
+ok 26 - accepts guided fallback feedback and rejects missing feedback
+  ---
+  duration_ms: 0.9984
+  type: 'test'
+  ...
+# Subtest: returns the permitted device stream
+ok 27 - returns the permitted device stream
+  ---
+  duration_ms: 1.7962
+  type: 'test'
+  ...
+# Subtest: propagates denied access without leaving a pending check
+ok 28 - propagates denied access without leaving a pending check
+  ---
+  duration_ms: 0.6682
+  type: 'test'
+  ...
+# Subtest: times out unanswered prompts and stops a late device stream
+ok 29 - times out unanswered prompts and stops a late device stream
+  ---
+  duration_ms: 35.663
+  type: 'test'
+  ...
+# Subtest: camera preview requests video only after explicit selection
+ok 30 - camera preview requests video only after explicit selection
+  ---
+  duration_ms: 0.6433
+  type: 'test'
+  ...
+# Subtest: speech failures give actionable messages without submitting or exposing raw service errors
+ok 31 - speech failures give actionable messages without submitting or exposing raw service errors
+  ---
+  duration_ms: 0.6447
+  type: 'test'
+  ...
+# Subtest: leaving capture discards late recognition events before ending microphone and camera tracks
+ok 32 - leaving capture discards late recognition events before ending microphone and camera tracks
+  ---
+  duration_ms: 0.4771
+  type: 'test'
+  ...
+# Subtest: already-ended recognition and a failing track cannot prevent remaining media cleanup
+ok 33 - already-ended recognition and a failing track cannot prevent remaining media cleanup
+  ---
+  duration_ms: 0.5317
+  type: 'test'
+  ...
+# --- Running SkillBridge Web Utils Test Suite ---
+# PASS: normalizeRole trims and lowercases roles
+# PASS: isValidRole validates permitted platform roles
+# PASS: getRoleHome returns appropriate path for valid roles
+# PASS: resolveApiUrl returns fallback without crashing
+# Results: 4 passed, 0 failed
+# Subtest: src\\tests\\web-utils.test.js
+ok 9 - src\\tests\\web-utils.test.js
+  ---
+  duration_ms: 94.1388
+  type: 'test'
+  ...
+# Subtest: missing metrics stay missing while recorded zero stays zero
+ok 35 - missing metrics stay missing while recorded zero stays zero
+  ---
+  duration_ms: 27.0485
+  type: 'test'
+  ...
+# Subtest: recruitment drafts and notes are separated by account
+ok 36 - recruitment drafts and notes are separated by account
+  ---
+  duration_ms: 0.425
+  type: 'test'
+  ...
+1..36
+# tests 36
+# suites 0
+# pass 36
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1271.6186

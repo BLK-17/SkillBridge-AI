@@ -1,0 +1,8 @@
+{
+  "scratchDatabase": "skillbridge_load_d42b759c46cd4de49e94ef97ba47ff1a",
+  "reason": "Native memory failure prevented the load harness finally block",
+  "onlyExpected200DisposableFixturesVerified": true,
+  "noActiveConnections": true,
+  "cleanup": "dropped only this validated scratch database",
+  "originalDatabaseUnchanged": true
+}

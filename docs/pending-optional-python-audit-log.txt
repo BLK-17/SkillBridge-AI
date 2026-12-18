@@ -1,0 +1,2 @@
+WARNING:pip_audit._cache:Failed to write to cache directory, performance may be degraded: [WinError 17] The system cannot move the file to a different disk drive: 'C:\\Users\\91903\\AppData\\Local\\pip-audit\\Cache\\3\\e\\2\\a\\7\\tmpw2tz9mn_' -> 'C:\\Users\\91903\\AppData\\Local\\pip-audit\\Cache\\3\\e\\2\\a\\7\\3e2a7c8f0689b45fbdf022a1d2df4e0c7090bc7a74819e5f87b7c4a4'
+No known vulnerabilities found

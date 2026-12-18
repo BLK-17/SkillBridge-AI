@@ -1,0 +1,20 @@
+{
+  "releaseCandidate": "6.0.0-rc.1",
+  "targetStableVersion": "6.0.0",
+  "branch": "swarm/v6-production-completion",
+  "status": "RELEASE_CANDIDATE_VERIFIED_WITH_HOST_BLOCKERS",
+  "workstreams": {
+    "compilerAdaptersAndRemoteDispatch": "COMPLETED",
+    "durablePostgresJudgeQueue": "COMPLETED",
+    "privateEvaluationBoundary": "COMPLETED",
+    "hundredProblemBank": "COMPLETED",
+    "frontendWorkspaceAndAdminInbox": "COMPLETED",
+    "modularDockerfilesAndComposeProfiles": "DEFINED_BUILD_BLOCKED_LOCALLY",
+    "openApiV6AndSdkPackages": "COMPLETED",
+    "liveAiProviderVerification": "COMPLETED",
+    "browserQaVerification": "COMPLETED",
+    "containerAndCloudDeployment": "BLOCKED"
+  },
+  "excludedDiffCount": 0,
+  "secretLeaksDetected": 0
+}

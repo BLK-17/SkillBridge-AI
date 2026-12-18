@@ -1,0 +1,68 @@
+TAP version 13
+# [Mock Interview] AI question generation failed; using server-side fallback question. AI generation is temporarily unavailable. Please retry shortly.
+# Subtest: experience is persisted and blank answers do not advance the question
+ok 1 - experience is persisted and blank answers do not advance the question
+  ---
+  duration_ms: 947.3609
+  type: 'test'
+  ...
+# [Mock Interview] AI question generation failed; using server-side fallback question. AI generation is temporarily unavailable. Please retry shortly.
+# [Mock Interview] Answer evaluation failed; using server-side fallback. AI generation is temporarily unavailable. Please retry shortly.
+# Subtest: confirmed answer, per-answer feedback and next question survive reload; retries are idempotent
+ok 2 - confirmed answer, per-answer feedback and next question survive reload; retries are idempotent
+  ---
+  duration_ms: 86.8355
+  type: 'test'
+  ...
+# [Mock Interview] AI question generation failed; using server-side fallback question. AI generation is temporarily unavailable. Please retry shortly.
+# [Mock Interview] Answer evaluation failed; using server-side fallback. AI generation is temporarily unavailable. Please retry shortly.
+# Subtest: concurrent identical retries save one answer and one follow-up
+ok 3 - concurrent identical retries save one answer and one follow-up
+  ---
+  duration_ms: 361.5497
+  type: 'test'
+  ...
+# [Mock Interview] AI question generation failed; using server-side fallback question. AI generation is temporarily unavailable. Please retry shortly.
+# [Mock Interview] Answer evaluation failed; using server-side fallback. AI generation is temporarily unavailable. Please retry shortly.
+# [Mock Interview] Answer evaluation failed; using server-side fallback. AI generation is temporarily unavailable. Please retry shortly.
+# [Mock Interview] Answer evaluation failed; using server-side fallback. AI generation is temporarily unavailable. Please retry shortly.
+# [Mock Interview] Answer evaluation failed; using server-side fallback. AI generation is temporarily unavailable. Please retry shortly.
+# [Mock Interview] Answer evaluation failed; using server-side fallback. AI generation is temporarily unavailable. Please retry shortly.
+# Subtest: five guided HR answers produce distinct category-appropriate follow-ups and a saved report
+ok 4 - five guided HR answers produce distinct category-appropriate follow-ups and a saved report
+  ---
+  duration_ms: 641.3927
+  type: 'test'
+  ...
+# [Mock Interview] AI question generation failed; using server-side fallback question. AI generation is temporarily unavailable. Please retry shortly.
+# [Mock Interview] Answer evaluation failed; using server-side fallback. AI generation is temporarily unavailable. Please retry shortly.
+# [Mock Interview] Answer evaluation failed; using server-side fallback. AI generation is temporarily unavailable. Please retry shortly.
+# Subtest: project category follows contribution with alternatives and evidence
+ok 5 - project category follows contribution with alternatives and evidence
+  ---
+  duration_ms: 55.3344
+  type: 'test'
+  ...
+# [Mock Interview] AI question generation failed; using server-side fallback question. AI generation is temporarily unavailable. Please retry shortly.
+# [Mock Interview] AI question generation failed; using server-side fallback question. AI generation is temporarily unavailable. Please retry shortly.
+# Subtest: ownership, mismatched question and terminated-session guards preserve records
+ok 6 - ownership, mismatched question and terminated-session guards preserve records
+  ---
+  duration_ms: 130.1008
+  type: 'test'
+  ...
+# Subtest: mocked AI transport receives experience and answer context; replay avoids another provider call
+ok 7 - mocked AI transport receives experience and answer context; replay avoids another provider call
+  ---
+  duration_ms: 47.9037
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3159.1644

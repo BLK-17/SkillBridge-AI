@@ -1,0 +1,495 @@
+{
+  "generatedAtUtc": "2026-12-03T09:16:24.498Z",
+  "automatedChecks": "Passed",
+  "applicationRuntime": "Verified local development HTTP startup: web200,API health200,unauthenticated live-session401. Browser UI not tested. Docker unavailable.",
+  "databaseSetup": "Verified only against new disposable cluster; existing data untouched",
+  "pythonEnvironment": "Verified",
+  "pythonVersion": "3.12.14",
+  "releaseArchiveAtSourceFreeze": "Not Verified",
+  "archiveReceipt": "Final post-seal appendix in docs/final-pending-work-completion.md",
+  "manualBrowserAcceptance": "Not Run — User Manual Testing Pending",
+  "tests": {
+    "api": 173,
+    "web": 147,
+    "pythonCore": 3,
+    "retrieval": 2,
+    "optionalAppTests": 4,
+    "packaging": 14,
+    "retainedSnapshotRecovery": 7,
+    "portableTooling": 7,
+    "distinctTotal": 357,
+    "failed": 0,
+    "skipped": 0
+  },
+  "nodeAudits": {
+    "full": 0,
+    "production": 0
+  },
+  "pythonAudits": {
+    "core": {
+      "packages": 32,
+      "findings": 0
+    },
+    "optional": {
+      "packages": 37,
+      "findings": 0
+    },
+    "tool": {
+      "packages": 29,
+      "findings": 0
+    }
+  },
+  "providers": "Four-provider architecture unchanged; Mistral excluded; no live probes. Added mocked regression for formatting-empty Copilot fallback provenance.",
+  "interview": {
+    "isolatedDatabase": true,
+    "physicalMicrophone": false,
+    "browserRendering": false,
+    "liveProvidersEnabled": false,
+    "answersSaved": 5,
+    "answerGenerationSources": [
+      "fallback",
+      "fallback",
+      "fallback",
+      "fallback",
+      "fallback"
+    ],
+    "status": "passed",
+    "finalGenerationSource": "fallback",
+    "savedReportReloadMatches": true,
+    "perAnswerEvaluationSaved": true,
+    "repeatedAnswersAvoidedProviderCalls": true,
+    "repeatedEvaluationAvoidedProviderCalls": true,
+    "persistedStatus": "completed"
+  },
+  "disposable": {
+    "startedAtUtc": "2026-12-03T09:12:24.706Z",
+    "newCluster": "C:\\Users\\91903\\AppData\\Local\\Temp\\skillbridge-disposable-check-jTqSYe\\data",
+    "originalNativeDataOpened": false,
+    "externalProvidersEnabled": false,
+    "steps": [
+      {
+        "command": "node scripts/stabilization-checks.mjs --quality-only",
+        "exit": 0
+      },
+      {
+        "command": "node scripts/verify-live-interview.mjs --offline",
+        "exit": 0
+      }
+    ],
+    "remainingFixtureDatabases": 0,
+    "status": "passed",
+    "clusterStopped": true,
+    "finishedAtUtc": "2026-12-03T09:14:33.966Z"
+  },
+  "data": {
+    "startedAtUtc": "2026-10-27T15:43:26.361Z",
+    "source": "Retained historical clean Docker release baseline; no live database opened",
+    "nativeDatabaseModified": false,
+    "sourceDataModified": false,
+    "originalRestored": true,
+    "cleanSourceCopyAtUtc": "2026-10-27T15:43:43.302Z",
+    "comparedPublicTables": 39,
+    "status": "passed",
+    "snapshot": "C:\\Users\\91903\\AppData\\Local\\Temp\\skillbridge-retained-release-2munomyt\\postgres-data",
+    "clusterState": "shut down",
+    "releaseCopyHasUsers": false,
+    "releaseCopyRolePasswordCount": 0,
+    "snapshotKind": "Linux Docker PostgreSQL 18",
+    "nativeAccountsIncluded": false,
+    "finishedAtUtc": "2026-10-27T15:46:10.101Z",
+    "freshSnapshotTaken": false,
+    "liveDatabaseVerified": false,
+    "currentDatabaseDataModified": false,
+    "recoveredAtUtc": "2026-12-02T17:55:04.649620+00:00",
+    "reusedFromArchiveSha256": "f8651998aaf680be07b68547be869c9ba09f391444bbfc1827d2eec1e8b74eb9",
+    "sourceArchive": "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\SkillBridge-AI-Complete.zip",
+    "archiveVerification": {
+      "archiveSha256": "f8651998aaf680be07b68547be869c9ba09f391444bbfc1827d2eec1e8b74eb9",
+      "archiveBytes": 312923347,
+      "members": 33350,
+      "crc": "passed every member",
+      "payloadHashVerification": "passed",
+      "configuredCredentialScan": "passed",
+      "requiredFiles": "passed",
+      "uniqueAndSafeEntries": "passed",
+      "databasePayloadFiles": 1497
+    },
+    "historicalSnapshotReceipt": {
+      "startedAtUtc": "2026-10-27T15:43:26.361Z",
+      "source": "skillbridge-ai Docker PostgreSQL",
+      "nativeDatabaseModified": false,
+      "sourceDataModified": false,
+      "originalRestored": true,
+      "cleanSourceCopyAtUtc": "2026-10-27T15:43:43.302Z",
+      "comparedPublicTables": 39,
+      "status": "passed",
+      "snapshot": "C:\\Users\\91903\\AppData\\Local\\Temp\\skillbridge-docker-offline-rMExxx\\postgres-data",
+      "clusterState": "shut down",
+      "releaseCopyHasUsers": false,
+      "releaseCopyRolePasswordCount": 0,
+      "snapshotKind": "Linux Docker PostgreSQL 18",
+      "nativeAccountsIncluded": false,
+      "finishedAtUtc": "2026-10-27T15:46:10.101Z"
+    },
+    "historicalValidationFields": [
+      "originalRestored",
+      "comparedPublicTables",
+      "cleanSourceCopyAtUtc",
+      "clusterState",
+      "releaseCopyHasUsers",
+      "releaseCopyRolePasswordCount",
+      "startedAtUtc",
+      "finishedAtUtc"
+    ],
+    "scope": "Byte-identical retained database baseline for a source repair release. Historical table comparison and original-state restoration are not new live checks."
+  },
+  "qualityCommands": [
+    {
+      "name": "regression",
+      "command": "npm run test:regression",
+      "exit": 0,
+      "seconds": 83.2,
+      "log": "docs/stabilization-final-regression.txt"
+    },
+    {
+      "name": "lint",
+      "command": "npm run lint",
+      "exit": 0,
+      "seconds": 24.9,
+      "log": "docs/stabilization-final-lint.txt"
+    },
+    {
+      "name": "build",
+      "command": "npm run build",
+      "exit": 0,
+      "seconds": 20.2,
+      "log": "docs/stabilization-final-build.txt"
+    },
+    {
+      "name": "production-audit",
+      "command": "npm audit --omit=dev --json",
+      "exit": 0,
+      "seconds": 2.7,
+      "log": "docs/stabilization-final-production-audit.txt"
+    },
+    {
+      "name": "full-audit",
+      "command": "npm audit --json",
+      "exit": 0,
+      "seconds": 2.8,
+      "log": "docs/stabilization-final-full-audit.txt"
+    },
+    {
+      "name": "dependencies",
+      "command": "npm ls --all",
+      "exit": 0,
+      "seconds": 1.8,
+      "log": "docs/stabilization-final-dependencies.txt"
+    }
+  ],
+  "pythonCommands": [
+    {
+      "name": "core",
+      "command": [
+        "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\services\\ai\\venv\\Scripts\\python.exe",
+        "-m",
+        "unittest",
+        "-v",
+        "test_main"
+      ],
+      "cwd": "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\services\\ai",
+      "exit": 0
+    },
+    {
+      "name": "retrieval",
+      "command": [
+        "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\services\\ai\\venv\\Scripts\\python.exe",
+        "-m",
+        "unittest",
+        "-v",
+        "test_retrieval"
+      ],
+      "cwd": "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\services\\rag_chatbot",
+      "exit": 0
+    },
+    {
+      "name": "optional",
+      "command": [
+        "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\.local-runtime\\optional-python\\Scripts\\python.exe",
+        "scripts/test-optional-apps.py",
+        "-v"
+      ],
+      "cwd": "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai",
+      "exit": 0
+    },
+    {
+      "name": "core-pip-check",
+      "command": [
+        "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\services\\ai\\venv\\Scripts\\python.exe",
+        "-m",
+        "pip",
+        "check"
+      ],
+      "cwd": "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai",
+      "exit": 0
+    },
+    {
+      "name": "optional-pip-check",
+      "command": [
+        "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\.local-runtime\\optional-python\\Scripts\\python.exe",
+        "-m",
+        "pip",
+        "check"
+      ],
+      "cwd": "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai",
+      "exit": 0
+    },
+    {
+      "name": "core-python-audit",
+      "command": [
+        "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\.local-runtime\\optional-python\\Scripts\\python.exe",
+        "-m",
+        "pip_audit",
+        "--path",
+        "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\services\\ai\\venv\\Lib\\site-packages",
+        "--format=json",
+        "--progress-spinner=off",
+        "--output",
+        "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\docs\\stabilization-core-python-audit.json"
+      ],
+      "cwd": "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai",
+      "exit": 0
+    },
+    {
+      "name": "optional-python-audit",
+      "command": [
+        "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\.local-runtime\\optional-python\\Scripts\\python.exe",
+        "-m",
+        "pip_audit",
+        "--path",
+        "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\.local-runtime\\optional-python\\Lib\\site-packages",
+        "--format=json",
+        "--progress-spinner=off",
+        "--output",
+        "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\docs\\stabilization-optional-python-audit.json"
+      ],
+      "cwd": "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai",
+      "exit": 0
+    },
+    {
+      "name": "tool-python-audit",
+      "command": [
+        "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\.local-runtime\\optional-python\\Scripts\\python.exe",
+        "-m",
+        "pip_audit",
+        "--path",
+        "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\.local-runtime\\audit-python",
+        "--format=json",
+        "--progress-spinner=off",
+        "--output",
+        "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\docs\\stabilization-tool-python-audit.json"
+      ],
+      "cwd": "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai",
+      "exit": 0
+    }
+  ],
+  "python": [
+    {
+      "name": "core",
+      "command": [
+        "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\services\\ai\\venv\\Scripts\\python.exe",
+        "-m",
+        "unittest",
+        "-v",
+        "test_main"
+      ],
+      "cwd": "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\services\\ai",
+      "exit": 0
+    },
+    {
+      "name": "retrieval",
+      "command": [
+        "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\services\\ai\\venv\\Scripts\\python.exe",
+        "-m",
+        "unittest",
+        "-v",
+        "test_retrieval"
+      ],
+      "cwd": "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\services\\rag_chatbot",
+      "exit": 0
+    },
+    {
+      "name": "optional",
+      "command": [
+        "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\.local-runtime\\optional-python\\Scripts\\python.exe",
+        "scripts/test-optional-apps.py",
+        "-v"
+      ],
+      "cwd": "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai",
+      "exit": 0
+    },
+    {
+      "name": "core-pip-check",
+      "command": [
+        "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\services\\ai\\venv\\Scripts\\python.exe",
+        "-m",
+        "pip",
+        "check"
+      ],
+      "cwd": "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai",
+      "exit": 0
+    },
+    {
+      "name": "optional-pip-check",
+      "command": [
+        "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\.local-runtime\\optional-python\\Scripts\\python.exe",
+        "-m",
+        "pip",
+        "check"
+      ],
+      "cwd": "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai",
+      "exit": 0
+    },
+    {
+      "name": "core-python-audit",
+      "command": [
+        "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\.local-runtime\\optional-python\\Scripts\\python.exe",
+        "-m",
+        "pip_audit",
+        "--path",
+        "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\services\\ai\\venv\\Lib\\site-packages",
+        "--format=json",
+        "--progress-spinner=off",
+        "--output",
+        "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\docs\\stabilization-core-python-audit.json"
+      ],
+      "cwd": "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai",
+      "exit": 0
+    },
+    {
+      "name": "optional-python-audit",
+      "command": [
+        "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\.local-runtime\\optional-python\\Scripts\\python.exe",
+        "-m",
+        "pip_audit",
+        "--path",
+        "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\.local-runtime\\optional-python\\Lib\\site-packages",
+        "--format=json",
+        "--progress-spinner=off",
+        "--output",
+        "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\docs\\stabilization-optional-python-audit.json"
+      ],
+      "cwd": "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai",
+      "exit": 0
+    },
+    {
+      "name": "tool-python-audit",
+      "command": [
+        "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\.local-runtime\\optional-python\\Scripts\\python.exe",
+        "-m",
+        "pip_audit",
+        "--path",
+        "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\.local-runtime\\audit-python",
+        "--format=json",
+        "--progress-spinner=off",
+        "--output",
+        "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\docs\\stabilization-tool-python-audit.json"
+      ],
+      "cwd": "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai",
+      "exit": 0
+    }
+  ],
+  "commands": [
+    {
+      "name": "regression",
+      "command": "npm run test:regression",
+      "exit": 0,
+      "seconds": 89.2,
+      "log": "docs/stabilization-final-regression.txt"
+    },
+    {
+      "name": "lint",
+      "command": "npm run lint",
+      "exit": 0,
+      "seconds": 12.1,
+      "log": "docs/stabilization-final-lint.txt"
+    },
+    {
+      "name": "typecheck-contracts",
+      "command": "npm run typecheck:contracts",
+      "exit": 0,
+      "seconds": 0.5,
+      "log": "docs/stabilization-final-typecheck-contracts.txt"
+    },
+    {
+      "name": "build",
+      "command": "npm run build",
+      "exit": 0,
+      "seconds": 10.2,
+      "log": "docs/stabilization-final-build.txt"
+    },
+    {
+      "name": "production-audit",
+      "command": "npm audit --omit=dev --json",
+      "exit": 0,
+      "seconds": 2.2,
+      "log": "docs/stabilization-final-production-audit.txt"
+    },
+    {
+      "name": "full-audit",
+      "command": "npm audit --json",
+      "exit": 0,
+      "seconds": 1.5,
+      "log": "docs/stabilization-final-full-audit.txt"
+    },
+    {
+      "name": "dependencies",
+      "command": "npm ls --all",
+      "exit": 0,
+      "seconds": 1.7,
+      "log": "docs/stabilization-final-dependencies.txt"
+    }
+  ],
+  "fixtureDatabase": {
+    "startedAtUtc": "2026-12-03T09:12:29.923Z",
+    "database": "skillbridge_stabilize_f4fd8cc95aa74d48a42112089258f1ac",
+    "host": "127.0.0.1",
+    "port": 54113,
+    "originalDatabaseModified": false,
+    "offline": true,
+    "created": true,
+    "dropped": true,
+    "finishedAtUtc": "2026-12-03T09:14:29.450Z",
+    "exit": 0
+  },
+  "contractTypes": "Passed: strict TypeScript checkJs on shared interview request/response contract",
+  "improvements": [
+    "Shared typed interview validation",
+    "Bounded cancellable requests and exact answer retries",
+    "Portable disposable PostgreSQL CI workflow",
+    "Atomic complete report and impact persistence",
+    "Focused interview progress reducer/hooks",
+    "Pinned frontend developer tooling"
+  ],
+  "ciExecution": "Workflow configured for Ubuntu/PostgreSQL 18; remote GitHub execution not performed",
+  "outputRecommendations": [],
+  "testExecutionScope": "Current real-time update:173 API+147 web,14 packaging,7 recovery tests. Unchanged Python9 and portable-tooling7 retain prior passed evidence; not rerun solely for this update.",
+  "outputFeatures": [
+    "Full confirmed transcript and guarded copy",
+    "Explicit escaped standalone HTML report download with Print-to-PDF guidance",
+    "Individual recommended practice cards, curated learning resources and per-interview local activity checklist",
+    "Truthful Copilot source and local received time",
+    "Confidence percentages and explicit unavailable values",
+    "Clear empty/missing report states"
+  ],
+  "outputManualAcceptance": "Not Run — User Manual Testing Pending (layout, clipboard, actual downloads, microphone/camera, mobile and accessibility)",
+  "realtimeFeatures": [
+    "Default simulation advances only server-confirmed submitted answers and defers feedback until report",
+    "Optional coached per-answer review",
+    "Owner-only read-only heartbeat15s with8s deadline/backoff/offline and stale-callback protection",
+    "Server-synchronized deadline display; no expiry before first server sync",
+    "Fresh optional auto-microphone consent after genuine current-question playback completion",
+    "Remote session reconciliation preserves drafts and stops recording",
+    "Progress counts confirmed answers, not opened questions"
+  ]
+}

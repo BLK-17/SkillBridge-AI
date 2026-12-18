@@ -1,0 +1,21 @@
+{
+  "isolatedDatabase": true,
+  "physicalMicrophone": false,
+  "browserRendering": false,
+  "liveProvidersEnabled": false,
+  "answersSaved": 5,
+  "answerGenerationSources": [
+    "fallback",
+    "fallback",
+    "fallback",
+    "fallback",
+    "fallback"
+  ],
+  "status": "passed",
+  "finalGenerationSource": "fallback",
+  "savedReportReloadMatches": true,
+  "perAnswerEvaluationSaved": true,
+  "repeatedAnswersAvoidedProviderCalls": true,
+  "repeatedEvaluationAvoidedProviderCalls": true,
+  "persistedStatus": "completed"
+}

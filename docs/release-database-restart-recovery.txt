@@ -1,0 +1,23 @@
+file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/scripts/local-postgres.mjs:14
+const run=(name,args)=>{const result=spawnSync(path.join(bin,name+'.exe'),args,{encoding:'utf8',windowsHide:true,stdio:name==='pg_ctl'?'ignore':'pipe'});if(result.status!==0) {const log=path.join(root,'postgres.log');throw new Error(result.stderr || result.stdout || (fs.existsSync(log)?fs.readFileSync(log,'utf8').split('\n').slice(-12).join('\n'):'PostgreSQL command failed'));}if(result.stdout) console.log(result.stdout.trim());};
+                                                                                                                                                                                                                               ^
+
+Error: 2026-10-23 14:43:05.743 IST [5188] LOG:  checkpoint complete: wrote 41 buffers (2.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 1 recycled; write=0.009 s, sync=0.017 s, total=0.036 s; sync files=26, longest=0.003 s, average=0.001 s; distance=6528 kB, estimate=12892 kB; lsn=0/83C70C0, redo lsn=0/83C7068
+2026-10-23 14:48:05.764 IST [5188] LOG:  checkpoint starting: time
+2026-10-23 14:48:05.902 IST [5188] LOG:  checkpoint complete: wrote 1 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.110 s, sync=0.012 s, total=0.139 s; sync files=2, longest=0.011 s, average=0.006 s; distance=3 kB, estimate=11603 kB; lsn=0/83C7E98, redo lsn=0/83C7E40
+2026-10-23 14:48:35.433 IST [12248] LOG:  received fast shutdown request
+2026-10-23 14:48:35.435 IST [12248] LOG:  aborting any active transactions
+2026-10-23 14:48:35.447 IST [12248] LOG:  background worker "logical replication launcher" (PID 18500) exited with exit code 1
+2026-10-23 14:48:35.447 IST [5188] LOG:  shutting down
+2026-10-23 14:48:35.448 IST [5188] LOG:  checkpoint starting: shutdown immediate
+2026-10-23 14:48:35.457 IST [5188] LOG:  checkpoint complete: wrote 0 buffers (0.0%), wrote 0 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.001 s, sync=0.001 s, total=0.011 s; sync files=0, longest=0.000 s, average=0.000 s; distance=0 kB, estimate=10443 kB; lsn=0/83C7F48, redo lsn=0/83C7F48
+2026-10-23 14:48:35.482 IST [12248] LOG:  database system is shut down
+2026-10-23 14:48:41.443 IST [22040] LOG:  starting PostgreSQL 18.4 on x86_64-windows, compiled by msvc-19.44.35226, 64-bit
+
+    at run (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/scripts/local-postgres.mjs:14:224)
+    at file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/scripts/local-postgres.mjs:22:23
+    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5)
+
+Node.js v22.23.2

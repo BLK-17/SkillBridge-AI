@@ -1,0 +1,32 @@
+C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\node_modules\pg-pool\index.js:45
+    Error.captureStackTrace(err)
+          ^
+
+AggregateError [ECONNREFUSED]: 
+    at C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/scripts/load-readiness.mjs:24:5 {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:5433
+        at createConnectionError (node:net:1679:14)
+        at afterConnectMultiple (node:net:1709:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 5433
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:5433
+        at createConnectionError (node:net:1679:14)
+        at afterConnectMultiple (node:net:1709:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 5433
+    }
+  ]
+}
+
+Node.js v22.23.2

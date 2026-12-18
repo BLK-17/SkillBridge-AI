@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "skillbridge-ai-client"
+version = "6.0.0rc1"
+description = "Reusable Python client and hidden-test redaction helpers for SkillBridge AI."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "SkillBridge AI Contributors" }]
+keywords = ["skillbridge", "ai", "coding-judge", "education", "sdk"]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/BLK-17/SkillBridge-AI"
+Repository = "https://github.com/BLK-17/SkillBridge-AI"
+
+[tool.setuptools.packages.find]
+where = ["src"]

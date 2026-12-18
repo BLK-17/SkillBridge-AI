@@ -1,0 +1,52 @@
+npm notice run skillbridge-web@1.0.0 build
+npm notice run vite build
+vite v8.3.5 building client environment for production...
+transforming...
+✓ 1633 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                     0.60 kB │ gzip:  0.35 kB
+dist/assets/career-tools-4eisSFIS.css               1.06 kB │ gzip:  0.47 kB
+dist/assets/practice-workspace-DjCMp7iT.css         2.62 kB │ gzip:  0.86 kB
+dist/assets/Login-Cw0o_x-A.css                      4.85 kB │ gzip:  1.54 kB
+dist/assets/DynamicSkillGraph-lITwwAa5.css          6.35 kB │ gzip:  1.86 kB
+dist/assets/MaharashtraSkillHeatmap-C-PxCJPm.css   15.52 kB │ gzip:  3.85 kB
+dist/assets/DigitalSkillPassport-DxeVuI5z.css      18.82 kB │ gzip:  4.04 kB
+dist/assets/Student-XKSusatq.css                   62.40 kB │ gzip: 10.83 kB
+dist/assets/Roadmap-BJb7PKQU.css                   65.16 kB │ gzip: 11.50 kB
+dist/assets/index-TFyM1DST.css                     71.10 kB │ gzip: 14.32 kB
+dist/assets/chevron-up-CQ7FnI-U.js                  0.11 kB │ gzip:  0.13 kB
+dist/assets/circle-BEuhT62A.js                      0.11 kB │ gzip:  0.12 kB
+dist/assets/play-DC2LlA2u.js                        0.12 kB │ gzip:  0.14 kB
+dist/assets/code-xml-CxPjT4XG.js                    0.19 kB │ gzip:  0.16 kB
+dist/assets/activity-D6ml_9LE.js                    0.22 kB │ gzip:  0.19 kB
+dist/assets/copy-QivuZiPP.js                        0.22 kB │ gzip:  0.20 kB
+dist/assets/database-BY5UdNL5.js                    0.23 kB │ gzip:  0.19 kB
+dist/assets/camera-C5-U5oRg.js                      0.23 kB │ gzip:  0.20 kB
+dist/assets/external-link-BxuVyn7I.js               0.23 kB │ gzip:  0.19 kB
+dist/assets/eye-By-BvEAH.js                         0.24 kB │ gzip:  0.19 kB
+dist/assets/award-D1astlVw.js                       0.26 kB │ gzip:  0.21 kB
+dist/assets/server-D24hbUxS.js                      0.32 kB │ gzip:  0.20 kB
+dist/assets/building-2-CYtnMEEX.js                  0.42 kB │ gzip:  0.24 kB
+dist/assets/Achievements-C0_QFh-S.js                2.25 kB │ gzip:  0.99 kB
+dist/assets/career-tools-DMf0tFgh.js                2.49 kB │ gzip:  1.00 kB
+dist/assets/Register-Dg7cMh3C.js                    4.33 kB │ gzip:  1.49 kB
+dist/assets/CareerSimulator-CzDWz-n7.js             5.42 kB │ gzip:  2.01 kB
+dist/assets/Login-CLZ50ESt.js                       5.63 kB │ gzip:  2.26 kB
+dist/assets/EnrollmentCenter-BqbScIPE.js            7.02 kB │ gzip:  2.35 kB
+dist/assets/DynamicSkillGraph-DnuidCL0.js           8.12 kB │ gzip:  2.94 kB
+dist/assets/jsx-runtime-BiX_BIZ9.js                 8.56 kB │ gzip:  3.26 kB
+dist/assets/SkillIntelligence-DioEF7uT.js           9.02 kB │ gzip:  2.33 kB
+dist/assets/SmartInterviewKit-kAavRYMw.js          12.67 kB │ gzip:  3.59 kB
+dist/assets/StudentProfile-CcDYX5Bq.js             13.23 kB │ gzip:  3.91 kB
+dist/assets/MaharashtraSkillHeatmap-BdPAefxw.js    32.15 kB │ gzip:  9.21 kB
+dist/assets/DigitalSkillPassport-CRU_vNlm.js       34.79 kB │ gzip: 10.99 kB
+dist/assets/MockInterview-lPWpmfeG.js              43.27 kB │ gzip: 12.09 kB
+dist/assets/ProjectLab-DWOTUJrK.js                 59.52 kB │ gzip: 18.60 kB
+dist/assets/Industry-Crcc6eEM.js                   67.88 kB │ gzip: 14.60 kB
+dist/assets/Student-B-z6nrTS.js                    78.28 kB │ gzip: 19.79 kB
+dist/assets/Roadmap-CRCdTv_r.js                   111.49 kB │ gzip: 37.17 kB
+dist/assets/College-Bbam5oLY.js                   148.07 kB │ gzip: 32.32 kB
+dist/assets/index-BIhQO7bO.js                     281.82 kB │ gzip: 89.77 kB
+
+✓ built in 2.14s

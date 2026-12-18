@@ -1,0 +1,9 @@
+{
+  "copied_while_stopped": true,
+  "previously_running": true,
+  "restored_previous_state": true,
+  "copy_started_utc": "2026-10-23T07:16:00.1272909Z",
+  "restored_at_utc": "2026-10-23T07:16:06.6795752Z",
+  "major_version": "18",
+  "snapshot_path": "C:\\Users\\91903\\AppData\\Local\\Temp\\skillbridge-remediation-snapshot-19244c36d1ab491ebc419569b6320450\\postgres-data"
+}

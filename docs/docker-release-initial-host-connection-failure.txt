@@ -1,0 +1,10 @@
+29.8.1
+ Container skillbridge-ai-postgres-1 Running 
+ Container skillbridge-ai-postgres-1 Waiting 
+ Container skillbridge-ai-postgres-1 Healthy 
+Taking a read-only logical export of the local database; original data stays in place.
+pg_dump: error: connection to server at "host.docker.internal" (192.168.65.254), port 5433 failed: Connection refused
+	Is the server running on that host and accepting TCP/IP connections?
+connection to server at "host.docker.internal" (fdc4:f303:9324::254), port 5433 failed: Network unreachable
+	Is the server running on that host and accepting TCP/IP connections?
+Docker command failed (exit 1); existing data has not been reset.

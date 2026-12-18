@@ -1,0 +1,111 @@
+{
+  "date": "2026-10-22",
+  "timezone": "Asia/Calcutta",
+  "majorUpdates": {
+    "verified": 5,
+    "partial": 3,
+    "blockedOrAbsentAsWhole": 0
+  },
+  "findings": {
+    "fixed": 20,
+    "remaining": 4,
+    "total": 24
+  },
+  "finalAutomatedTests": {
+    "api": 93,
+    "web": 29,
+    "python": 5,
+    "passed": 127,
+    "failed": 0,
+    "skipped": 0
+  },
+  "liveProviderProbes": [
+    {
+      "provider": "Groq",
+      "model": "openai/gpt-oss-20b",
+      "status": "OK",
+      "http": "200",
+      "errorType": "-"
+    },
+    {
+      "provider": "Mistral",
+      "model": "mistral-small-latest",
+      "status": "FAILED",
+      "http": "429",
+      "errorType": "RATE_LIMIT"
+    },
+    {
+      "provider": "NVIDIA",
+      "model": "meta/llama-3.1-8b-instruct",
+      "status": "FAILED",
+      "http": "410",
+      "errorType": "MODEL_UNAVAILABLE"
+    },
+    {
+      "provider": "OpenRouter",
+      "model": "dots-studio/dots-3-note-preview:free",
+      "status": "OK",
+      "http": "200",
+      "errorType": "-"
+    },
+    {
+      "provider": "Gemini",
+      "model": "gemini-2.5-flash",
+      "status": "OK",
+      "http": "200",
+      "errorType": "-"
+    }
+  ],
+  "imageBuildsPassed": 3,
+  "containerHttpChecksPassed": 6,
+  "sourceFilesChangedThisPass": [
+    "apps/api/package.json",
+    "apps/api/src/initDb.js",
+    "apps/api/src/sql/012_talent_visibility.sql",
+    "apps/api/src/sql/013_roadmap_completion.sql",
+    "apps/api/src/sql/014_roadmap_activity.sql",
+    "apps/api/src/routes/college.js",
+    "apps/api/src/routes/industry.js",
+    "apps/api/src/routes/roadmap.js",
+    "apps/api/src/routes/student.js",
+    "apps/api/src/services/roadmapStateService.js",
+    "apps/api/src/services/skillEvidenceService.js",
+    "apps/api/src/services/skillIntelligenceService.js",
+    "apps/api/src/services/ai/provider.js",
+    "apps/api/src/tests/majorUpdates.test.js",
+    "apps/api/src/tests/evidenceCalculations.test.js",
+    "apps/api/src/tests/phase6WeakSkill.test.js",
+    "apps/api/src/tests/practiceAssessments.test.js",
+    "apps/api/src/tests/provider.test.js",
+    "apps/web/src/components/student/StudentProfile.jsx",
+    "apps/web/src/pages/Student.jsx",
+    "apps/web/src/pages/Industry.jsx",
+    "apps/web/src/lib/studentMetrics.js",
+    "apps/web/src/tests/student-metrics.test.js",
+    "package.json",
+    "scripts/run-regression.mjs",
+    "scripts/start-local.ps1",
+    "docker-compose.yml",
+    "apps/web/Dockerfile"
+  ],
+  "sourceFileCount": 28,
+  "productionNpmVulnerabilities": 0,
+  "allNpmVulnerabilities": {
+    "info": 0,
+    "low": 0,
+    "moderate": 0,
+    "high": 5,
+    "critical": 0,
+    "total": 5
+  },
+  "limitations": [
+    "Browser access disabled",
+    "No live microphone participant",
+    "No college enrollment association",
+    "Mistral quota and configured NVIDIA model failures",
+    "Five development dependency advisories",
+    "Optional Streamlit/FAISS runtime not exercised",
+    "Full Compose stack and production deployment not performed"
+  ],
+  "archive": "../SkillBridge-AI-Complete.zip"
+}

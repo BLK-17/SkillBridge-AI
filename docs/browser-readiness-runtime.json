@@ -1,0 +1,22 @@
+{
+  "checkedAtUtc": "2026-10-27T15:48:41.356Z",
+  "status": "passed",
+  "browserUsed": false,
+  "physicalDevicesUsed": false,
+  "endpoints": [
+    {
+      "url": "http://127.0.0.1:8080/api/ready",
+      "http": 200
+    },
+    {
+      "url": "http://127.0.0.1:4080/api/ready",
+      "http": 200
+    },
+    {
+      "url": "http://127.0.0.1:18000/health",
+      "http": 200
+    }
+  ],
+  "deployedAsset": "/assets/MockInterview-BUnktYN2.js",
+  "deployedAssetContainsFixes": true
+}

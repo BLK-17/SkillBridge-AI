@@ -1,0 +1,7 @@
+Provider | Model | Status | HTTP | Latency | Error Type
+-------- | ----- | ------ | ---- | ------- | ----------
+Groq | openai/gpt-oss-20b | OK | 200 | 2492ms | -
+Mistral | mistral-small-latest | FAILED | 429 | 337ms | RATE_LIMIT
+NVIDIA | meta/llama-3.1-8b-instruct | FAILED | 410 | 313ms | MODEL_UNAVAILABLE
+OpenRouter | openrouter/free | FAILED | - | 10003ms | TIMEOUT
+Gemini | gemini-2.5-flash | OK | 200 | 2569ms | -

@@ -1,0 +1,56 @@
+{
+  "checkedAtUtc": "2026-10-27T15:10:52.187Z",
+  "callsPerProvider": 1,
+  "timeoutMs": 30000,
+  "results": [
+    {
+      "provider": "openrouter",
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "status": "OK",
+      "http": 200,
+      "latencyMs": 2140,
+      "errorType": null,
+      "diagnostics": null,
+      "successCount": 1,
+      "failureCount": 0,
+      "cooldownActive": false
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-2.5-flash",
+      "status": "OK",
+      "http": 200,
+      "latencyMs": 1587,
+      "errorType": null,
+      "diagnostics": null,
+      "successCount": 1,
+      "failureCount": 0,
+      "cooldownActive": false
+    },
+    {
+      "provider": "groq",
+      "model": "openai/gpt-oss-20b",
+      "status": "OK",
+      "http": 200,
+      "latencyMs": 595,
+      "errorType": null,
+      "diagnostics": null,
+      "successCount": 1,
+      "failureCount": 0,
+      "cooldownActive": false
+    },
+    {
+      "provider": "nvidia",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+      "status": "OK",
+      "http": 200,
+      "latencyMs": 3658,
+      "errorType": null,
+      "diagnostics": null,
+      "successCount": 1,
+      "failureCount": 0,
+      "cooldownActive": false
+    }
+  ],
+  "status": "passed"
+}

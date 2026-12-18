@@ -1,0 +1,5 @@
+Local PostgreSQL ready on port 5433
+api started (process 9036). Logs: .local-runtime
+web port 5173 is already in use; existing process left unchanged.
+SkillBridge: http://localhost:5173
+Independent follow-up HTTP probe: GET /api/health returned 200.

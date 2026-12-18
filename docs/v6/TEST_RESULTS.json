@@ -1,0 +1,93 @@
+{
+  "version": "6.0.0-rc.1",
+  "executedAt": "2026-12-18T14:24:32Z",
+  "branch": "swarm/v6-production-completion",
+  "suites": {
+    "stabilizationChecks": {
+      "command": "node scripts/stabilization-checks.mjs --quality-only",
+      "fixtureMigrationsExit": 0,
+      "regressionExit": 0,
+      "lintExit": 0,
+      "typecheckContractsExit": 0,
+      "buildExit": 0,
+      "productionAuditExit": 0,
+      "fullAuditExit": 0,
+      "dependenciesWorktreeExit": 1,
+      "dependenciesMainCheckoutExit": 0,
+      "mainNpmAuditVulnerabilities": 0
+    },
+    "counts": {
+      "api": { "total": 222, "passed": 222, "failed": 0 },
+      "web": { "total": 164, "passed": 164, "failed": 0 },
+      "npmPackages": {
+        "ui": "1/1",
+        "sdk": "1/1",
+        "aiEngine": "1/1",
+        "judgeClient": "2/2",
+        "totalPassed": 5,
+        "failed": 0
+      },
+      "pythonSdkPytest": { "total": 2, "passed": 2, "failed": 0 },
+      "combinedTotalPassed": 393,
+      "combinedFailed": 0
+    },
+    "problemBankOracleValidation": {
+      "candidateReferenceChecks": "414/414 passed (JS/TS/Py/SQL across 149 authored candidates)",
+      "canonicalBalancedSet": {
+        "total": 100,
+        "easy": 40,
+        "medium": 40,
+        "hard": 20,
+        "categories": 28,
+        "starterStubRejections": "100/100 non-accepting",
+        "postgresSeeded": { "publicCases": 300, "privateCases": 1344, "privateEvalRows": 100 }
+      }
+    },
+    "liveProviders": {
+      "openrouter": { "status": "OK", "http": 200, "latencyMs": 2226 },
+      "gemini": { "status": "OK", "http": 200, "latencyMs": 2842 },
+      "groq": { "status": "OK", "http": 200, "latencyMs": 1019 },
+      "nvidia": { "status": "OK", "http": 200, "latencyMs": 5558 }
+    },
+    "liveApiLatencyMs": {
+      "health": { "p50": 6.27, "p95": 17.71 },
+      "codingLanguages": { "p50": 14.52, "p95": 78.54 },
+      "codingProblemsPage1": { "p50": 29.31, "p95": 35.42 },
+      "codingProblemsPage5": { "p50": 27.93, "p95": 38.28 },
+      "problemDetail": { "p50": 14.79, "p95": 19.94 },
+      "queueStatus": { "p50": 14.05, "p95": 15.89 }
+    },
+    "liveDurableQueueBenchmark": {
+      "asyncSubmitHttp": 202,
+      "idempotentReplayHttp": 200,
+      "sameSubmissionId": true,
+      "finalVerdict": "accepted",
+      "passedCount": 30,
+      "totalCount": 30,
+      "memoryKb": 3055,
+      "memoryMeasured": true,
+      "workerId": "api-worker-SURESH-19200-0dd41f",
+      "pgJobStatus": "completed"
+    },
+    "packaging": {
+      "tarballsPacked": [
+        "skillbridge-ai-engine-6.0.0-rc.1.tgz",
+        "skillbridge-judge-client-6.0.0-rc.1.tgz",
+        "skillbridge-sdk-6.0.0-rc.1.tgz",
+        "skillbridge-ui-6.0.0-rc.1.tgz"
+      ],
+      "cleanTarballInstallExit": 0,
+      "strictTypeScriptCheckExit": 0,
+      "pythonWheelBuild": "BLOCKED (missing build/setuptools modules locally)"
+    },
+    "browserQa": {
+      "origin": "http://localhost:5173",
+      "viewports": ["360x800", "768x1024", "1366x768", "1440x900", "1920x1080"],
+      "horizontalWheelShiftAllViewports": 0,
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "failedRequestsGte400": 0,
+      "uxFixAppliedPostCapture": "Added pb-20, pr-16 sm:pr-20 pagination spacing, and editor rows=12 for Student Copilot FAB clearance"
+    }
+  }
+}

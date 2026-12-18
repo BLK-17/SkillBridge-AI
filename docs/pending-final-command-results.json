@@ -1,0 +1,44 @@
+[
+  {
+    "name": "regression",
+    "command": "npm run test:regression",
+    "exit": 0,
+    "seconds": 110.3,
+    "log": "docs/pending-final-regression.txt"
+  },
+  {
+    "name": "lint",
+    "command": "npm run lint",
+    "exit": 0,
+    "seconds": 17.8,
+    "log": "docs/pending-final-lint.txt"
+  },
+  {
+    "name": "build",
+    "command": "npm run build",
+    "exit": 0,
+    "seconds": 18,
+    "log": "docs/pending-final-build.txt"
+  },
+  {
+    "name": "production-audit",
+    "command": "npm audit --omit=dev --json",
+    "exit": 0,
+    "seconds": 3.5,
+    "log": "docs/pending-final-production-audit.txt"
+  },
+  {
+    "name": "full-audit",
+    "command": "npm audit --json",
+    "exit": 0,
+    "seconds": 3.5,
+    "log": "docs/pending-final-full-audit.txt"
+  },
+  {
+    "name": "dependencies",
+    "command": "npm ls --all",
+    "exit": 0,
+    "seconds": 2.5,
+    "log": "docs/pending-final-dependencies.txt"
+  }
+]

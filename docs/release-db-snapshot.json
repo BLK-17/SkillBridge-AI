@@ -1,0 +1,11 @@
+{
+  "startedAtUtc": "2026-10-24T05:14:05.205Z",
+  "manualInvocation": true,
+  "source": "C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\.local-runtime\\postgres-data",
+  "snapshot": "C:\\Users\\91903\\AppData\\Local\\Temp\\skillbridge-final-offline-OuAWrF\\postgres-data",
+  "copyComplete": true,
+  "originalReadyAfterCopy": true,
+  "firewallChanged": false,
+  "dataReset": false,
+  "finishedAtUtc": "2026-10-24T05:14:15.441Z"
+}

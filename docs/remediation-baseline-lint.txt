@@ -1,0 +1,72 @@
+npm notice run lint
+npm notice run npm --workspace apps/web run lint && npm --workspace apps/api run lint
+npm notice run skillbridge-web@1.0.0 lint
+npm notice run eslint . --max-warnings 0
+
+
+#
+# Fatal process out of memory: Zone
+#
+----- Native stack trace -----
+
+
+
+#
+# Fatal process out of memory: Zone
+#
+----- Native stack trace -----
+
+
+
+#
+# Fatal process out of memory: Zone
+#
+----- Native stack trace -----
+
+ 1: 00007FF6D42E4BB7 
+ 1: 00007FF6D42E4BB7 
+ 2: 00007FF6D41B53FF 
+ 3: 00007FF6D54B8576 
+ 4: 00007FF6D4E3F2D1 
+ 5: 00007FF6D4920B9B 
+ 2: 00007FF6D41B53FF 
+ 6: 00007FF6D4696877 
+ 3: 00007FF6D54B8576 
+ 7: 00007FF6D5A3C2F1 
+ 8: 00007FF6D5A4BFB3 
+ 9: 00007FF6D5A4A73C 
+10: 00007FF6D5A49DAD 
+11: 00007FF6D5A6486D 
+12: 00007FF6D55D8EBC 
+13: 00007FF6D55D2BAA 
+ 4: 00007FF6D4E3F2D1 
+14: 00007FF6D4DBC524 
+ 5: 00007FF6D4920B9B 
+15: 00007FF6D4D83022 
+ 6: 00007FF6D5611BE0 
+16: 00007FF6D5045856 
+ 7: 00007FF6D56FDDB1 
+17: 00007FF6D41B81A0 
+ 8: 00007FF6D56FDECF 
+18: 00007FF6D43445F3 
+ 9: 00007FF6D55CBAD4 
+19: 00007FF6D5BD0E0B 
+10: 00007FF6D55D7D8F 
+11: 00007FF6D55D2BAA 
+12: 00007FF6D4DBC524 
+13: 00007FF6D4D83022 
+14: 00007FF6D5045856 
+15: 00007FF6D41B81A0 
+16: 00007FF6D43445F3 
+17: 00007FF6D5BD0E0B 
+20: 00007FFA23B9257D BaseThreadInitThunk+29
+21: 00007FFA24C8AF08 RtlUserThreadStart+40
+18: 00007FFA23B9257D BaseThreadInitThunk+29
+19: 00007FFA24C8AF08 RtlUserThreadStart+40
+npm error Lifecycle script `lint` failed with error:
+npm error code 2147483651
+npm error path C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\apps\web
+npm error workspace skillbridge-web@1.0.0
+npm error location C:\Users\91903\Downloads\skillbridge-ai (2)\skillbridge-ai\skillbridge-ai\apps\web
+npm error command failed
+npm error command C:\Windows\system32\cmd.exe /d /s /c eslint . --max-warnings 0

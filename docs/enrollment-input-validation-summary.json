@@ -1,0 +1,72 @@
+{
+  "validationDate": "2026-10-24",
+  "scope": "College enrollment input and verification fix, preserving the preceding voice interview upgrade",
+  "rootCause": "Email input disabled={busy || !verified}; unverified/missing verification disabled native editing",
+  "reproduction": "Actual original React component SSR showed disabled email input; docs/enrollment-input-baseline.txt",
+  "tests": {
+    "api": 149,
+    "web": 60,
+    "packaging": 10,
+    "total": 219,
+    "passed": 219,
+    "failed": 0,
+    "skipped": 0
+  },
+  "testCounting": "209 API/web full-regression tests plus 10 packaging tests; focused 13 frontend/18 API runs overlap and are counted once. Unchanged Python suites were not rerun in this pass.",
+  "lint": 0,
+  "build": 0,
+  "dependencies": 0,
+  "gitWhitespace": 0,
+  "initialFullNodeFindings": 3,
+  "initialProductionNodeFindings": 2,
+  "fullNodeFindings": 0,
+  "productionNodeFindings": 0,
+  "dependencyFixes": {
+    "body-parser": "2.4.0",
+    "multer": "2.5.0",
+    "qs": "6.16.1",
+    "zod": "4.6.7"
+  },
+  "newDependencies": false,
+  "newMigrations": false,
+  "backendVerificationRecheckedOnInvite": true,
+  "existingConsentAndCollegeApprovalPreserved": true,
+  "demoInstitutionVerifiedByThisTask": false,
+  "realStudentsEnrolledByThisTask": false,
+  "liveCollegeDemoBrowser": {
+    "status": "passed within listed scope",
+    "surface": "Supported in-app browser",
+    "genuineInstitutionStatus": "unverified",
+    "typing": true,
+    "invalidEmailMessage": true,
+    "selectAllAndDelete": true,
+    "paste": true,
+    "keyboardTabFocus": true,
+    "refreshPreservedEmail": true,
+    "emailEditableDuringRefresh": true,
+    "unverifiedInvitationDisabled": true,
+    "invitationSubmitted": false,
+    "screenshot": "docs/screenshots/enrollment-email-editable.png"
+  },
+  "genuinelyVerifiedInstitutionFullBrowserFlow": false,
+  "verifiedAndRevokedFlowsInDisposableApiFixtures": true,
+  "fullMobileAndAssistiveTechnologyChecks": false,
+  "supportedProviders": [
+    "groq",
+    "nvidia",
+    "openrouter",
+    "gemini"
+  ],
+  "removedProviders": [
+    "mistral"
+  ],
+  "providerHealthRerunInThisPass": false,
+  "previousVoiceProviderEvidence": "docs/voice-upgrade-provider-health.txt; historical 3/4 with OpenRouter HTTP 502",
+  "physicalSpeechThisUpgradeVerified": false,
+  "databaseSnapshotEvidence": "docs/release-db-snapshot.json",
+  "noDatabaseMutatingTestsAfterFinalCopy": true,
+  "report": "docs/enrollment-input-report.md",
+  "finalArchiveReceipt": "Supplied in final delivery reply after atomic publication and independent CRC/hash/manifest/snapshot verification",
+  "sourceChanges": 22,
+  "databaseVerificationCompletedAtUtc": "2026-10-24T04:35:17.718094+00:00"
+}

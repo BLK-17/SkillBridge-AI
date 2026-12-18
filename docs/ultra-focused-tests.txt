@@ -1,0 +1,177 @@
+TAP version 13
+# Subtest: default interview refresh is valid and repeated recalculation keeps one roadmap and stable nodes
+ok 1 - default interview refresh is valid and repeated recalculation keeps one roadmap and stable nodes
+  ---
+  duration_ms: 1293.1688
+  type: 'test'
+  ...
+# Subtest: regeneration preserves completed learning activity and unlocks prerequisites without changing proficiency
+ok 2 - regeneration preserves completed learning activity and unlocks prerequisites without changing proficiency
+  ---
+  duration_ms: 374.6858
+  type: 'test'
+  ...
+# Subtest: roadmap mutations enforce role, ownership, prerequisites and idempotent completion
+ok 3 - roadmap mutations enforce role, ownership, prerequisites and idempotent completion
+  ---
+  duration_ms: 187.3347
+  type: 'test'
+  ...
+# Subtest: one interview contributes one item per canonical skill even if aliases repeat
+ok 4 - one interview contributes one item per canonical skill even if aliases repeat
+  ---
+  duration_ms: 18.2671
+  type: 'test'
+  ...
+# Subtest: college cannot enumerate students without an explicit sharing relationship
+ok 5 - college cannot enumerate students without an explicit sharing relationship
+  ---
+  duration_ms: 18.0406
+  type: 'test'
+  ...
+# Subtest: student opt-in persists through profile reload and withdrawal removes talent discovery
+ok 6 - student opt-in persists through profile reload and withdrawal removes talent discovery
+  ---
+  duration_ms: 101.0784
+  type: 'test'
+  ...
+# Subtest: reviewer consent scopes the college pipeline and withdrawal removes access immediately
+ok 7 - reviewer consent scopes the college pipeline and withdrawal removes access immediately
+  ---
+  duration_ms: 47.7358
+  type: 'test'
+  ...
+# Subtest: industry requirements reach college and student APIs without multiplying survey or district totals
+ok 8 - industry requirements reach college and student APIs without multiplying survey or district totals
+  ---
+  duration_ms: 128.4243
+  type: 'test'
+  ...
+# Subtest: demand recalculation failures propagate instead of reporting false success
+ok 9 - demand recalculation failures propagate instead of reporting false success
+  ---
+  duration_ms: 0.9242
+  type: 'test'
+  ...
+# Subtest: job publication rejects invalid and unknown fields before persistence
+ok 10 - job publication rejects invalid and unknown fields before persistence
+  ---
+  duration_ms: 116.2068
+  type: 'test'
+  ...
+# Subtest: placements remain scoped to their owning institution
+ok 11 - placements remain scoped to their owning institution
+  ---
+  duration_ms: 49.4105
+  type: 'test'
+  ...
+# Get student profile error: Error: Injected database outage
+#     at BoundPool.<anonymous> (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/tests/majorUpdates.test.js:225:54)
+#     at Object.apply (node:internal/test_runner/mock/mock:765:20)
+#     at query (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/services/db.js:59:17)
+#     at file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/routes/student.js:105:37
+#     at Layer.handleRequest (C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\node_modules\\router\\lib\\layer.js:152:17)
+#     at next (C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\node_modules\\router\\lib\\route.js:157:13)
+#     at Route.dispatch (C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\node_modules\\router\\lib\\route.js:117:3)
+#     at handle (C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\node_modules\\router\\index.js:435:11)
+#     at Layer.handleRequest (C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\node_modules\\router\\lib\\layer.js:152:17)
+#     at C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\node_modules\\router\\index.js:295:15
+# Subtest: missing accounts and database outages never return a fabricated student profile
+ok 12 - missing accounts and database outages never return a fabricated student profile
+  ---
+  duration_ms: 26.9382
+  type: 'test'
+  ...
+# Subtest: personal skill updates cannot rewrite shared catalog metadata or attest their own source
+ok 13 - personal skill updates cannot rewrite shared catalog metadata or attest their own source
+  ---
+  duration_ms: 688.4167
+  type: 'test'
+  ...
+# Subtest: a proficiency estimate alone never marks learning activity completed
+ok 14 - a proficiency estimate alone never marks learning activity completed
+  ---
+  duration_ms: 0.3561
+  type: 'test'
+  ...
+# Subtest: unknown end actions cannot complete an unanswered interview
+ok 15 - unknown end actions cannot complete an unanswered interview
+  ---
+  duration_ms: 28.4994
+  type: 'test'
+  ...
+# Subtest: early termination reports recorded evidence without invented praise or AI attribution
+ok 16 - early termination reports recorded evidence without invented praise or AI attribution
+  ---
+  duration_ms: 18.9596
+  type: 'test'
+  ...
+# Subtest: evaluation never revives a terminated interview even when five responses exist
+ok 17 - evaluation never revives a terminated interview even when five responses exist
+  ---
+  duration_ms: 27.3313
+  type: 'test'
+  ...
+# Subtest: interview operations enforce student permissions inside the AI router
+ok 18 - interview operations enforce student permissions inside the AI router
+  ---
+  duration_ms: 13.3815
+  type: 'test'
+  ...
+# Subtest: invalid faculty reviews receive a client error through the actual production handler
+ok 19 - invalid faculty reviews receive a client error through the actual production handler
+  ---
+  duration_ms: 7.3866
+  type: 'test'
+  ...
+# [Mock Interview] AI question generation failed; using server-side fallback question. AI returned malformed JSON
+# [Mock Interview] Answer evaluation failed; using server-side fallback. AI returned malformed JSON
+# [Mock Interview] Answer evaluation failed; using server-side fallback. AI returned malformed JSON
+# [Mock Interview] Answer evaluation failed; using server-side fallback. AI returned malformed JSON
+# [Mock Interview] Answer evaluation failed; using server-side fallback. AI returned malformed JSON
+# [Mock Interview] Answer evaluation failed; using server-side fallback. AI returned malformed JSON
+# Subtest: five-question fallback interview completes, reloads saved feedback and denies another student
+ok 20 - five-question fallback interview completes, reloads saved feedback and denies another student
+  ---
+  duration_ms: 609.281
+  type: 'test'
+  ...
+# Subtest: concurrent tab warnings serialize into one warning and one termination
+ok 21 - concurrent tab warnings serialize into one warning and one termination
+  ---
+  duration_ms: 24.5286
+  type: 'test'
+  ...
+# Subtest: failed personal skill writes roll back a newly inserted catalog entry
+ok 22 - failed personal skill writes roll back a newly inserted catalog entry
+  ---
+  duration_ms: 7.6967
+  type: 'test'
+  ...
+# Subtest: interview identifiers and pagination reject invalid input and history excludes full reports
+ok 23 - interview identifiers and pagination reject invalid input and history excludes full reports
+  ---
+  duration_ms: 59.1909
+  type: 'test'
+  ...
+# Subtest: mocked summary cannot invent weakness evidence and repeat evaluation spends no extra call
+ok 24 - mocked summary cannot invent weakness evidence and repeat evaluation spends no extra call
+  ---
+  duration_ms: 77.391
+  type: 'test'
+  ...
+# Subtest: termination while a mocked evaluation is pending wins without reviving the interview
+ok 25 - termination while a mocked evaluation is pending wins without reviving the interview
+  ---
+  duration_ms: 57.1309
+  type: 'test'
+  ...
+1..25
+# tests 25
+# suites 0
+# pass 25
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5329.2569

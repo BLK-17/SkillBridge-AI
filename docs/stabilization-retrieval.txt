@@ -1,0 +1,7 @@
+test_normalization_empty_inputs_and_repeatability (test_retrieval.RetrievalTests.test_normalization_empty_inputs_and_repeatability) ... ok
+test_relevant_shared_terms_outrank_an_unrelated_document (test_retrieval.RetrievalTests.test_relevant_shared_terms_outrank_an_unrelated_document) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.003s
+
+OK

@@ -1,0 +1,40 @@
+TAP version 13
+# Subtest: empty, trivial and unrelated answers cannot receive high AI scores
+ok 1 - empty, trivial and unrelated answers cannot receive high AI scores
+  ---
+  duration_ms: 3.264502
+  type: 'test'
+  ...
+# Subtest: keyword stuffing is capped even when AI returns an inflated score
+ok 2 - keyword stuffing is capped even when AI returns an inflated score
+  ---
+  duration_ms: 0.96811
+  type: 'test'
+  ...
+# Subtest: fallback rewards relevant evidence and reasoning but never claims to verify correctness
+ok 3 - fallback rewards relevant evidence and reasoning but never claims to verify correctness
+  ---
+  duration_ms: 0.443087
+  type: 'test'
+  ...
+# Subtest: AI criterion bounds and untrusted field types are sanitized
+ok 4 - AI criterion bounds and untrusted field types are sanitized
+  ---
+  duration_ms: 0.433787
+  type: 'test'
+  ...
+# Subtest: practice plan is derived from saved advice and deduplicated
+ok 5 - practice plan is derived from saved advice and deduplicated
+  ---
+  duration_ms: 0.239622
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 93.351661

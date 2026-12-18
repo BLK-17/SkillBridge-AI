@@ -1,0 +1,183 @@
+TAP version 13
+# [AI] Provider failed {"provider":"Openrouter","model":"openrouter/free","status":429,"category":"RATE_LIMIT","responseKeys":["error"],"providerCode":null,"retryAfterMs":0}
+# [AI] Provider failed {"provider":"Groq","model":"llama-3.3-70b-versatile","status":503,"category":"SERVER_ERROR","responseKeys":["error"],"providerCode":null,"retryAfterMs":0}
+# [AI] Provider failed {"provider":"Mistral","model":"mistral-test","status":503,"category":"SERVER_ERROR","responseKeys":["error"],"providerCode":null,"retryAfterMs":0}
+# [AI] Provider failed {"provider":"Nvidia","model":"nvidia-test","status":503,"category":"SERVER_ERROR","responseKeys":["error"],"providerCode":null,"retryAfterMs":0}
+# [AI] Provider failed {"provider":"Openrouter","model":"openrouter/free","status":503,"category":"SERVER_ERROR","responseKeys":["error"],"providerCode":null,"retryAfterMs":0}
+# [AI] Provider failed {"provider":"Gemini","model":"gemini-2.5-flash","status":null,"category":"UNKNOWN","responseKeys":[],"providerCode":null,"retryAfterMs":0}
+# [AI] Provider failed {"provider":"Openrouter","model":"openrouter/free","status":200,"category":"INVALID_RESPONSE","responseKeys":[],"providerCode":null,"retryAfterMs":0}
+# [AI] Provider failed {"provider":"Openrouter","model":"openrouter/free","status":null,"category":"INVALID_RESPONSE","responseKeys":[],"providerCode":null,"retryAfterMs":0}
+# Subtest: provider rotation falls back from OpenRouter to Groq
+ok 1 - provider rotation falls back from OpenRouter to Groq
+  ---
+  duration_ms: 452.7415
+  type: 'test'
+  ...
+# Subtest: provider orchestrator normalizes response shape
+ok 2 - provider orchestrator normalizes response shape
+  ---
+  duration_ms: 1.0014
+  type: 'test'
+  ...
+# Subtest: provider health tracking exposes the cooldown state
+ok 3 - provider health tracking exposes the cooldown state
+  ---
+  duration_ms: 0.4415
+  type: 'test'
+  ...
+# Subtest: provider rotation order is configurable via env
+ok 4 - provider rotation order is configurable via env
+  ---
+  duration_ms: 0.9498
+  type: 'test'
+  ...
+# Subtest: Mistral and NVIDIA use the normalized response shape
+ok 5 - Mistral and NVIDIA use the normalized response shape
+  ---
+  duration_ms: 1.4303
+  type: 'test'
+  ...
+# Subtest: all configured providers unavailable return a clear operational error
+ok 6 - all configured providers unavailable return a clear operational error
+  ---
+  duration_ms: 24.5137
+  type: 'test'
+  ...
+# Subtest: provider failures are classified for failover decisions
+ok 7 - provider failures are classified for failover decisions
+  ---
+  duration_ms: 0.3203
+  type: 'test'
+  ...
+# Subtest: health probes leave a bounded visible-output budget for reasoning models
+ok 8 - health probes leave a bounded visible-output budget for reasoning models
+  ---
+  duration_ms: 0.5259
+  type: 'test'
+  ...
+# Subtest: unconfigured providers do not consume the actual provider-call budget
+ok 9 - unconfigured providers do not consume the actual provider-call budget
+  ---
+  duration_ms: 0.9358
+  type: 'test'
+  ...
+# Subtest: classifier-only text and malformed JSON fall through to a usable provider
+ok 10 - classifier-only text and malformed JSON fall through to a usable provider
+  ---
+  duration_ms: 1.671
+  type: 'test'
+  ...
+# Subtest: identical concurrent generations share one request and retain no completed cache
+ok 11 - identical concurrent generations share one request and retain no completed cache
+  ---
+  duration_ms: 58.0563
+  type: 'test'
+  ...
+# Subtest: generation rejects invalid limits before any provider request
+ok 12 - generation rejects invalid limits before any provider request
+  ---
+  duration_ms: 0.601
+  type: 'test'
+  ...
+# Subtest: health probes reject classifier responses rather than reporting conversational readiness
+ok 13 - health probes reject classifier responses rather than reporting conversational readiness
+  ---
+  duration_ms: 2.5756
+  type: 'test'
+  ...
+# Subtest: provider backoff respects standard Retry-After seconds and dates
+ok 14 - provider backoff respects standard Retry-After seconds and dates
+  ---
+  duration_ms: 2.8903
+  type: 'test'
+  ...
+# [AI] Provider failed {"provider":"Groq","model":"llama-3.3-70b-versatile","status":429,"category":"RATE_LIMIT","responseKeys":["error"],"providerCode":null,"retryAfterMs":120000}
+# Subtest: a short 429 retry uses backoff and recovers within the total call budget
+ok 15 - a short 429 retry uses backoff and recovers within the total call budget
+  ---
+  duration_ms: 506.1227
+  type: 'test'
+  ...
+# Subtest: a long Retry-After does not block or spend a repeated call before provider fallback
+ok 16 - a long Retry-After does not block or spend a repeated call before provider fallback
+  ---
+  duration_ms: 1.7696
+  type: 'test'
+  ...
+# JWT verification failed: jwt expired
+# JWT verification failed: jwt malformed
+# Subtest: logout durably rejects the same token on a second API instance and preserves a separate session
+ok 17 - logout durably rejects the same token on a second API instance and preserves a separate session
+  ---
+  duration_ms: 790.7712
+  type: 'test'
+  ...
+# Subtest: shared security-store outage fails closed for protected requests and logout
+ok 18 - shared security-store outage fails closed for protected requests and logout
+  ---
+  duration_ms: 32.3171
+  type: 'test'
+  ...
+# Subtest: two independent rate limiter instances enforce one atomic per-user budget
+ok 19 - two independent rate limiter instances enforce one atomic per-user budget
+  ---
+  duration_ms: 483.7875
+  type: 'test'
+  ...
+# Subtest: two shared generation coordinators execute once and store only an encrypted short-lived result
+ok 20 - two shared generation coordinators execute once and store only an encrypted short-lived result
+  ---
+  duration_ms: 235.7471
+  type: 'test'
+  ...
+# Subtest: shared generation failure releases its lease for retry
+ok 21 - shared generation failure releases its lease for retry
+  ---
+  duration_ms: 11.1978
+  type: 'test'
+  ...
+# Subtest: expired generation leases recover and the shared pending set has a hard capacity bound
+ok 22 - expired generation leases recover and the shared pending set has a hard capacity bound
+  ---
+  duration_ms: 23.291
+  type: 'test'
+  ...
+# Subtest: only verified colleges issue invitations and only the addressed student can accept
+ok 23 - only verified colleges issue invitations and only the addressed student can accept
+  ---
+  duration_ms: 155.4622
+  type: 'test'
+  ...
+# Subtest: approval is institution-scoped and student data requires current consent and approval
+ok 24 - approval is institution-scoped and student data requires current consent and approval
+  ---
+  duration_ms: 154.2026
+  type: 'test'
+  ...
+# Subtest: expired and invalid invitations have explicit client errors
+ok 25 - expired and invalid invitations have explicit client errors
+  ---
+  duration_ms: 44.2624
+  type: 'test'
+  ...
+# Subtest: concurrent invitations from different colleges cannot create duplicate active enrollment
+ok 26 - concurrent invitations from different colleges cannot create duplicate active enrollment
+  ---
+  duration_ms: 68.2272
+  type: 'test'
+  ...
+# Subtest: revoking institution verification immediately denies new invitations and enrolled student reads
+ok 27 - revoking institution verification immediately denies new invitations and enrolled student reads
+  ---
+  duration_ms: 55.7591
+  type: 'test'
+  ...
+1..27
+# tests 27
+# suites 0
+# pass 27
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3900.7983

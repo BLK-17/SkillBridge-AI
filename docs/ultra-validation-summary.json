@@ -1,0 +1,33 @@
+{
+  "date": "2026-10-22",
+  "major_categories": {
+    "verified": 2,
+    "partial": 5
+  },
+  "additional_findings_fixed": 11,
+  "remaining_groups": 5,
+  "automated_final": {
+    "api": 108,
+    "web": 29,
+    "python": 5,
+    "total": 142,
+    "passed": 142,
+    "failed": 0,
+    "skipped": 0
+  },
+  "live_provider_final": {
+    "probes": 5,
+    "successful": 3,
+    "failed": 2
+  },
+  "changed_implementation_files": 20,
+  "delivery": "../SkillBridge-AI-Complete.zip",
+  "limits": [
+    "Browser access disabled during verification; final UI rechecks and college/industry visual flows incomplete",
+    "Live microphone capture unavailable",
+    "Mistral 429 and NVIDIA 410",
+    "Five high development dependency advisories",
+    "Optional Streamlit/FAISS runtimes missing",
+    "No student-college enrollment association"
+  ]
+}

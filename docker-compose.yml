@@ -1,0 +1,378 @@
+name: skillbridge-ai
+
+x-api-image: &api-image
+  image: ${GHCR_PREFIX:-ghcr.io/blk-17}/skillbridge-ai-api:${IMAGE_TAG:-3.0.0-rc.1}
+  build:
+    context: .
+    dockerfile: apps/api/Dockerfile
+
+x-api-environment: &api-environment
+  SHARED_COORDINATION_BACKEND: postgres
+  AI_COORDINATION_SECRET: ${AI_COORDINATION_SECRET:-}
+  AI_RATE_LIMIT_RETRIES: ${AI_RATE_LIMIT_RETRIES:-1}
+  AI_USER_REQUESTS_PER_MINUTE: ${AI_USER_REQUESTS_PER_MINUTE:-30}
+  PORT: 4000
+  NODE_ENV: production
+  AUTO_INIT_DB: "false"
+  JWT_SECRET: ${DOCKER_JWT_SECRET:-${JWT_SECRET:?JWT_SECRET must be set}}
+  CLIENT_ORIGIN: ${DOCKER_CLIENT_ORIGIN:-http://localhost:8080}
+  DB_HOST: postgres
+  DB_PORT: 5432
+  DB_NAME: skillbridge
+  DB_USER: skillbridge
+  DB_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+  DB_POOL_MAX: ${DB_POOL_MAX:-5}
+  OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+  OPENROUTER_MODEL: ${OPENROUTER_MODEL:-openrouter/free}
+  GROQ_API_KEY: ${GROQ_API_KEY:-}
+  GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-20b}
+  NVIDIA_API_KEY: ${NVIDIA_API_KEY:-}
+  NVIDIA_MODEL: ${NVIDIA_MODEL:-nvidia/nemotron-3.5-lightning-30b-a3b}
+  GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+  GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+  AI_PROVIDER_ROTATION: ${AI_PROVIDER_ROTATION:-groq,nvidia,openrouter,gemini}
+  AI_PROVIDER_COOLDOWN_MS: ${AI_PROVIDER_COOLDOWN_MS:-60000}
+  AI_PROVIDER_TIMEOUT_MS: ${AI_PROVIDER_TIMEOUT_MS:-30000}
+  AI_MAX_PROVIDER_ATTEMPTS: ${AI_MAX_PROVIDER_ATTEMPTS:-3}
+
+services:
+  postgres:
+    image: postgres:18.6-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: skillbridge
+      POSTGRES_USER: skillbridge
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+    ports:
+      - "127.0.0.1:${DOCKER_POSTGRES_PORT:-15432}:5432"
+    volumes:
+      # PostgreSQL 18 uses a major-specific PGDATA inside this directory.
+      # A new volume leaves any older PostgreSQL 17 volume untouched.
+      - "postgres18_data:/var/lib/postgresql"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U skillbridge -d skillbridge"]
+      interval: 5s
+      timeout: 5s
+      start_period: 15s
+      retries: 12
+
+  migrate:
+    <<: *api-image
+    environment: *api-environment
+    command: ["node", "apps/api/src/initDb.js"]
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    <<: *api-image
+    restart: unless-stopped
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
+    environment: *api-environment
+    ports:
+      - "127.0.0.1:${DOCKER_API_PORT:-4080}:4000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/api/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 10s
+      start_period: 20s
+      retries: 6
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  ai:
+    image: ${GHCR_PREFIX:-ghcr.io/blk-17}/skillbridge-ai-ai:${IMAGE_TAG:-3.0.0-rc.1}
+    build: ./services/ai
+    restart: unless-stopped
+    environment:
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+    ports:
+      - "127.0.0.1:${DOCKER_AI_PORT:-18000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"]
+      interval: 15s
+      timeout: 10s
+      start_period: 20s
+      retries: 6
+
+  web:
+    image: ${GHCR_PREFIX:-ghcr.io/blk-17}/skillbridge-ai-web:${IMAGE_TAG:-3.0.0-rc.1}
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${DOCKER_WEB_PORT:-8080}:80"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/login"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    depends_on:
+      api:
+        condition: service_healthy
+
+  judge:
+    image: ${GHCR_PREFIX:-ghcr.io/blk-17}/skillbridge-ai-judge:${IMAGE_TAG:-6.0.0-rc.1}
+    build:
+      context: .
+      dockerfile: apps/judge/Dockerfile
+    profiles: [judge-worker]
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+      - /var/tmp/sb:rw,exec,nosuid,nodev,size=96m
+    environment:
+      SKILLBRIDGE_JUDGE_WORKDIR: /var/tmp/sb
+    network_mode: none
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    mem_limit: 512m
+
+  judge-python:
+    image: ${GHCR_PREFIX:-ghcr.io/blk-17}/skillbridge-ai-judge-python:${IMAGE_TAG:-6.0.0-rc.1}
+    build:
+      context: .
+      dockerfile: apps/judge/Dockerfile.python
+    profiles: [judge-python, judge-workers-core, judge-workers-modular]
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    network_mode: none
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    mem_limit: 256m
+
+  judge-node:
+    image: ${GHCR_PREFIX:-ghcr.io/blk-17}/skillbridge-ai-judge-node:${IMAGE_TAG:-6.0.0-rc.1}
+    build:
+      context: .
+      dockerfile: apps/judge/Dockerfile.node
+    profiles: [judge-node, judge-workers-core, judge-workers-modular]
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    network_mode: none
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    mem_limit: 256m
+
+  judge-sql:
+    image: ${GHCR_PREFIX:-ghcr.io/blk-17}/skillbridge-ai-judge-sql:${IMAGE_TAG:-6.0.0-rc.1}
+    build:
+      context: .
+      dockerfile: apps/judge/Dockerfile.sql
+    profiles: [judge-sql, judge-workers-core, judge-workers-modular]
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    network_mode: none
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    mem_limit: 256m
+
+  judge-cpp:
+    image: ${GHCR_PREFIX:-ghcr.io/blk-17}/skillbridge-ai-judge-cpp:${IMAGE_TAG:-6.0.0-rc.1}
+    build:
+      context: .
+      dockerfile: apps/judge/Dockerfile.cpp
+    profiles: [judge-cpp, judge-workers-core, judge-workers-modular]
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=32m
+      - /var/tmp/sb:rw,exec,nosuid,nodev,size=96m
+    network_mode: none
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    mem_limit: 256m
+
+  judge-java:
+    image: ${GHCR_PREFIX:-ghcr.io/blk-17}/skillbridge-ai-judge-java:${IMAGE_TAG:-6.0.0-rc.1}
+    build:
+      context: .
+      dockerfile: apps/judge/Dockerfile.java
+    profiles: [judge-java, judge-workers-core, judge-workers-modular]
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=32m
+      - /var/tmp/sb:rw,exec,nosuid,nodev,size=128m
+    network_mode: none
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    mem_limit: 512m
+
+  judge-go:
+    image: ${GHCR_PREFIX:-ghcr.io/blk-17}/skillbridge-ai-judge-go:${IMAGE_TAG:-6.0.0-rc.1}
+    build:
+      context: .
+      dockerfile: apps/judge/Dockerfile.go
+    profiles: [judge-go, judge-workers-modular]
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=32m
+      - /var/tmp/sb:rw,exec,nosuid,nodev,size=128m
+    network_mode: none
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    mem_limit: 384m
+
+  judge-rust:
+    image: ${GHCR_PREFIX:-ghcr.io/blk-17}/skillbridge-ai-judge-rust:${IMAGE_TAG:-6.0.0-rc.1}
+    build:
+      context: .
+      dockerfile: apps/judge/Dockerfile.rust
+    profiles: [judge-rust, judge-workers-modular]
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=32m
+      - /var/tmp/sb:rw,exec,nosuid,nodev,size=128m
+    network_mode: none
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    mem_limit: 512m
+
+  judge-dotnet:
+    image: ${GHCR_PREFIX:-ghcr.io/blk-17}/skillbridge-ai-judge-dotnet:${IMAGE_TAG:-6.0.0-rc.1}
+    build:
+      context: .
+      dockerfile: apps/judge/Dockerfile.dotnet
+    profiles: [judge-dotnet, judge-workers-modular]
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=32m
+      - /var/tmp/sb:rw,exec,nosuid,nodev,size=192m
+    network_mode: none
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 96
+    mem_limit: 768m
+
+  judge-kotlin:
+    image: ${GHCR_PREFIX:-ghcr.io/blk-17}/skillbridge-ai-judge-kotlin:${IMAGE_TAG:-6.0.0-rc.1}
+    build:
+      context: .
+      dockerfile: apps/judge/Dockerfile.kotlin
+    profiles: [judge-kotlin, judge-workers-modular]
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=32m
+      - /var/tmp/sb:rw,exec,nosuid,nodev,size=128m
+    network_mode: none
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    mem_limit: 512m
+
+  judge-ruby:
+    image: ${GHCR_PREFIX:-ghcr.io/blk-17}/skillbridge-ai-judge-ruby:${IMAGE_TAG:-6.0.0-rc.1}
+    build:
+      context: .
+      dockerfile: apps/judge/Dockerfile.ruby
+    profiles: [judge-ruby, judge-workers-modular]
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    network_mode: none
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    mem_limit: 256m
+
+  judge-php:
+    image: ${GHCR_PREFIX:-ghcr.io/blk-17}/skillbridge-ai-judge-php:${IMAGE_TAG:-6.0.0-rc.1}
+    build:
+      context: .
+      dockerfile: apps/judge/Dockerfile.php
+    profiles: [judge-php, judge-workers-modular]
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    network_mode: none
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    mem_limit: 256m
+
+  judge-swift:
+    image: ${GHCR_PREFIX:-ghcr.io/blk-17}/skillbridge-ai-judge-swift:${IMAGE_TAG:-6.0.0-rc.1}
+    build:
+      context: .
+      dockerfile: apps/judge/Dockerfile.swift
+    profiles: [judge-swift, judge-workers-modular]
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=32m
+      - /var/tmp/sb:rw,exec,nosuid,nodev,size=128m
+    network_mode: none
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    mem_limit: 512m
+
+  judge-r:
+    image: ${GHCR_PREFIX:-ghcr.io/blk-17}/skillbridge-ai-judge-r:${IMAGE_TAG:-6.0.0-rc.1}
+    build:
+      context: .
+      dockerfile: apps/judge/Dockerfile.r
+    profiles: [judge-r, judge-workers-modular]
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    network_mode: none
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    mem_limit: 256m
+
+  judge-bash:
+    image: ${GHCR_PREFIX:-ghcr.io/blk-17}/skillbridge-ai-judge-bash:${IMAGE_TAG:-6.0.0-rc.1}
+    build:
+      context: .
+      dockerfile: apps/judge/Dockerfile.bash
+    profiles: [judge-bash, judge-workers-modular]
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    network_mode: none
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    mem_limit: 256m
+
+  mongo:
+    image: mongo:7
+    profiles: [optional-tools]
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - "mongo_data:/data/db"
+
+  qdrant:
+    image: qdrant/qdrant:v1.15.0
+    profiles: [optional-tools]
+    ports:
+      - "127.0.0.1:6333:6333"
+      - "127.0.0.1:6334:6334"
+    volumes:
+      - "qdrant_data:/qdrant/storage"
+
+volumes:
+  postgres18_data:
+  mongo_data:
+  qdrant_data:

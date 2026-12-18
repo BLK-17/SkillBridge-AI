@@ -1,0 +1,22 @@
+{
+  "ghsa_id": "GHSA-vfj7-8cjw-p6xm",
+  "cve_id": "CVE-2026-93687",
+  "html_url": "https://github.com/advisories/GHSA-vfj7-8cjw-p6xm",
+  "summary": "Withdrawn Advisory: braces vulnerable to stack-exhaustion denial of service through deeply nested patterns",
+  "published_at": "2026-09-18T18:31:41Z",
+  "updated_at": "2026-10-23T12:53:05Z",
+  "withdrawn_at": "2026-10-23T12:53:02Z",
+  "vulnerabilities": [
+    {
+      "package": {
+        "ecosystem": "npm",
+        "name": "braces"
+      },
+      "vulnerable_version_range": "<= 3.0.3",
+      "first_patched_version": null,
+      "vulnerable_functions": []
+    }
+  ],
+  "retrieved_at_utc": "2026-10-23T17:25:23.233805+00:00",
+  "withdrawal_explanation": "### Withdrawn Advisory\nThis advisory has been withdrawn because it's not a practically exploitable vulnerability. This link is maintained to preserve external references."
+}

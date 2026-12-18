@@ -1,0 +1,2 @@
+npm notice run test:regression
+npm notice run node scripts/run-regression.mjs

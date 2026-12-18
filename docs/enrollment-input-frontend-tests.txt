@@ -1,0 +1,88 @@
+TAP version 13
+# Subtest: unverified email accepts typing, paste, select-all replacement and deletion without unlocking invitations
+ok 1 - unverified email accepts typing, paste, select-all replacement and deletion without unlocking invitations
+  ---
+  duration_ms: 4.3046
+  type: 'test'
+  ...
+# Subtest: loading and refresh errors never lock or erase the email and fail closed for invitations
+ok 2 - loading and refresh errors never lock or erase the email and fail closed for invitations
+  ---
+  duration_ms: 0.712
+  type: 'test'
+  ...
+# Subtest: invalid email is explained and cannot be submitted even with a verified college
+ok 3 - invalid email is explained and cannot be submitted even with a verified college
+  ---
+  duration_ms: 0.7902
+  type: 'test'
+  ...
+# Subtest: genuine refreshed verification enables invitations and revocation disables them without losing input
+ok 4 - genuine refreshed verification enables invitations and revocation disables them without losing input
+  ---
+  duration_ms: 0.6971
+  type: 'test'
+  ...
+# Subtest: latest refresh wins even if the older ignored-abort response arrives afterwards
+ok 5 - latest refresh wins even if the older ignored-abort response arrives afterwards
+  ---
+  duration_ms: 0.5626
+  type: 'test'
+  ...
+# Subtest: failed refresh cannot reuse a previous verified capability
+ok 6 - failed refresh cannot reuse a previous verified capability
+  ---
+  duration_ms: 0.8831
+  type: 'test'
+  ...
+# Subtest: only backend-confirmed role, permission and attestation together authorize the button
+ok 7 - only backend-confirmed role, permission and attestation together authorize the button
+  ---
+  duration_ms: 0.3383
+  type: 'test'
+  ...
+# Subtest: verified submission trims email, uses its current value, blocks double clicks and displays only actual confirmation
+ok 8 - verified submission trims email, uses its current value, blocks double clicks and displays only actual confirmation
+  ---
+  duration_ms: 2.837
+  type: 'test'
+  ...
+# Subtest: permission failure preserves typed email and refreshes revoked status
+ok 9 - permission failure preserves typed email and refreshes revoked status
+  ---
+  duration_ms: 0.9958
+  type: 'test'
+  ...
+# Subtest: request timeout ends loading and preserves input; a late success cannot reauthorize the form
+ok 10 - request timeout ends loading and preserves input; a late success cannot reauthorize the form
+  ---
+  duration_ms: 13.7382
+  type: 'test'
+  ...
+# Subtest: malformed success is never displayed as a created invitation; retry preserves entered text
+ok 11 - malformed success is never displayed as a created invitation; retry preserves entered text
+  ---
+  duration_ms: 1.5745
+  type: 'test'
+  ...
+# Subtest: actual college component initially renders an editable labelled email while verification loads
+ok 12 - actual college component initially renders an editable labelled email while verification loads
+  ---
+  duration_ms: 1512.3659
+  type: 'test'
+  ...
+# Subtest: student component retains explicit consent and separate invitation acceptance
+ok 13 - student component retains explicit consent and separate invitation acceptance
+  ---
+  duration_ms: 2.1212
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2329.958

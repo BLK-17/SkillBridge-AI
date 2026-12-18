@@ -1,0 +1,33 @@
+{
+  "name": "@skillbridge/judge-client",
+  "version": "6.0.0-rc.1",
+  "description": "Typed client, 16-language specifications, idempotency/cancel/retry helpers, and hidden-test redaction for the SkillBridge AI Coding Judge.",
+  "type": "module",
+  "main": "./src/index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./src/index.js"
+    }
+  },
+  "files": [
+    "src/",
+    "index.d.ts",
+    "examples/",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/BLK-17/SkillBridge-AI.git",
+    "directory": "packages/judge-client"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

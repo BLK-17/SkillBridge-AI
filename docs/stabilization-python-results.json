@@ -1,0 +1,106 @@
+[
+  {
+    "name": "core",
+    "command": [
+      "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\services\\ai\\venv\\Scripts\\python.exe",
+      "-m",
+      "unittest",
+      "-v",
+      "test_main"
+    ],
+    "cwd": "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\services\\ai",
+    "exit": 0
+  },
+  {
+    "name": "retrieval",
+    "command": [
+      "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\services\\ai\\venv\\Scripts\\python.exe",
+      "-m",
+      "unittest",
+      "-v",
+      "test_retrieval"
+    ],
+    "cwd": "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\services\\rag_chatbot",
+    "exit": 0
+  },
+  {
+    "name": "optional",
+    "command": [
+      "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\.local-runtime\\optional-python\\Scripts\\python.exe",
+      "scripts/test-optional-apps.py",
+      "-v"
+    ],
+    "cwd": "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai",
+    "exit": 0
+  },
+  {
+    "name": "core-pip-check",
+    "command": [
+      "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\services\\ai\\venv\\Scripts\\python.exe",
+      "-m",
+      "pip",
+      "check"
+    ],
+    "cwd": "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai",
+    "exit": 0
+  },
+  {
+    "name": "optional-pip-check",
+    "command": [
+      "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\.local-runtime\\optional-python\\Scripts\\python.exe",
+      "-m",
+      "pip",
+      "check"
+    ],
+    "cwd": "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai",
+    "exit": 0
+  },
+  {
+    "name": "core-python-audit",
+    "command": [
+      "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\.local-runtime\\optional-python\\Scripts\\python.exe",
+      "-m",
+      "pip_audit",
+      "--path",
+      "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\services\\ai\\venv\\Lib\\site-packages",
+      "--format=json",
+      "--progress-spinner=off",
+      "--output",
+      "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\docs\\stabilization-core-python-audit.json"
+    ],
+    "cwd": "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai",
+    "exit": 0
+  },
+  {
+    "name": "optional-python-audit",
+    "command": [
+      "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\.local-runtime\\optional-python\\Scripts\\python.exe",
+      "-m",
+      "pip_audit",
+      "--path",
+      "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\.local-runtime\\optional-python\\Lib\\site-packages",
+      "--format=json",
+      "--progress-spinner=off",
+      "--output",
+      "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\docs\\stabilization-optional-python-audit.json"
+    ],
+    "cwd": "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai",
+    "exit": 0
+  },
+  {
+    "name": "tool-python-audit",
+    "command": [
+      "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\.local-runtime\\optional-python\\Scripts\\python.exe",
+      "-m",
+      "pip_audit",
+      "--path",
+      "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\.local-runtime\\audit-python",
+      "--format=json",
+      "--progress-spinner=off",
+      "--output",
+      "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\docs\\stabilization-tool-python-audit.json"
+    ],
+    "cwd": "D:\\91903-Data\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai",
+    "exit": 0
+  }
+]

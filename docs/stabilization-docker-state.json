@@ -1,0 +1,65 @@
+[
+  {
+    "service": "ai",
+    "state": "running",
+    "health": "healthy",
+    "exitCode": 0,
+    "publishers": [
+      {
+        "URL": "127.0.0.1",
+        "TargetPort": 8000,
+        "PublishedPort": 18000,
+        "Protocol": "tcp"
+      }
+    ]
+  },
+  {
+    "service": "api",
+    "state": "running",
+    "health": "healthy",
+    "exitCode": 0,
+    "publishers": [
+      {
+        "URL": "127.0.0.1",
+        "TargetPort": 4000,
+        "PublishedPort": 4080,
+        "Protocol": "tcp"
+      }
+    ]
+  },
+  {
+    "service": "migrate",
+    "state": "exited",
+    "health": "",
+    "exitCode": 0,
+    "publishers": []
+  },
+  {
+    "service": "postgres",
+    "state": "running",
+    "health": "healthy",
+    "exitCode": 0,
+    "publishers": [
+      {
+        "URL": "127.0.0.1",
+        "TargetPort": 5432,
+        "PublishedPort": 15432,
+        "Protocol": "tcp"
+      }
+    ]
+  },
+  {
+    "service": "web",
+    "state": "running",
+    "health": "healthy",
+    "exitCode": 0,
+    "publishers": [
+      {
+        "URL": "127.0.0.1",
+        "TargetPort": 80,
+        "PublishedPort": 8080,
+        "Protocol": "tcp"
+      }
+    ]
+  }
+]

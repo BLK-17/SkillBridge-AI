@@ -1,0 +1,15 @@
+{
+  "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "textProbe": {
+    "status": "OK",
+    "http": 200,
+    "latencyMs": 3722,
+    "errorType": null
+  },
+  "jsonProbe": {
+    "valid": true,
+    "http": 200,
+    "latencyMs": 2428,
+    "provider": "NVIDIA"
+  }
+}

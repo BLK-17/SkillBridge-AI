@@ -1,0 +1,62 @@
+ Image skillbridge-ai-api:local Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.17kB 0.0s done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 345B 0.0s done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/node:22-alpine
+#3 ...
+
+#4 [auth] library/node:pull token for registry-1.docker.io
+#4 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/node:22-alpine
+#3 DONE 6.0s
+
+#5 [internal] load .dockerignore
+#5 transferring context: 182B done
+#5 DONE 0.0s
+
+#6 [1/7] FROM docker.io/library/node:22-alpine@sha256:fe4f6d74e20370acb04ad889077d14d0f64a9c8ea6a42bc60cddf1e844699914
+#6 resolve docker.io/library/node:22-alpine@sha256:fe4f6d74e20370acb04ad889077d14d0f64a9c8ea6a42bc60cddf1e844699914 0.0s done
+#6 DONE 0.0s
+
+#7 [internal] load build context
+#7 transferring context: 190.37kB 0.0s done
+#7 DONE 0.1s
+
+#8 [2/7] WORKDIR /app
+#8 CACHED
+
+#9 [3/7] COPY package.json package-lock.json ./
+#9 CACHED
+
+#10 [4/7] COPY apps/api/package.json apps/api/package.json
+#10 CACHED
+
+#11 [5/7] COPY apps/web/package.json apps/web/package.json
+#11 CACHED
+
+#12 [6/7] RUN npm ci --workspace apps/api --omit=dev
+#12 CACHED
+
+#13 [7/7] COPY apps/api/src ./apps/api/src
+#13 DONE 0.1s
+
+#14 exporting to image
+#14 exporting layers
+#14 exporting layers 0.2s done
+#14 exporting manifest sha256:1f6186b7f5b0cc37c0e7ce18eac30f1ee64c575d9d3489576e8c3949a61dd295 0.0s done
+#14 exporting config sha256:138dc5474c036a52a21ff99a898b03d0a25bf30f145d7fe211ef4d2ffd2fda2d 0.0s done
+#14 exporting attestation manifest sha256:ae626f1637ed1ade44014324dacc2fa5bda575ea2cd5fd352894f63188efcfc8 0.0s done
+#14 exporting manifest list sha256:108786196877c93ff073c66db701005280af638b90f3154b0ab3e9dee455c467 0.0s done
+#14 naming to docker.io/library/skillbridge-ai-api:local done
+#14 unpacking to docker.io/library/skillbridge-ai-api:local 0.1s done
+#14 DONE 0.4s
+
+#15 resolving provenance for metadata file
+#15 DONE 0.0s
+ Image skillbridge-ai-api:local Built 

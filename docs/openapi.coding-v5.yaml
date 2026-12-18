@@ -1,0 +1,181 @@
+openapi: 3.1.0
+info:
+  title: SkillBridge AI Coding Arena & Judge API (V5.0)
+  version: 5.0.0-rc.1
+  description: >
+    Authenticated student Coding Arena Hub, Code Drafts, Bookmarks, Feedback,
+    Public Shared Submissions, Asynchronous Judge Execution, and SSE Progress API.
+    Confidential private evaluation management endpoints are intentionally omitted.
+servers:
+  - url: http://localhost:4000/api/coding
+    description: Local development server
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    OverviewMetrics:
+      type: object
+      properties:
+        totalProblems: { type: integer }
+        solvedCount: { type: integer }
+        attemptedCount: { type: integer }
+        notAttemptedCount: { type: integer }
+        completionPct: { type: integer }
+        totalEarnedScore: { type: integer }
+        maxAvailableScore: { type: integer }
+        acceptanceRate: { type: integer }
+        streakDays: { type: integer }
+    ProblemSummary:
+      type: object
+      properties:
+        slug: { type: string }
+        title: { type: string }
+        difficulty: { type: string, enum: [easy, medium, hard] }
+        points: { type: integer }
+        maxScore: { type: integer }
+        studentStatus: { type: string, enum: [solved, attempted, processing, not_attempted] }
+        bestPassed: { type: integer }
+        latestPassed: { type: integer }
+        totalTests: { type: integer }
+        bestScore: { type: integer }
+        latestScore: { type: integer }
+        bookmarked: { type: boolean }
+        helpfulCount: { type: integer }
+    SubmissionResult:
+      type: object
+      properties:
+        submissionId: { type: string, format: uuid }
+        status: { type: string }
+        verdict: { type: string }
+        passedCount: { type: integer }
+        executedCount: { type: integer }
+        totalCount: { type: integer }
+        progressPct: { type: integer }
+        runtimeMs: { type: integer }
+        memoryKb: { type: integer }
+        runtimeVersion: { type: string, nullable: true }
+paths:
+  /languages:
+    get:
+      summary: Probe available coding compiler & interpreter runtimes
+      responses:
+        '200':
+          description: Language capabilities list with runtime availability & versions
+  /problems:
+    get:
+      summary: Get paginated problem catalog with student progress overview, best/latest attempts & scores
+      parameters:
+        - { name: search, in: query, schema: { type: string } }
+        - { name: difficulty, in: query, schema: { type: string, enum: [all, easy, medium, hard] } }
+        - { name: topic, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string, enum: [all, solved, attempted, not_attempted] } }
+        - { name: bookmarked, in: query, schema: { type: boolean } }
+        - { name: sort, in: query, schema: { type: string, enum: [order, difficulty, score, recent, completion] } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200':
+          description: Problems array, student overview stats, and pagination metadata
+  /problems/{slug}:
+    get:
+      summary: Fetch problem statement, starter templates, verified sample examples (zero private cases)
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Standardized problem details with stub-only starterCode
+  /problems/{slug}/bookmark:
+    post:
+      summary: Toggle persistent bookmark for the authenticated student
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Bookmark state updated
+  /problems/{slug}/helpful:
+    post:
+      summary: Toggle unique helpful vote for a problem
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Updated helpful vote state and count
+  /problems/{slug}/feedback:
+    post:
+      summary: Submit structured problem feedback report
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      responses:
+        '201':
+          description: Feedback created
+  /problems/{slug}/draft:
+    get:
+      summary: Retrieve saved code draft for student + problem + language
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+        - { name: language, in: query, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Saved draft code or null
+    put:
+      summary: Persist code draft for student + problem + language
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Draft saved
+  /run:
+    post:
+      summary: Execute public sample test cases and optional custom input only
+      responses:
+        '200':
+          description: Sample execution verdict and per-sample output comparison
+  /submit:
+    post:
+      summary: Submit code across full public + private evaluation suite (supports async queue + SSE/polling)
+      responses:
+        '201':
+          description: Synchronous completed verdict
+        '202':
+          description: Queued asynchronous submission ID for polling/SSE streaming
+  /submissions:
+    get:
+      summary: List student submission history
+      responses:
+        '200':
+          description: Student submissions array
+  /submissions/public:
+    get:
+      summary: List explicitly shared accepted submissions (email and PII omitted)
+      responses:
+        '200':
+          description: Publicly shared submissions array
+  /submissions/{id}/share:
+    post:
+      summary: Toggle public sharing on an accepted submission owned by the caller
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Updated sharing status
+  /submissions/{id}/status:
+    get:
+      summary: Poll live execution progress and aggregate counts for an async submission
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Current submission progress snapshot
+  /submissions/{id}/stream:
+    get:
+      summary: Subscribe to Server-Sent Events (SSE) progress updates for a submission
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: text/event-stream yielding progress and done events

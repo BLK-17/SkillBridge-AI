@@ -1,0 +1,8 @@
+{
+  "supportedBrowserAvailable": false,
+  "reason": "Local browser use is disabled in Work settings",
+  "browserWorkaroundAttempted": false,
+  "physicalMicrophoneTested": false,
+  "authorizedVerifiedInstitutionProvided": false,
+  "historicalBrowserEvidence": "docs/remediation-browser-checks.json"
+}

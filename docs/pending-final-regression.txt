@@ -1,0 +1,1484 @@
+npm notice run test:regression
+npm notice run node scripts/run-regression.mjs
+Isolated regression API ready on port 61248; external AI calls disabled.
+Running all api test files (27).
+TAP version 13
+# --- Running SkillBridge API Integration Test Suite ---
+# Targeting API at: http://127.0.0.1:61248/api
+# PASS: GET /api/health responds with 200 OK
+# PASS: POST /api/auth/login with wrong credentials returns 401
+# PASS: POST /api/auth/login with collegedemo succeeds with token
+# PASS: Role Guard: College user receives 403 when accessing /api/students/me
+# PASS: POST /api/auth/login with studentdemo succeeds with token
+# PASS: POST /api/auth/login with industrydemo succeeds with token
+# PASS: Phase 7 institutional endpoints enforce role scope
+# PASS: Phase 8 student simulations are deterministic and role-scoped
+# PASS: Phase 9 passport is student-scoped and evidence-backed
+# PASS: Role Guard: Student user receives 403 when accessing /api/college/me/alignment
+# PASS: GET /api/auth/me returns authenticated user details
+# PASS: GET /api/intelligence/skills returns skills array
+# PASS: POST /api/ai/student-copilot returns grounded student context summary
+# PASS: POST /api/ai/student-copilot rejects non-student roles
+# PASS: POST /api/ai/student-copilot validates empty messages
+# PASS: Student Copilot supports grounded Phase 1-4 intents
+# PASS: Student Copilot does not accept an injected student identifier
+# PASS: Student Copilot rejects unauthenticated requests
+# PASS: POST /api/ai/chat returns valid AI answer without crashing
+# PASS: POST /api/ai/chat carries mock interview weakness context into the existing Mentor
+# PASS: POST /api/ai/mock-interview/start creates a real session with the configured provider
+# PASS: POST /api/ai/mock-interview/answer creates a real follow-up question
+# PASS: POST /api/ai/mock-interview/end warns once and terminates on the second tab switch
+# Results: 23 passed, 0 failed
+# Subtest: src\\tests\\api.test.js
+ok 1 - src\\tests\\api.test.js
+  ---
+  duration_ms: 3497.4064
+  type: 'test'
+  ...
+# Subtest: career passport is factual, scoped, and categorized by evidence
+ok 2 - career passport is factual, scoped, and categorized by evidence
+  ---
+  duration_ms: 1375.6681
+  type: 'test'
+  ...
+# Subtest: passport reload returns the same persisted facts
+ok 3 - passport reload returns the same persisted facts
+  ---
+  duration_ms: 54.9892
+  type: 'test'
+  ...
+# Subtest: passport does not expose another student record
+ok 4 - passport does not expose another student record
+  ---
+  duration_ms: 20.4091
+  type: 'test'
+  ...
+# Subtest: career simulations are deterministic and non-persisting
+ok 5 - career simulations are deterministic and non-persisting
+  ---
+  duration_ms: 1401.2684
+  type: 'test'
+  ...
+# Subtest: career simulations reject unsupported inputs
+ok 6 - career simulations reject unsupported inputs
+  ---
+  duration_ms: 46.0494
+  type: 'test'
+  ...
+# Subtest: unverified, unauthorized and unauthenticated callers cannot bypass invitation authorization
+ok 7 - unverified, unauthorized and unauthenticated callers cannot bypass invitation authorization
+  ---
+  duration_ms: 1727.5873
+  type: 'test'
+  ...
+# Subtest: current verification is refreshed with the same login token after operator attestation and revocation
+ok 8 - current verification is refreshed with the same login token after operator attestation and revocation
+  ---
+  duration_ms: 83.23
+  type: 'test'
+  ...
+# Subtest: backend rejects malformed email types and normalizes surrounding whitespace and case
+ok 9 - backend rejects malformed email types and normalizes surrounding whitespace and case
+  ---
+  duration_ms: 139.4368
+  type: 'test'
+  ...
+# Subtest: invitation creation does not enroll; intended student consent and college approval remain separate
+ok 10 - invitation creation does not enroll; intended student consent and college approval remain separate
+  ---
+  duration_ms: 269.9883
+  type: 'test'
+  ...
+# Subtest: concurrent invitations keep a single active secret and never expose token hashes in lists
+ok 11 - concurrent invitations keep a single active secret and never expose token hashes in lists
+  ---
+  duration_ms: 69.6128
+  type: 'test'
+  ...
+# Subtest: expiry and invalid tokens retain safe client errors
+ok 12 - expiry and invalid tokens retain safe client errors
+  ---
+  duration_ms: 49.7238
+  type: 'test'
+  ...
+# Subtest: changed account role cannot preserve the old session capability
+ok 13 - changed account role cannot preserve the old session capability
+  ---
+  duration_ms: 49.6173
+  type: 'test'
+  ...
+# Subtest: confidence uses weighted signals while weakness-only evidence leaves proficiency unchanged
+ok 14 - confidence uses weighted signals while weakness-only evidence leaves proficiency unchanged
+  ---
+  duration_ms: 5.3995
+  type: 'test'
+  ...
+# Subtest: invalid assessments do not produce proficiency, confidence or extra evidence
+ok 15 - invalid assessments do not produce proficiency, confidence or extra evidence
+  ---
+  duration_ms: 0.6992
+  type: 'test'
+  ...
+# Subtest: duplicate source rows and repeated interview aliases contribute once
+ok 16 - duplicate source rows and repeated interview aliases contribute once
+  ---
+  duration_ms: 0.6553
+  type: 'test'
+  ...
+# Subtest: missing and malformed timestamps retain finite, bounded confidence
+ok 17 - missing and malformed timestamps retain finite, bounded confidence
+  ---
+  duration_ms: 0.399
+  type: 'test'
+  ...
+# Subtest: 29 to 39 regression comes from the ten-point interview term, without hardcoded skill results
+ok 18 - 29 to 39 regression comes from the ten-point interview term, without hardcoded skill results
+  ---
+  duration_ms: 1.0928
+  type: 'test'
+  ...
+# Subtest: confidence percent units and persisted activity reduce priority consistently
+ok 19 - confidence percent units and persisted activity reduce priority consistently
+  ---
+  duration_ms: 0.2209
+  type: 'test'
+  ...
+# Subtest: industry signals and college curriculum gaps use canonical real data
+ok 20 - industry signals and college curriculum gaps use canonical real data
+  ---
+  duration_ms: 1444.1199
+  type: 'test'
+  ...
+# Subtest: student industry impact reuses target-role gaps and roadmap links
+ok 21 - student industry impact reuses target-role gaps and roadmap links
+  ---
+  duration_ms: 66.0466
+  type: 'test'
+  ...
+# Subtest: empty, trivial and unrelated answers cannot receive high AI scores
+ok 22 - empty, trivial and unrelated answers cannot receive high AI scores
+  ---
+  duration_ms: 8.7743
+  type: 'test'
+  ...
+# Subtest: keyword stuffing is capped even when AI returns an inflated score
+ok 23 - keyword stuffing is capped even when AI returns an inflated score
+  ---
+  duration_ms: 0.5255
+  type: 'test'
+  ...
+# Subtest: fallback rewards relevant evidence and reasoning but never claims to verify correctness
+ok 24 - fallback rewards relevant evidence and reasoning but never claims to verify correctness
+  ---
+  duration_ms: 0.7952
+  type: 'test'
+  ...
+# Subtest: AI criterion bounds and untrusted field types are sanitized
+ok 25 - AI criterion bounds and untrusted field types are sanitized
+  ---
+  duration_ms: 0.7532
+  type: 'test'
+  ...
+# Subtest: practice plan is derived from saved advice and deduplicated
+ok 26 - practice plan is derived from saved advice and deduplicated
+  ---
+  duration_ms: 0.3423
+  type: 'test'
+  ...
+# [Mock Interview] AI question generation failed; using server-side fallback question. AI generation is temporarily unavailable. Please retry shortly.
+# Subtest: experience is persisted and blank answers do not advance the question
+ok 27 - experience is persisted and blank answers do not advance the question
+  ---
+  duration_ms: 1123.7145
+  type: 'test'
+  ...
+# [Mock Interview] AI question generation failed; using server-side fallback question. AI generation is temporarily unavailable. Please retry shortly.
+# [Mock Interview] Answer evaluation failed; using server-side fallback. AI generation is temporarily unavailable. Please retry shortly.
+# Subtest: confirmed answer, per-answer feedback and next question survive reload; retries are idempotent
+ok 28 - confirmed answer, per-answer feedback and next question survive reload; retries are idempotent
+  ---
+  duration_ms: 160.7189
+  type: 'test'
+  ...
+# [Mock Interview] AI question generation failed; using server-side fallback question. AI generation is temporarily unavailable. Please retry shortly.
+# [Mock Interview] Answer evaluation failed; using server-side fallback. AI generation is temporarily unavailable. Please retry shortly.
+# Subtest: concurrent identical retries save one answer and one follow-up
+ok 29 - concurrent identical retries save one answer and one follow-up
+  ---
+  duration_ms: 658.5314
+  type: 'test'
+  ...
+# [Mock Interview] AI question generation failed; using server-side fallback question. AI generation is temporarily unavailable. Please retry shortly.
+# [Mock Interview] Answer evaluation failed; using server-side fallback. AI generation is temporarily unavailable. Please retry shortly.
+# [Mock Interview] Answer evaluation failed; using server-side fallback. AI generation is temporarily unavailable. Please retry shortly.
+# [Mock Interview] Answer evaluation failed; using server-side fallback. AI generation is temporarily unavailable. Please retry shortly.
+# [Mock Interview] Answer evaluation failed; using server-side fallback. AI generation is temporarily unavailable. Please retry shortly.
+# [Mock Interview] Answer evaluation failed; using server-side fallback. AI generation is temporarily unavailable. Please retry shortly.
+# Subtest: five guided HR answers produce distinct category-appropriate follow-ups and a saved report
+ok 30 - five guided HR answers produce distinct category-appropriate follow-ups and a saved report
+  ---
+  duration_ms: 993.9686
+  type: 'test'
+  ...
+# [Mock Interview] AI question generation failed; using server-side fallback question. AI generation is temporarily unavailable. Please retry shortly.
+# [Mock Interview] Answer evaluation failed; using server-side fallback. AI generation is temporarily unavailable. Please retry shortly.
+# [Mock Interview] Answer evaluation failed; using server-side fallback. AI generation is temporarily unavailable. Please retry shortly.
+# Subtest: project category follows contribution with alternatives and evidence
+ok 31 - project category follows contribution with alternatives and evidence
+  ---
+  duration_ms: 76.2886
+  type: 'test'
+  ...
+# [Mock Interview] AI question generation failed; using server-side fallback question. AI generation is temporarily unavailable. Please retry shortly.
+# [Mock Interview] AI question generation failed; using server-side fallback question. AI generation is temporarily unavailable. Please retry shortly.
+# Subtest: ownership, mismatched question and terminated-session guards preserve records
+ok 32 - ownership, mismatched question and terminated-session guards preserve records
+  ---
+  duration_ms: 121.7758
+  type: 'test'
+  ...
+# Subtest: mocked AI transport receives experience and answer context; replay avoids another provider call
+ok 33 - mocked AI transport receives experience and answer context; replay avoids another provider call
+  ---
+  duration_ms: 76.4948
+  type: 'test'
+  ...
+# Subtest: default interview refresh is valid and repeated recalculation keeps one roadmap and stable nodes
+ok 34 - default interview refresh is valid and repeated recalculation keeps one roadmap and stable nodes
+  ---
+  duration_ms: 2134.0501
+  type: 'test'
+  ...
+# Subtest: regeneration preserves completed learning activity and unlocks prerequisites without changing proficiency
+ok 35 - regeneration preserves completed learning activity and unlocks prerequisites without changing proficiency
+  ---
+  duration_ms: 874.2809
+  type: 'test'
+  ...
+# Subtest: roadmap mutations enforce role, ownership, prerequisites and idempotent completion
+ok 36 - roadmap mutations enforce role, ownership, prerequisites and idempotent completion
+  ---
+  duration_ms: 294.7365
+  type: 'test'
+  ...
+# Subtest: one interview contributes one item per canonical skill even if aliases repeat
+ok 37 - one interview contributes one item per canonical skill even if aliases repeat
+  ---
+  duration_ms: 33.0499
+  type: 'test'
+  ...
+# Subtest: college cannot enumerate students without an explicit sharing relationship
+ok 38 - college cannot enumerate students without an explicit sharing relationship
+  ---
+  duration_ms: 18.7566
+  type: 'test'
+  ...
+# Subtest: student opt-in persists through profile reload and withdrawal removes talent discovery
+ok 39 - student opt-in persists through profile reload and withdrawal removes talent discovery
+  ---
+  duration_ms: 145.6491
+  type: 'test'
+  ...
+# Subtest: reviewer consent scopes the college pipeline and withdrawal removes access immediately
+ok 40 - reviewer consent scopes the college pipeline and withdrawal removes access immediately
+  ---
+  duration_ms: 92.6901
+  type: 'test'
+  ...
+# Subtest: industry requirements reach college and student APIs without multiplying survey or district totals
+ok 41 - industry requirements reach college and student APIs without multiplying survey or district totals
+  ---
+  duration_ms: 285.9462
+  type: 'test'
+  ...
+# Subtest: demand recalculation failures propagate instead of reporting false success
+ok 42 - demand recalculation failures propagate instead of reporting false success
+  ---
+  duration_ms: 2.3852
+  type: 'test'
+  ...
+# Subtest: job publication rejects invalid and unknown fields before persistence
+ok 43 - job publication rejects invalid and unknown fields before persistence
+  ---
+  duration_ms: 118.1861
+  type: 'test'
+  ...
+# Subtest: placements remain scoped to their owning institution
+ok 44 - placements remain scoped to their owning institution
+  ---
+  duration_ms: 106.5169
+  type: 'test'
+  ...
+# Subtest: missing accounts and database outages never return a fabricated student profile
+ok 45 - missing accounts and database outages never return a fabricated student profile
+  ---
+  duration_ms: 30.4325
+  type: 'test'
+  ...
+# 🔄 Checking database connection and initializing schema...
+# 📄 Executing schema.sql...
+# ✅ Successfully executed schema.sql
+# 📄 Executing 002_lmi_foundation.sql...
+# ✅ Successfully executed 002_lmi_foundation.sql
+# 📄 Executing 003_lmi_seed_data.sql...
+# ✅ Successfully executed 003_lmi_seed_data.sql
+# 📄 Executing 004_lmi_demand_data.sql...
+# ✅ Successfully executed 004_lmi_demand_data.sql
+# 📄 Executing 005_college_curriculum.sql...
+# ✅ Successfully executed 005_college_curriculum.sql
+# 📄 Executing 006_demo_users.sql...
+# ✅ Successfully executed 006_demo_users.sql
+# 📄 Executing 008_governance.sql...
+# ✅ Successfully executed 008_governance.sql
+# 📄 Executing 009_mock_interviews.sql...
+# ✅ Successfully executed 009_mock_interviews.sql
+# 📄 Executing 010_project_progress.sql...
+# ✅ Successfully executed 010_project_progress.sql
+# 📄 Executing 011_project_reviews.sql...
+# ✅ Successfully executed 011_project_reviews.sql
+# 📄 Executing 012_talent_visibility.sql...
+# ✅ Successfully executed 012_talent_visibility.sql
+# 📄 Executing 013_roadmap_completion.sql...
+# ✅ Successfully executed 013_roadmap_completion.sql
+# 📄 Executing 014_roadmap_activity.sql...
+# ✅ Successfully executed 014_roadmap_activity.sql
+# 📄 Executing 015_interview_report.sql...
+# ✅ Successfully executed 015_interview_report.sql
+# 📄 Executing 016_security_coordination.sql...
+# ✅ Successfully executed 016_security_coordination.sql
+# 📄 Executing 017_college_enrollment.sql...
+# ✅ Successfully executed 017_college_enrollment.sql
+# 📄 Executing 018_college_verification_events.sql...
+# ✅ Successfully executed 018_college_verification_events.sql
+# 📄 Executing 019_interview_voice_evaluation.sql...
+# ✅ Successfully executed 019_interview_voice_evaluation.sql
+# 🎉 Database initialization complete!
+# 🔄 Checking database connection and initializing schema...
+# 🎉 Database initialization complete!
+# 🔄 Checking database connection and initializing schema...
+# 📄 Executing schema.sql...
+# ✅ Successfully executed schema.sql
+# 📄 Executing 002_lmi_foundation.sql...
+# ✅ Successfully executed 002_lmi_foundation.sql
+# 📄 Executing 003_lmi_seed_data.sql...
+# ✅ Successfully executed 003_lmi_seed_data.sql
+# 📄 Executing 005_college_curriculum.sql...
+# ✅ Successfully executed 005_college_curriculum.sql
+# 📄 Executing 008_governance.sql...
+# ✅ Successfully executed 008_governance.sql
+# 📄 Executing 009_mock_interviews.sql...
+# ✅ Successfully executed 009_mock_interviews.sql
+# 📄 Executing 010_project_progress.sql...
+# ✅ Successfully executed 010_project_progress.sql
+# 📄 Executing 011_project_reviews.sql...
+# ✅ Successfully executed 011_project_reviews.sql
+# 📄 Executing 012_talent_visibility.sql...
+# ✅ Successfully executed 012_talent_visibility.sql
+# 📄 Executing 013_roadmap_completion.sql...
+# ✅ Successfully executed 013_roadmap_completion.sql
+# 📄 Executing 014_roadmap_activity.sql...
+# ✅ Successfully executed 014_roadmap_activity.sql
+# 📄 Executing 015_interview_report.sql...
+# ✅ Successfully executed 015_interview_report.sql
+# 📄 Executing 016_security_coordination.sql...
+# ✅ Successfully executed 016_security_coordination.sql
+# 📄 Executing 017_college_enrollment.sql...
+# ✅ Successfully executed 017_college_enrollment.sql
+# 📄 Executing 018_college_verification_events.sql...
+# ✅ Successfully executed 018_college_verification_events.sql
+# 📄 Executing 019_interview_voice_evaluation.sql...
+# ✅ Successfully executed 019_interview_voice_evaluation.sql
+# 🎉 Database initialization complete!
+# 🔄 Checking database connection and initializing schema...
+# 📄 Executing schema.sql...
+# ❌ Error executing schema.sql: migration fixture failure
+# Subtest: migration ledger prevents repeated seeds and baselines existing demo demand
+ok 46 - migration ledger prevents repeated seeds and baselines existing demo demand
+  ---
+  duration_ms: 22.8952
+  type: 'test'
+  ...
+# Subtest: production does not install demo accounts or synthetic demand
+ok 47 - production does not install demo accounts or synthetic demand
+  ---
+  duration_ms: 3.693
+  type: 'test'
+  ...
+# Subtest: failed migrations roll back, fail the command and release the lock
+ok 48 - failed migrations roll back, fail the command and release the lock
+  ---
+  duration_ms: 1.2465
+  type: 'test'
+  ...
+# Subtest: independent API processes share revocation, limits and encrypted generation in an isolated database
+ok 49 - independent API processes share revocation, limits and encrypted generation in an isolated database
+  ---
+  duration_ms: 12701.7803
+  type: 'test'
+  ...
+# Subtest: normalizeText collapses punctuation and lowercases text
+ok 50 - normalizeText collapses punctuation and lowercases text
+  ---
+  duration_ms: 2.837
+  type: 'test'
+  ...
+# Subtest: tokenize produces stable terms without empty tokens
+ok 51 - tokenize produces stable terms without empty tokens
+  ---
+  duration_ms: 0.603
+  type: 'test'
+  ...
+# Subtest: extractSkills normalizes ReactJS and React JS to React
+ok 52 - extractSkills normalizes ReactJS and React JS to React
+  ---
+  duration_ms: 3.477
+  type: 'test'
+  ...
+# Subtest: analyzeResumeText extracts core resume fields and entities
+ok 53 - analyzeResumeText extracts core resume fields and entities
+  ---
+  duration_ms: 6.3943
+  type: 'test'
+  ...
+# Subtest: analyzeJobDescription extracts role requirements and technologies
+ok 54 - analyzeJobDescription extracts role requirements and technologies
+  ---
+  duration_ms: 1.8217
+  type: 'test'
+  ...
+# Subtest: analyzeSkillGap identifies missing and matched skills deterministically
+ok 55 - analyzeSkillGap identifies missing and matched skills deterministically
+  ---
+  duration_ms: 0.5419
+  type: 'test'
+  ...
+# Subtest: analyzeMockInterviewAnswer surfaces technical concepts and communication cues
+ok 56 - analyzeMockInterviewAnswer surfaces technical concepts and communication cues
+  ---
+  duration_ms: 1.6794
+  type: 'test'
+  ...
+# Subtest: buildNlpOutput rejects invalid input gracefully
+ok 57 - buildNlpOutput rejects invalid input gracefully
+  ---
+  duration_ms: 0.6132
+  type: 'test'
+  ...
+# Subtest: PostgreSQL integrity has no duplicate canonical or orphaned core records
+ok 58 - PostgreSQL integrity has no duplicate canonical or orphaned core records
+  ---
+  duration_ms: 594.2136
+  type: 'test'
+  ...
+# PHASE6_TRANSITION {"skill":"Git","skillBefore":{"confidence":0.85,"evidenceStrength":0.89,"evidenceCount":2},"skillAfter":{"confidence":0.68,"evidenceStrength":0.94,"evidenceCount":3},"jobBefore":{"status":"weak","confidence":0.85,"matchScore":11},"jobAfter":{"status":"weak","confidence":0.68,"matchScore":11},"roadmapBefore":{"priority":"high","priority_inputs":{"phase":"Foundation","tracked":true,"skillGap":50,"roadmapKey":"git","recommended":false,"targetLevel":80,"currentLevel":30,"marketDemand":100,"marketDriven":true,"postingCount":127,"priorityScore":61,"totalOpenings":1117,"jobMatchStatus":"weak","jobRequiredLevel":80,"practiceProblems":[],"averageImportance":92.75590551181102,"interviewWeakness":false,"evidenceConfidence":85,"priorRoadmapProgress":0},"priority_score":61},"roadmapAfter":{"priority":"high","priority_inputs":{"phase":"Foundation","tracked":true,"skillGap":50,"roadmapKey":"git","recommended":false,"targetLevel":80,"currentLevel":30,"marketDemand":100,"marketDriven":true,"postingCount":127,"priorityScore":72,"totalOpenings":1117,"jobMatchStatus":"weak","jobRequiredLevel":80,"practiceProblems":[],"averageImportance":92.75590551181102,"interviewWeakness":true,"evidenceConfidence":68,"priorRoadmapProgress":0},"priority_score":72}}
+# Subtest: interview weakness updates evidence, job match, roadmap priority, and copilot context
+ok 59 - interview weakness updates evidence, job match, roadmap priority, and copilot context
+  ---
+  duration_ms: 1610.9148
+  type: 'test'
+  ...
+# Subtest: public questions omit answer keys and grading rejects incomplete or invalid answers
+ok 60 - public questions omit answer keys and grading rejects incomplete or invalid answers
+  ---
+  duration_ms: 1.6963
+  type: 'test'
+  ...
+# Subtest: server computes score, persists once across concurrent retries and scopes history
+ok 61 - server computes score, persists once across concurrent retries and scopes history
+  ---
+  duration_ms: 1454.6735
+  type: 'test'
+  ...
+# Truthy NestJS API running on http://localhost:0
+# Ack NestJS API running on http://localhost:0
+# Subtest: truthy_api preview never reports a real authenticated session or database
+ok 62 - truthy_api preview never reports a real authenticated session or database
+  ---
+  duration_ms: 693.3478
+  type: 'test'
+  ...
+# Subtest: ack_api preview never reports a real authenticated session or database
+ok 63 - ack_api preview never reports a real authenticated session or database
+  ---
+  duration_ms: 42.8978
+  type: 'test'
+  ...
+# Subtest: project API validates input and scopes reads and writes to the authenticated student
+ok 64 - project API validates input and scopes reads and writes to the authenticated student
+  ---
+  duration_ms: 790.5183
+  type: 'test'
+  ...
+# Subtest: paired report excludes unpaired, invalid and incompatible assessment records
+ok 65 - paired report excludes unpaired, invalid and incompatible assessment records
+  ---
+  duration_ms: 2.044
+  type: 'test'
+  ...
+# Subtest: database-backed submission, scoped review, evidence, revision and pilot workflow
+ok 66 - database-backed submission, scoped review, evidence, revision and pilot workflow
+  ---
+  duration_ms: 2063.0873
+  type: 'test'
+  ...
+# [AI] Provider failed {"provider":"Openrouter","model":"openrouter/free","status":429,"category":"RATE_LIMIT","responseKeys":["error"],"providerCode":null,"retryAfterMs":0}
+# [AI] Provider failed {"provider":"Groq","model":"llama-3.3-70b-versatile","status":503,"category":"SERVER_ERROR","responseKeys":["error"],"providerCode":null,"retryAfterMs":0}
+# [AI] Provider failed {"provider":"Nvidia","model":"nvidia-test","status":503,"category":"SERVER_ERROR","responseKeys":["error"],"providerCode":null,"retryAfterMs":0}
+# [AI] Provider failed {"provider":"Openrouter","model":"openrouter-test","status":503,"category":"SERVER_ERROR","responseKeys":["error"],"providerCode":null,"retryAfterMs":0}
+# [AI] Provider failed {"provider":"Gemini","model":"gemini-2.5-flash","status":null,"category":"UNKNOWN","responseKeys":[],"providerCode":null,"retryAfterMs":0}
+# [AI] Provider failed {"provider":"Openrouter","model":"openrouter-test","status":200,"category":"INVALID_RESPONSE","responseKeys":[],"providerCode":null,"retryAfterMs":0}
+# [AI] Provider failed {"provider":"Openrouter","model":"openrouter-test","status":null,"category":"INVALID_RESPONSE","responseKeys":[],"providerCode":null,"retryAfterMs":0}
+# Subtest: provider rotation falls back from OpenRouter to Groq
+ok 67 - provider rotation falls back from OpenRouter to Groq
+  ---
+  duration_ms: 291.301
+  type: 'test'
+  ...
+# Subtest: provider orchestrator normalizes response shape
+ok 68 - provider orchestrator normalizes response shape
+  ---
+  duration_ms: 2.1523
+  type: 'test'
+  ...
+# Subtest: provider health tracking exposes the cooldown state
+ok 69 - provider health tracking exposes the cooldown state
+  ---
+  duration_ms: 0.8055
+  type: 'test'
+  ...
+# Subtest: provider rotation excludes removed providers even in legacy configuration
+ok 70 - provider rotation excludes removed providers even in legacy configuration
+  ---
+  duration_ms: 5.0933
+  type: 'test'
+  ...
+# Subtest: OpenRouter and NVIDIA use the normalized response shape
+ok 71 - OpenRouter and NVIDIA use the normalized response shape
+  ---
+  duration_ms: 3.4804
+  type: 'test'
+  ...
+# Subtest: all configured providers unavailable return a clear operational error
+ok 72 - all configured providers unavailable return a clear operational error
+  ---
+  duration_ms: 65.1961
+  type: 'test'
+  ...
+# Subtest: provider failures are classified for failover decisions
+ok 73 - provider failures are classified for failover decisions
+  ---
+  duration_ms: 1.1483
+  type: 'test'
+  ...
+# Subtest: health probes leave a bounded visible-output budget for reasoning models
+ok 74 - health probes leave a bounded visible-output budget for reasoning models
+  ---
+  duration_ms: 1.3447
+  type: 'test'
+  ...
+# Subtest: unconfigured providers do not consume the actual provider-call budget
+ok 75 - unconfigured providers do not consume the actual provider-call budget
+  ---
+  duration_ms: 2.9768
+  type: 'test'
+  ...
+# Subtest: classifier-only text and malformed JSON fall through to a usable provider
+ok 76 - classifier-only text and malformed JSON fall through to a usable provider
+  ---
+  duration_ms: 6.1124
+  type: 'test'
+  ...
+# Subtest: identical concurrent generations share one request and retain no completed cache
+ok 77 - identical concurrent generations share one request and retain no completed cache
+  ---
+  duration_ms: 62.4026
+  type: 'test'
+  ...
+# Subtest: generation rejects invalid limits before any provider request
+ok 78 - generation rejects invalid limits before any provider request
+  ---
+  duration_ms: 2.3927
+  type: 'test'
+  ...
+# Subtest: health probes reject classifier responses rather than reporting conversational readiness
+ok 79 - health probes reject classifier responses rather than reporting conversational readiness
+  ---
+  duration_ms: 11.7412
+  type: 'test'
+  ...
+# Subtest: provider backoff respects standard Retry-After seconds and dates
+ok 80 - provider backoff respects standard Retry-After seconds and dates
+  ---
+  duration_ms: 7.4346
+  type: 'test'
+  ...
+# [AI] Provider failed {"provider":"Groq","model":"llama-3.3-70b-versatile","status":429,"category":"RATE_LIMIT","responseKeys":["error"],"providerCode":null,"retryAfterMs":120000}
+# [AI] Provider failed {"provider":"Groq","model":"llama-3.3-70b-versatile","status":429,"category":"QUOTA_EXHAUSTED","responseKeys":["error"],"providerCode":"insufficient_quota","retryAfterMs":0}
+# [AI] Provider failed {"provider":"Groq","model":"llama-3.3-70b-versatile","status":429,"category":"RATE_LIMIT","responseKeys":["message","type","code"],"providerCode":"1300","retryAfterMs":0}
+# [AI] Provider failed {"provider":"Openrouter","model":"openrouter-test","status":502,"category":"SERVER_ERROR","responseKeys":["error"],"providerCode":"502","retryAfterMs":0}
+# Subtest: a short 429 retry uses backoff and recovers within the total call budget
+ok 81 - a short 429 retry uses backoff and recovers within the total call budget
+  ---
+  duration_ms: 351.9639
+  type: 'test'
+  ...
+# Subtest: a long Retry-After does not block or spend a repeated call before provider fallback
+ok 82 - a long Retry-After does not block or spend a repeated call before provider fallback
+  ---
+  duration_ms: 1.4684
+  type: 'test'
+  ...
+# Subtest: provider classification separates missing settings, rejected credentials and exhausted quota
+ok 83 - provider classification separates missing settings, rejected credentials and exhausted quota
+  ---
+  duration_ms: 0.2548
+  type: 'test'
+  ...
+# Subtest: quota exhaustion skips repeated calls, reports quota and uses an eligible fallback
+ok 84 - quota exhaustion skips repeated calls, reports quota and uses an eligible fallback
+  ---
+  duration_ms: 1.8194
+  type: 'test'
+  ...
+# Subtest: rejected credentials and retired models enter cooldown without being reported healthy
+ok 85 - rejected credentials and retired models enter cooldown without being reported healthy
+  ---
+  duration_ms: 1.0744
+  type: 'test'
+  ...
+# Subtest: Provider top-level rate errors retain safe account diagnostics and never retry a zero allowance
+ok 86 - Provider top-level rate errors retain safe account diagnostics and never retry a zero allowance
+  ---
+  duration_ms: 1.6306
+  type: 'test'
+  ...
+# Subtest: non-JSON rate errors retain Retry-After and payment-required responses never retry
+ok 87 - non-JSON rate errors retain Retry-After and payment-required responses never retry
+  ---
+  duration_ms: 1.0648
+  type: 'test'
+  ...
+# Subtest: OpenRouter 502 fails over once, enters cooldown and is not reported healthy
+ok 88 - OpenRouter 502 fails over once, enters cooldown and is not reported healthy
+  ---
+  duration_ms: 1.3113
+  type: 'test'
+  ...
+# JWT verification failed: jwt expired
+# JWT verification failed: jwt malformed
+# Subtest: logout durably rejects the same token on a second API instance and preserves a separate session
+ok 89 - logout durably rejects the same token on a second API instance and preserves a separate session
+  ---
+  duration_ms: 1152.5126
+  type: 'test'
+  ...
+# Subtest: shared security-store outage fails closed for protected requests and logout
+ok 90 - shared security-store outage fails closed for protected requests and logout
+  ---
+  duration_ms: 24.4233
+  type: 'test'
+  ...
+# Subtest: two independent rate limiter instances enforce one atomic per-user budget
+ok 91 - two independent rate limiter instances enforce one atomic per-user budget
+  ---
+  duration_ms: 535.2107
+  type: 'test'
+  ...
+# Subtest: two shared generation coordinators execute once and store only an encrypted short-lived result
+ok 92 - two shared generation coordinators execute once and store only an encrypted short-lived result
+  ---
+  duration_ms: 229.1818
+  type: 'test'
+  ...
+# Subtest: shared generation failure releases its lease for retry
+ok 93 - shared generation failure releases its lease for retry
+  ---
+  duration_ms: 17.8897
+  type: 'test'
+  ...
+# Subtest: expired generation leases recover and the shared pending set has a hard capacity bound
+ok 94 - expired generation leases recover and the shared pending set has a hard capacity bound
+  ---
+  duration_ms: 25.6331
+  type: 'test'
+  ...
+# Subtest: only verified colleges issue invitations and only the addressed student can accept
+ok 95 - only verified colleges issue invitations and only the addressed student can accept
+  ---
+  duration_ms: 121.0696
+  type: 'test'
+  ...
+# Subtest: approval is institution-scoped and student data requires current consent and approval
+ok 96 - approval is institution-scoped and student data requires current consent and approval
+  ---
+  duration_ms: 139.7003
+  type: 'test'
+  ...
+# Subtest: expired and invalid invitations have explicit client errors
+ok 97 - expired and invalid invitations have explicit client errors
+  ---
+  duration_ms: 29.1378
+  type: 'test'
+  ...
+# Subtest: concurrent invitations from different colleges cannot create duplicate active enrollment
+ok 98 - concurrent invitations from different colleges cannot create duplicate active enrollment
+  ---
+  duration_ms: 68.7055
+  type: 'test'
+  ...
+# Subtest: revoking institution verification immediately denies new invitations and enrolled student reads
+ok 99 - revoking institution verification immediately denies new invitations and enrolled student reads
+  ---
+  duration_ms: 74.0569
+  type: 'test'
+  ...
+# Subtest: registration validates types and bcrypt limits before writing
+ok 100 - registration validates types and bcrypt limits before writing
+  ---
+  duration_ms: 615.5809
+  type: 'test'
+  ...
+# Subtest: all roles persist their profile, reload correctly and reject concurrent duplicate addresses
+ok 101 - all roles persist their profile, reload correctly and reject concurrent duplicate addresses
+  ---
+  duration_ms: 2179.4661
+  type: 'test'
+  ...
+# Registration error: TEST_FAILURE
+# Subtest: profile write failure rolls registration back and releases its connection
+ok 102 - profile write failure rolls registration back and releases its connection
+  ---
+  duration_ms: 542.3082
+  type: 'test'
+  ...
+# Subtest: industry cannot delete another owner posting or an ownerless market record
+ok 103 - industry cannot delete another owner posting or an ownerless market record
+  ---
+  duration_ms: 25.5051
+  type: 'test'
+  ...
+# Subtest: a new college remains empty until its owner saves real curriculum records
+ok 104 - a new college remains empty until its owner saves real curriculum records
+  ---
+  duration_ms: 17.7992
+  type: 'test'
+  ...
+# Subtest: career profiles reject invalid dates and numeric limits, then persist valid values
+ok 105 - career profiles reject invalid dates and numeric limits, then persist valid values
+  ---
+  duration_ms: 74.8016
+  type: 'test'
+  ...
+# Subtest: market opening totals count each posting once and keep equal-sized postings
+ok 106 - market opening totals count each posting once and keep equal-sized postings
+  ---
+  duration_ms: 624.9139
+  type: 'test'
+  ...
+# Login error: Error: audit database failure
+#     at BoundPool.<anonymous> (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/tests/securityAudit.test.js:125:66)
+#     at Object.apply (node:internal/test_runner/mock/mock:765:20)
+#     at query (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/services/db.js:59:17)
+#     at file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/api/src/routes/auth.js:429:27
+#     at Layer.handleRequest (C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\node_modules\\router\\lib\\layer.js:152:17)
+#     at next (C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\node_modules\\router\\lib\\route.js:157:13)
+#     at Route.dispatch (C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\node_modules\\router\\lib\\route.js:117:3)
+#     at handle (C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\node_modules\\router\\index.js:435:11)
+#     at Layer.handleRequest (C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\node_modules\\router\\lib\\layer.js:152:17)
+#     at C:\\Users\\91903\\Downloads\\skillbridge-ai (2)\\skillbridge-ai\\skillbridge-ai\\node_modules\\router\\index.js:295:15 {
+#   code: 'TEST_DB_FAILURE'
+# }
+# Subtest: database failures never return invented overview counts or a fake authenticated session
+ok 107 - database failures never return invented overview counts or a fake authenticated session
+  ---
+  duration_ms: 67.7013
+  type: 'test'
+  ...
+# Subtest: self-entered marks cannot claim server-graded skill verification
+ok 108 - self-entered marks cannot claim server-graded skill verification
+  ---
+  duration_ms: 33.345
+  type: 'test'
+  ...
+# Subtest: resume upload rejects filename-only and forged PDF inputs before parsing
+ok 109 - resume upload rejects filename-only and forged PDF inputs before parsing
+  ---
+  duration_ms: 53.2725
+  type: 'test'
+  ...
+# [Mock Interview] AI question generation failed; using server-side fallback question. AI generation is temporarily unavailable. Please retry shortly.
+# [Mock Interview] Answer evaluation failed; using server-side fallback. AI generation is temporarily unavailable. Please retry shortly.
+# [Mock Interview] Answer evaluation failed; using server-side fallback. AI generation is temporarily unavailable. Please retry shortly.
+# Subtest: concurrent interview answers persist exactly one response and one next question
+ok 110 - concurrent interview answers persist exactly one response and one next question
+  ---
+  duration_ms: 173.3335
+  type: 'test'
+  ...
+# Subtest: database TLS validates certificates and URL options cannot weaken verification
+ok 111 - database TLS validates certificates and URL options cannot weaken verification
+  ---
+  duration_ms: 1.7332
+  type: 'test'
+  ...
+# Subtest: production refuses absent, placeholder or short signing secrets
+ok 112 - production refuses absent, placeholder or short signing secrets
+  ---
+  duration_ms: 1.0668
+  type: 'test'
+  ...
+# JWT verification failed: jwt expired
+# JWT verification failed: invalid algorithm
+# Subtest: JWT expiry, algorithms, malformed identities and role boundaries are enforced
+ok 113 - JWT expiry, algorithms, malformed identities and role boundaries are enforced
+  ---
+  duration_ms: 986.7892
+  type: 'test'
+  ...
+# Subtest: malformed/oversized JSON and throttling return safe errors and request IDs
+ok 114 - malformed/oversized JSON and throttling return safe errors and request IDs
+  ---
+  duration_ms: 62.0465
+  type: 'test'
+  ...
+# Subtest: AI deadline remains active while consuming a stalled response body
+ok 115 - AI deadline remains active while consuming a stalled response body
+  ---
+  duration_ms: 31.2286
+  type: 'test'
+  ...
+# Subtest: readiness distinguishes a live process from an unavailable database and draining
+ok 116 - readiness distinguishes a live process from an unavailable database and draining
+  ---
+  duration_ms: 450.4295
+  type: 'test'
+  ...
+# Subtest: graceful shutdown drains an in-flight HTTP answer before closing its database pool
+ok 117 - graceful shutdown drains an in-flight HTTP answer before closing its database pool
+  ---
+  duration_ms: 3033.0034
+  type: 'test'
+  ...
+# Subtest: graceful shutdown reports pool-close failure instead of a successful exit
+ok 118 - graceful shutdown reports pool-close failure instead of a successful exit
+  ---
+  duration_ms: 4.4501
+  type: 'test'
+  ...
+# Subtest: canonical aliases resolve to existing skills
+ok 119 - canonical aliases resolve to existing skills
+  ---
+  duration_ms: 602.8717
+  type: 'test'
+  ...
+# Subtest: populated student evidence is database-derived and source-labeled
+ok 120 - populated student evidence is database-derived and source-labeled
+  ---
+  duration_ms: 700.2781
+  type: 'test'
+  ...
+# Subtest: assessment and roadmap evidence are included only when stored mappings exist
+ok 121 - assessment and roadmap evidence are included only when stored mappings exist
+  ---
+  duration_ms: 11.8583
+  type: 'test'
+  ...
+# Subtest: sparse student returns limited real evidence without invented sources
+ok 122 - sparse student returns limited real evidence without invented sources
+  ---
+  duration_ms: 14.5551
+  type: 'test'
+  ...
+# Subtest: verified and weak skill views use deterministic evidence status
+ok 123 - verified and weak skill views use deterministic evidence status
+  ---
+  duration_ms: 17.0961
+  type: 'test'
+  ...
+# Subtest: invalid skill evidence identifiers are rejected
+ok 124 - invalid skill evidence identifiers are rejected
+  ---
+  duration_ms: 0.8597
+  type: 'test'
+  ...
+# Subtest: student graph rejects invalid identifiers before database access
+ok 125 - student graph rejects invalid identifiers before database access
+  ---
+  duration_ms: 1.7005
+  type: 'test'
+  ...
+# Subtest: student gaps rejects invalid identifiers before database access
+ok 126 - student gaps rejects invalid identifiers before database access
+  ---
+  duration_ms: 0.3562
+  type: 'test'
+  ...
+# Subtest: skill dependencies rejects invalid identifiers before database access
+ok 127 - skill dependencies rejects invalid identifiers before database access
+  ---
+  duration_ms: 0.197
+  type: 'test'
+  ...
+# Subtest: role requirements rejects invalid identifiers before database access
+ok 128 - role requirements rejects invalid identifiers before database access
+  ---
+  duration_ms: 0.227
+  type: 'test'
+  ...
+# Subtest: job match student id rejects invalid identifiers before database access
+ok 129 - job match student id rejects invalid identifiers before database access
+  ---
+  duration_ms: 0.5317
+  type: 'test'
+  ...
+# Subtest: industry signal rejects invalid identifiers before database access
+ok 130 - industry signal rejects invalid identifiers before database access
+  ---
+  duration_ms: 0.2081
+  type: 'test'
+  ...
+# Subtest: curriculum coverage skill id rejects invalid identifiers before database access
+ok 131 - curriculum coverage skill id rejects invalid identifiers before database access
+  ---
+  duration_ms: 0.2724
+  type: 'test'
+  ...
+# Subtest: curriculum coverage requires a college context identifier
+ok 132 - curriculum coverage requires a college context identifier
+  ---
+  duration_ms: 0.1731
+  type: 'test'
+  ...
+# Subtest: job match returns explainable evidence-based categories and reasons
+ok 133 - job match returns explainable evidence-based categories and reasons
+  ---
+  duration_ms: 1306.5577
+  type: 'test'
+  ...
+# Subtest: empty profiles get a role action; assessed baseline takes priority over invented progress
+ok 134 - empty profiles get a role action; assessed baseline takes priority over invented progress
+  ---
+  duration_ms: 4.7221
+  type: 'test'
+  ...
+# Subtest: requested changes are prioritized and pending submissions never count as approved
+ok 135 - requested changes are prioritized and pending submissions never count as approved
+  ---
+  duration_ms: 0.9433
+  type: 'test'
+  ...
+# Subtest: reassessment must be after a review of the same skill and interviews must be completed
+ok 136 - reassessment must be after a review of the same skill and interviews must be completed
+  ---
+  duration_ms: 1.2695
+  type: 'test'
+  ...
+# Subtest: gaps sort without mutating inputs; activity excludes invalid dates
+ok 137 - gaps sort without mutating inputs; activity excludes invalid dates
+  ---
+  duration_ms: 0.3637
+  type: 'test'
+  ...
+# Subtest: personal skill updates cannot rewrite shared catalog metadata or attest their own source
+ok 138 - personal skill updates cannot rewrite shared catalog metadata or attest their own source
+  ---
+  duration_ms: 855.7185
+  type: 'test'
+  ...
+# Subtest: a proficiency estimate alone never marks learning activity completed
+ok 139 - a proficiency estimate alone never marks learning activity completed
+  ---
+  duration_ms: 0.6354
+  type: 'test'
+  ...
+# Subtest: unknown end actions cannot complete an unanswered interview
+ok 140 - unknown end actions cannot complete an unanswered interview
+  ---
+  duration_ms: 31.8813
+  type: 'test'
+  ...
+# Subtest: early termination reports recorded evidence without invented praise or AI attribution
+ok 141 - early termination reports recorded evidence without invented praise or AI attribution
+  ---
+  duration_ms: 39.7894
+  type: 'test'
+  ...
+# Subtest: evaluation never revives a terminated interview even when five responses exist
+ok 142 - evaluation never revives a terminated interview even when five responses exist
+  ---
+  duration_ms: 36.5792
+  type: 'test'
+  ...
+# Subtest: interview operations enforce student permissions inside the AI router
+ok 143 - interview operations enforce student permissions inside the AI router
+  ---
+  duration_ms: 7.6295
+  type: 'test'
+  ...
+# Subtest: invalid faculty reviews receive a client error through the actual production handler
+ok 144 - invalid faculty reviews receive a client error through the actual production handler
+  ---
+  duration_ms: 13.2912
+  type: 'test'
+  ...
+# [Mock Interview] AI question generation failed; using server-side fallback question. AI generation is temporarily unavailable. Please retry shortly.
+# [Mock Interview] Answer evaluation failed; using server-side fallback. AI generation is temporarily unavailable. Please retry shortly.
+# [Mock Interview] Answer evaluation failed; using server-side fallback. AI generation is temporarily unavailable. Please retry shortly.
+# [Mock Interview] Answer evaluation failed; using server-side fallback. AI generation is temporarily unavailable. Please retry shortly.
+# [Mock Interview] Answer evaluation failed; using server-side fallback. AI generation is temporarily unavailable. Please retry shortly.
+# [Mock Interview] Answer evaluation failed; using server-side fallback. AI generation is temporarily unavailable. Please retry shortly.
+# Subtest: five-question fallback interview completes, reloads saved feedback and denies another student
+ok 145 - five-question fallback interview completes, reloads saved feedback and denies another student
+  ---
+  duration_ms: 869.5799
+  type: 'test'
+  ...
+# Subtest: concurrent tab warnings serialize into one warning and one termination
+ok 146 - concurrent tab warnings serialize into one warning and one termination
+  ---
+  duration_ms: 52.9151
+  type: 'test'
+  ...
+# Subtest: failed personal skill writes roll back a newly inserted catalog entry
+ok 147 - failed personal skill writes roll back a newly inserted catalog entry
+  ---
+  duration_ms: 17.6794
+  type: 'test'
+  ...
+# Subtest: interview identifiers and pagination reject invalid input and history excludes full reports
+ok 148 - interview identifiers and pagination reject invalid input and history excludes full reports
+  ---
+  duration_ms: 51.6042
+  type: 'test'
+  ...
+# Subtest: mocked summary cannot invent weakness evidence and repeat evaluation spends no extra call
+ok 149 - mocked summary cannot invent weakness evidence and repeat evaluation spends no extra call
+  ---
+  duration_ms: 125.9936
+  type: 'test'
+  ...
+# Subtest: termination while a mocked evaluation is pending wins without reviving the interview
+ok 150 - termination while a mocked evaluation is pending wins without reviving the interview
+  ---
+  duration_ms: 92.5124
+  type: 'test'
+  ...
+1..150
+# tests 150
+# suites 0
+# pass 150
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 98501.129
+Running all web test files (13).
+TAP version 13
+# Unable to dispatch auth event: ReferenceError: window is not defined
+#     at notifyAuthChanged (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/web/src/lib/api.js:114:9)
+#     at clearAuth (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/web/src/lib/api.js:421:9)
+#     at logout (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/web/src/lib/api.js:770:5)
+#     at async TestContext.<anonymous> (file:///C:/Users/91903/Downloads/skillbridge-ai%20(2)/skillbridge-ai/skillbridge-ai/apps/web/src/tests/api-cache.test.js:52:3)
+#     at async Test.run (node:internal/test_runner/test:1054:7)
+#     at async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+# Subtest: structured API errors retain their readable message, status and code
+ok 1 - structured API errors retain their readable message, status and code
+  ---
+  duration_ms: 68.3287
+  type: 'test'
+  ...
+# Subtest: account changes in another tab cannot reuse cached profile data
+ok 2 - account changes in another tab cannot reuse cached profile data
+  ---
+  duration_ms: 1.9955
+  type: 'test'
+  ...
+# Subtest: an old request receiving 401 does not sign out a new session
+ok 3 - an old request receiving 401 does not sign out a new session
+  ---
+  duration_ms: 0.8216
+  type: 'test'
+  ...
+# Subtest: logout waits for server revocation before clearing client credentials
+ok 4 - logout waits for server revocation before clearing client credentials
+  ---
+  duration_ms: 1.649
+  type: 'test'
+  ...
+# Subtest: failed revocation preserves the client session so secure logout can be retried
+ok 5 - failed revocation preserves the client session so secure logout can be retried
+  ---
+  duration_ms: 0.954
+  type: 'test'
+  ...
+# Subtest: finishing an old logout cannot clear an account that signed in during revocation
+ok 6 - finishing an old logout cannot clear an account that signed in during revocation
+  ---
+  duration_ms: 0.8925
+  type: 'test'
+  ...
+# Subtest: each new attempt includes a different opening question and a fresh member
+ok 7 - each new attempt includes a different opening question and a fresh member
+  ---
+  duration_ms: 3.0295
+  type: 'test'
+  ...
+# Subtest: empty profile has no invented achievements or candidate history
+ok 8 - empty profile has no invented achievements or candidate history
+  ---
+  duration_ms: 4.6093
+  type: 'test'
+  ...
+# Subtest: keyword extraction does not confuse JavaScript with Java or PostgreSQL with Go
+ok 9 - keyword extraction does not confuse JavaScript with Java or PostgreSQL with Go
+  ---
+  duration_ms: 1.284
+  type: 'test'
+  ...
+# Subtest: milestones use actual assessment scale and reject impossible scores
+ok 10 - milestones use actual assessment scale and reject impossible scores
+  ---
+  duration_ms: 0.294
+  type: 'test'
+  ...
+# Subtest: unverified email accepts typing, paste, select-all replacement and deletion without unlocking invitations
+ok 11 - unverified email accepts typing, paste, select-all replacement and deletion without unlocking invitations
+  ---
+  duration_ms: 4.2176
+  type: 'test'
+  ...
+# Subtest: loading and refresh errors never lock or erase the email and fail closed for invitations
+ok 12 - loading and refresh errors never lock or erase the email and fail closed for invitations
+  ---
+  duration_ms: 0.7105
+  type: 'test'
+  ...
+# Subtest: invalid email is explained and cannot be submitted even with a verified college
+ok 13 - invalid email is explained and cannot be submitted even with a verified college
+  ---
+  duration_ms: 1.0681
+  type: 'test'
+  ...
+# Subtest: genuine refreshed verification enables invitations and revocation disables them without losing input
+ok 14 - genuine refreshed verification enables invitations and revocation disables them without losing input
+  ---
+  duration_ms: 0.7228
+  type: 'test'
+  ...
+# Subtest: latest refresh wins even if the older ignored-abort response arrives afterwards
+ok 15 - latest refresh wins even if the older ignored-abort response arrives afterwards
+  ---
+  duration_ms: 0.5978
+  type: 'test'
+  ...
+# Subtest: failed refresh cannot reuse a previous verified capability
+ok 16 - failed refresh cannot reuse a previous verified capability
+  ---
+  duration_ms: 1.0314
+  type: 'test'
+  ...
+# Subtest: only backend-confirmed role, permission and attestation together authorize the button
+ok 17 - only backend-confirmed role, permission and attestation together authorize the button
+  ---
+  duration_ms: 0.4217
+  type: 'test'
+  ...
+# Subtest: verified submission trims email, uses its current value, blocks double clicks and displays only actual confirmation
+ok 18 - verified submission trims email, uses its current value, blocks double clicks and displays only actual confirmation
+  ---
+  duration_ms: 2.1725
+  type: 'test'
+  ...
+# Subtest: permission failure preserves typed email and refreshes revoked status
+ok 19 - permission failure preserves typed email and refreshes revoked status
+  ---
+  duration_ms: 0.6511
+  type: 'test'
+  ...
+# Subtest: request timeout ends loading and preserves input; a late success cannot reauthorize the form
+ok 20 - request timeout ends loading and preserves input; a late success cannot reauthorize the form
+  ---
+  duration_ms: 14.2827
+  type: 'test'
+  ...
+# Subtest: malformed success is never displayed as a created invitation; retry preserves entered text
+ok 21 - malformed success is never displayed as a created invitation; retry preserves entered text
+  ---
+  duration_ms: 0.587
+  type: 'test'
+  ...
+# 10:27:44 am [vite] (client) Re-optimizing dependencies because vite config has changed
+# Subtest: actual college component initially renders an editable labelled email while verification loads
+ok 22 - actual college component initially renders an editable labelled email while verification loads
+  ---
+  duration_ms: 2169.3848
+  type: 'test'
+  ...
+# Subtest: student component retains explicit consent and separate invitation acceptance
+ok 23 - student component retains explicit consent and separate invitation acceptance
+  ---
+  duration_ms: 1.5239
+  type: 'test'
+  ...
+# 10:27:46 am [vite] (client) [optimizer] bundling dependencies...
+# Subtest: real API event lifecycle is mic-only, releases tracks on Stop, and waits for review without submission
+ok 24 - real API event lifecycle is mic-only, releases tracks on Stop, and waits for review without submission
+  ---
+  duration_ms: 8.0967
+  type: 'test'
+  ...
+# Subtest: permission denial gives recovery error and never starts recognition
+ok 25 - permission denial gives recovery error and never starts recognition
+  ---
+  duration_ms: 1.6967
+  type: 'test'
+  ...
+# Subtest: cancel during pending permission releases a late grant and cannot revive recording
+ok 26 - cancel during pending permission releases a late grant and cannot revive recording
+  ---
+  duration_ms: 13.575
+  type: 'test'
+  ...
+# Subtest: permission timeout and late grant release resources
+ok 27 - permission timeout and late grant release resources
+  ---
+  duration_ms: 26.8018
+  type: 'test'
+  ...
+# Subtest: silence and empty recognition produce errors, release media and never invent transcript
+ok 28 - silence and empty recognition produce errors, release media and never invent transcript
+  ---
+  duration_ms: 32.013
+  type: 'test'
+  ...
+# Subtest: network failure cleans streams; stale callbacks cannot alter a retried draft
+ok 29 - network failure cleans streams; stale callbacks cannot alter a retried draft
+  ---
+  duration_ms: 1.2247
+  type: 'test'
+  ...
+# Subtest: maximum recording and finalization timeouts end capture and preserve actual recognized text
+ok 30 - maximum recording and finalization timeouts end capture and preserve actual recognized text
+  ---
+  duration_ms: 46.0898
+  type: 'test'
+  ...
+# Subtest: recording duration is driven by elapsed capture time and resets on retry
+ok 31 - recording duration is driven by elapsed capture time and resets on retry
+  ---
+  duration_ms: 296.6647
+  type: 'test'
+  ...
+# Subtest: unsupported recognition explicitly offers text mode without requesting a device
+ok 32 - unsupported recognition explicitly offers text mode without requesting a device
+  ---
+  duration_ms: 2.3721
+  type: 'test'
+  ...
+# Subtest: missing and busy microphones never construct recognition or request camera access
+ok 33 - missing and busy microphones never construct recognition or request camera access
+  ---
+  duration_ms: 2.81
+  type: 'test'
+  ...
+# Subtest: recognition startup timeout releases the granted microphone and rejects a late start
+ok 34 - recognition startup timeout releases the granted microphone and rejects a late start
+  ---
+  duration_ms: 40.0952
+  type: 'test'
+  ...
+# Subtest: interruption cancels capture without losing the real draft or accepting late results
+ok 35 - interruption cancels capture without losing the real draft or accepting late results
+  ---
+  duration_ms: 1.7918
+  type: 'test'
+  ...
+# Subtest: stopping with no recognized speech times out without a fabricated review answer
+ok 36 - stopping with no recognized speech times out without a fabricated review answer
+  ---
+  duration_ms: 45.4195
+  type: 'test'
+  ...
+# Subtest: speech playback uses utterance, supports pause/resume/stop and ignores old callbacks
+ok 37 - speech playback uses utterance, supports pause/resume/stop and ignores old callbacks
+  ---
+  duration_ms: 1.4071
+  type: 'test'
+  ...
+# Subtest: playback failure is recoverable and never starts recording
+ok 38 - playback failure is recoverable and never starts recording
+  ---
+  duration_ms: 0.3385
+  type: 'test'
+  ...
+# Subtest: all shipped roadmap skills and backend steps have relevant reading and practical briefs
+ok 39 - all shipped roadmap skills and backend steps have relevant reading and practical briefs
+  ---
+  duration_ms: 5.3553
+  type: 'test'
+  ...
+# Subtest: unstarted v2 rows get distinct exercises while completed work keeps its original assignment
+ok 40 - unstarted v2 rows get distinct exercises while completed work keeps its original assignment
+  ---
+  duration_ms: 1.6287
+  type: 'test'
+  ...
+# Subtest: saved practice ids and completion are preserved without assigning credit to new tasks
+ok 41 - saved practice ids and completion are preserved without assigning credit to new tasks
+  ---
+  duration_ms: 0.2101
+  type: 'test'
+  ...
+# Subtest: skill lookup is exact and never sends unknown or security topics to unrelated JavaScript challenges
+ok 42 - skill lookup is exact and never sends unknown or security topics to unrelated JavaScript challenges
+  ---
+  duration_ms: 0.2623
+  type: 'test'
+  ...
+# Subtest: invalid memory limits cannot create an eviction loop
+ok 43 - invalid memory limits cannot create an eviction loop
+  ---
+  duration_ms: 1.6395
+  type: 'test'
+  ...
+# Subtest: concurrent reads share one request and cache falsy values
+ok 44 - concurrent reads share one request and cache falsy values
+  ---
+  duration_ms: 2.0716
+  type: 'test'
+  ...
+# Subtest: expired data is refreshed and memory is bounded
+ok 45 - expired data is refreshed and memory is bounded
+  ---
+  duration_ms: 0.5209
+  type: 'test'
+  ...
+# Subtest: logout or mutation invalidation prevents stale requests repopulating cache
+ok 46 - logout or mutation invalidation prevents stale requests repopulating cache
+  ---
+  duration_ms: 0.4011
+  type: 'test'
+  ...
+# Subtest: failed requests can be retried and prefix invalidation keeps unrelated data
+ok 47 - failed requests can be retried and prefix invalidation keeps unrelated data
+  ---
+  duration_ms: 0.6701
+  type: 'test'
+  ...
+# Subtest: merges role gaps without duplicating skills and keeps target milestone out of scores
+ok 48 - merges role gaps without duplicating skills and keeps target milestone out of scores
+  ---
+  duration_ms: 3.9185
+  type: 'test'
+  ...
+# Subtest: retains same-stage, reverse-stage and unlisted prerequisite relationships
+ok 49 - retains same-stage, reverse-stage and unlisted prerequisite relationships
+  ---
+  duration_ms: 30.113
+  type: 'test'
+  ...
+# Subtest: empty and invalid numeric values never fabricate progress
+ok 50 - empty and invalid numeric values never fabricate progress
+  ---
+  duration_ms: 1.0627
+  type: 'test'
+  ...
+# Subtest: recorded proficiency, evidence confidence, readiness and verification remain distinct
+ok 51 - recorded proficiency, evidence confidence, readiness and verification remain distinct
+  ---
+  duration_ms: 5.4449
+  type: 'test'
+  ...
+# Subtest: an unmet evidence requirement is never invented from a high recorded level
+ok 52 - an unmet evidence requirement is never invented from a high recorded level
+  ---
+  duration_ms: 0.4254
+  type: 'test'
+  ...
+# Subtest: empty data and invalid numeric inputs yield bounded metrics
+ok 53 - empty data and invalid numeric inputs yield bounded metrics
+  ---
+  duration_ms: 0.4728
+  type: 'test'
+  ...
+# Subtest: accepts guided fallback feedback and rejects missing feedback
+ok 54 - accepts guided fallback feedback and rejects missing feedback
+  ---
+  duration_ms: 1.9649
+  type: 'test'
+  ...
+# Subtest: returns the permitted device stream
+ok 55 - returns the permitted device stream
+  ---
+  duration_ms: 4.6971
+  type: 'test'
+  ...
+# Subtest: propagates denied access without leaving a pending check
+ok 56 - propagates denied access without leaving a pending check
+  ---
+  duration_ms: 1.2519
+  type: 'test'
+  ...
+# Subtest: times out unanswered prompts and stops a late device stream
+ok 57 - times out unanswered prompts and stops a late device stream
+  ---
+  duration_ms: 11.9907
+  type: 'test'
+  ...
+# Subtest: camera preview requests video only after explicit selection
+ok 58 - camera preview requests video only after explicit selection
+  ---
+  duration_ms: 0.7172
+  type: 'test'
+  ...
+# Subtest: speech failures give actionable messages without submitting or exposing raw service errors
+ok 59 - speech failures give actionable messages without submitting or exposing raw service errors
+  ---
+  duration_ms: 0.7724
+  type: 'test'
+  ...
+# Subtest: leaving capture discards late recognition events before ending microphone and camera tracks
+ok 60 - leaving capture discards late recognition events before ending microphone and camera tracks
+  ---
+  duration_ms: 0.6939
+  type: 'test'
+  ...
+# Subtest: already-ended recognition and a failing track cannot prevent remaining media cleanup
+ok 61 - already-ended recognition and a failing track cannot prevent remaining media cleanup
+  ---
+  duration_ms: 0.7624
+  type: 'test'
+  ...
+# --- Running SkillBridge Web Utils Test Suite ---
+# PASS: normalizeRole trims and lowercases roles
+# PASS: isValidRole validates permitted platform roles
+# PASS: getRoleHome returns appropriate path for valid roles
+# PASS: resolveApiUrl returns fallback without crashing
+# Results: 4 passed, 0 failed
+# Subtest: src\\tests\\web-utils.test.js
+ok 12 - src\\tests\\web-utils.test.js
+  ---
+  duration_ms: 179.9105
+  type: 'test'
+  ...
+# Subtest: missing metrics stay missing while recorded zero stays zero
+ok 63 - missing metrics stay missing while recorded zero stays zero
+  ---
+  duration_ms: 17.8988
+  type: 'test'
+  ...
+# Subtest: recruitment drafts and notes are separated by account
+ok 64 - recruitment drafts and notes are separated by account
+  ---
+  duration_ms: 0.2175
+  type: 'test'
+  ...
+1..64
+# tests 64
+# suites 0
+# pass 64
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7643.0703

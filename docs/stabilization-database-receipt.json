@@ -1,0 +1,12 @@
+{
+  "startedAtUtc": "2026-12-03T09:12:29.923Z",
+  "database": "skillbridge_stabilize_f4fd8cc95aa74d48a42112089258f1ac",
+  "host": "127.0.0.1",
+  "port": 54113,
+  "originalDatabaseModified": false,
+  "offline": true,
+  "created": true,
+  "dropped": true,
+  "finishedAtUtc": "2026-12-03T09:14:29.450Z",
+  "exit": 0
+}

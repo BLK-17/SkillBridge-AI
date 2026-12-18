@@ -1,0 +1,19 @@
+npm notice run skillbridge-api@2.0.0 test:phase6
+npm notice run node --test src/tests/phase6WeakSkill.test.js
+TAP version 13
+# PHASE6_TRANSITION {"skill":"Git","skillBefore":{"confidence":0.73,"evidenceStrength":0.93,"evidenceCount":3},"skillAfter":{"confidence":0.62,"evidenceStrength":0.96,"evidenceCount":4},"jobBefore":{"status":"missing","confidence":0.73,"matchScore":4},"jobAfter":{"status":"missing","confidence":0.62,"matchScore":4},"roadmapBefore":{"priority":null,"priority_score":72},"roadmapAfter":{"priority":null,"priority_score":76}}
+# Subtest: interview weakness updates evidence, job match, roadmap priority, and copilot context
+ok 1 - interview weakness updates evidence, job match, roadmap priority, and copilot context
+  ---
+  duration_ms: 2934.0125
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4213.5249

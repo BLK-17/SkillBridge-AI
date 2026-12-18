@@ -1,0 +1,23 @@
+[
+  {
+    "provider": "Mistral",
+    "http": 200,
+    "configuredModel": "mistral-small-latest",
+    "configuredListed": true,
+    "modelCount": 53
+  },
+  {
+    "provider": "NVIDIA",
+    "http": 200,
+    "configuredModel": "meta/llama-3.1-8b-instruct",
+    "configuredListed": false,
+    "modelCount": 84
+  },
+  {
+    "candidate": "nvidia/mistral-nemo-minitron-8b-8k-instruct",
+    "probeStatus": "FAILED",
+    "http": 404,
+    "latencyMs": 398,
+    "errorType": "MODEL_UNAVAILABLE"
+  }
+]

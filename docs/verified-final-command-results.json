@@ -1,0 +1,45 @@
+[
+  {
+    "name": "regression",
+    "command": "npm run test:regression",
+    "exit": 0,
+    "seconds": 77.7,
+    "log": "docs/verified-final-regression.txt"
+  },
+  {
+    "name": "lint",
+    "command": "npm run lint",
+    "exit": 0,
+    "seconds": 13.1,
+    "log": "docs/verified-final-lint.txt"
+  },
+  {
+    "name": "build",
+    "command": "npm run build",
+    "exit": 0,
+    "log": "docs/verified-final-build.txt",
+    "initialExit": 2147483651,
+    "validation": "Successful current-source npm run build after stopping only the two owned API/web test servers; Node heap 192 MB, V8/UV/Rayon workers 1. Initial native memory failures retained in verified-build-*-memory-failure.txt."
+  },
+  {
+    "name": "production-audit",
+    "command": "npm audit --omit=dev --json",
+    "exit": 0,
+    "seconds": 4.1,
+    "log": "docs/verified-final-production-audit.txt"
+  },
+  {
+    "name": "full-audit",
+    "command": "npm audit --json",
+    "exit": 0,
+    "seconds": 3.6,
+    "log": "docs/verified-final-full-audit.txt"
+  },
+  {
+    "name": "dependencies",
+    "command": "npm ls --all",
+    "exit": 0,
+    "seconds": 2.2,
+    "log": "docs/verified-final-dependencies.txt"
+  }
+]

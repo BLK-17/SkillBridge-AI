@@ -1,0 +1,18 @@
+{
+  "startedAtUtc": "2026-10-24T08:14:51.700Z",
+  "nativeDatabaseModified": false,
+  "browserRendering": false,
+  "status": "failed",
+  "error": "ERR_ASSERTION",
+  "disposableAccountsRemoved": 2,
+  "remainingFixtureAccounts": 0,
+  "checks": [
+    "Nginx forwards API readiness",
+    "Production frontend and cached JavaScript served",
+    "Deep SPA route serves the application",
+    "Unauthenticated student access rejected",
+    "student registration, login and authenticated identity",
+    "college registration, login and authenticated identity"
+  ],
+  "finishedAtUtc": "2026-10-24T08:14:53.371Z"
+}

@@ -1,0 +1,146 @@
+TAP version 13
+# [AI] Provider failed {"provider":"Openrouter","model":"openrouter/free","status":429,"category":"RATE_LIMIT","responseKeys":["error"],"providerCode":null,"retryAfterMs":0}
+# [AI] Provider failed {"provider":"Groq","model":"llama-3.3-70b-versatile","status":503,"category":"SERVER_ERROR","responseKeys":["error"],"providerCode":null,"retryAfterMs":0}
+# [AI] Provider failed {"provider":"Nvidia","model":"nvidia-test","status":503,"category":"SERVER_ERROR","responseKeys":["error"],"providerCode":null,"retryAfterMs":0}
+# [AI] Provider failed {"provider":"Openrouter","model":"openrouter-test","status":503,"category":"SERVER_ERROR","responseKeys":["error"],"providerCode":null,"retryAfterMs":0}
+# [AI] Provider failed {"provider":"Gemini","model":"gemini-2.5-flash","status":null,"category":"UNKNOWN","responseKeys":[],"providerCode":null,"retryAfterMs":0}
+# [AI] Provider failed {"provider":"Openrouter","model":"openrouter-test","status":200,"category":"INVALID_RESPONSE","responseKeys":[],"providerCode":null,"retryAfterMs":0}
+# [AI] Provider failed {"provider":"Openrouter","model":"openrouter-test","status":null,"category":"INVALID_RESPONSE","responseKeys":[],"providerCode":null,"retryAfterMs":0}
+# Subtest: provider rotation falls back from OpenRouter to Groq
+ok 1 - provider rotation falls back from OpenRouter to Groq
+  ---
+  duration_ms: 392.2696
+  type: 'test'
+  ...
+# Subtest: provider orchestrator normalizes response shape
+ok 2 - provider orchestrator normalizes response shape
+  ---
+  duration_ms: 1.049
+  type: 'test'
+  ...
+# Subtest: provider health tracking exposes the cooldown state
+ok 3 - provider health tracking exposes the cooldown state
+  ---
+  duration_ms: 0.4466
+  type: 'test'
+  ...
+# Subtest: provider rotation excludes removed providers even in legacy configuration
+ok 4 - provider rotation excludes removed providers even in legacy configuration
+  ---
+  duration_ms: 1.9567
+  type: 'test'
+  ...
+# Subtest: OpenRouter and NVIDIA use the normalized response shape
+ok 5 - OpenRouter and NVIDIA use the normalized response shape
+  ---
+  duration_ms: 1.882
+  type: 'test'
+  ...
+# Subtest: all configured providers unavailable return a clear operational error
+ok 6 - all configured providers unavailable return a clear operational error
+  ---
+  duration_ms: 36.5057
+  type: 'test'
+  ...
+# Subtest: provider failures are classified for failover decisions
+ok 7 - provider failures are classified for failover decisions
+  ---
+  duration_ms: 0.7997
+  type: 'test'
+  ...
+# Subtest: health probes leave a bounded visible-output budget for reasoning models
+ok 8 - health probes leave a bounded visible-output budget for reasoning models
+  ---
+  duration_ms: 0.8291
+  type: 'test'
+  ...
+# Subtest: unconfigured providers do not consume the actual provider-call budget
+ok 9 - unconfigured providers do not consume the actual provider-call budget
+  ---
+  duration_ms: 1.5934
+  type: 'test'
+  ...
+# Subtest: classifier-only text and malformed JSON fall through to a usable provider
+ok 10 - classifier-only text and malformed JSON fall through to a usable provider
+  ---
+  duration_ms: 3.3
+  type: 'test'
+  ...
+# Subtest: identical concurrent generations share one request and retain no completed cache
+ok 11 - identical concurrent generations share one request and retain no completed cache
+  ---
+  duration_ms: 58.6009
+  type: 'test'
+  ...
+# Subtest: generation rejects invalid limits before any provider request
+ok 12 - generation rejects invalid limits before any provider request
+  ---
+  duration_ms: 1.3238
+  type: 'test'
+  ...
+# Subtest: health probes reject classifier responses rather than reporting conversational readiness
+ok 13 - health probes reject classifier responses rather than reporting conversational readiness
+  ---
+  duration_ms: 5.2155
+  type: 'test'
+  ...
+# Subtest: provider backoff respects standard Retry-After seconds and dates
+ok 14 - provider backoff respects standard Retry-After seconds and dates
+  ---
+  duration_ms: 3.4474
+  type: 'test'
+  ...
+# [AI] Provider failed {"provider":"Groq","model":"llama-3.3-70b-versatile","status":429,"category":"RATE_LIMIT","responseKeys":["error"],"providerCode":null,"retryAfterMs":120000}
+# [AI] Provider failed {"provider":"Groq","model":"llama-3.3-70b-versatile","status":429,"category":"QUOTA_EXHAUSTED","responseKeys":["error"],"providerCode":"insufficient_quota","retryAfterMs":0}
+# [AI] Provider failed {"provider":"Groq","model":"llama-3.3-70b-versatile","status":429,"category":"RATE_LIMIT","responseKeys":["message","type","code"],"providerCode":"1300","retryAfterMs":0}
+# Subtest: a short 429 retry uses backoff and recovers within the total call budget
+ok 15 - a short 429 retry uses backoff and recovers within the total call budget
+  ---
+  duration_ms: 258.959
+  type: 'test'
+  ...
+# Subtest: a long Retry-After does not block or spend a repeated call before provider fallback
+ok 16 - a long Retry-After does not block or spend a repeated call before provider fallback
+  ---
+  duration_ms: 2.2786
+  type: 'test'
+  ...
+# Subtest: provider classification separates missing settings, rejected credentials and exhausted quota
+ok 17 - provider classification separates missing settings, rejected credentials and exhausted quota
+  ---
+  duration_ms: 0.5031
+  type: 'test'
+  ...
+# Subtest: quota exhaustion skips repeated calls, reports quota and uses an eligible fallback
+ok 18 - quota exhaustion skips repeated calls, reports quota and uses an eligible fallback
+  ---
+  duration_ms: 2.8225
+  type: 'test'
+  ...
+# Subtest: rejected credentials and retired models enter cooldown without being reported healthy
+ok 19 - rejected credentials and retired models enter cooldown without being reported healthy
+  ---
+  duration_ms: 1.4488
+  type: 'test'
+  ...
+# Subtest: Provider top-level rate errors retain safe account diagnostics and never retry a zero allowance
+ok 20 - Provider top-level rate errors retain safe account diagnostics and never retry a zero allowance
+  ---
+  duration_ms: 3.0963
+  type: 'test'
+  ...
+# Subtest: non-JSON rate errors retain Retry-After and payment-required responses never retry
+ok 21 - non-JSON rate errors retain Retry-After and payment-required responses never retry
+  ---
+  duration_ms: 1.7748
+  type: 'test'
+  ...
+1..21
+# tests 21
+# suites 0
+# pass 21
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1130.9796

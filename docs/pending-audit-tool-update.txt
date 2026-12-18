@@ -1,0 +1,5 @@
+Collecting filelock==4.2.4
+  Downloading filelock-4.2.4-py3-none-any.whl.metadata (2.0 kB)
+Downloading filelock-4.2.4-py3-none-any.whl (162 kB)
+Installing collected packages: filelock
+Successfully installed filelock-4.2.4
