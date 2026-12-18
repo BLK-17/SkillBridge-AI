@@ -12,6 +12,15 @@ test('CodingArena implements 3-pane workspace, starter-only reset, async submiss
     assert.match(arenaSrc, /\/coding\/languages/);
     assert.match(arenaSrc, /\/coding\/submit/);
     assert.match(arenaSrc, /\/coding\/submissions\//);
+    assert.match(arenaSrc, /\/coding\/submissions\/public/);
+    assert.match(arenaSrc, /\/bookmark/);
+    assert.match(arenaSrc, /\/helpful/);
+    assert.match(arenaSrc, /\/feedback/);
+    assert.match(arenaSrc, /\/draft/);
+    assert.match(arenaSrc, /TESTCASES PASSED/);
+    assert.match(arenaSrc, /Latest Attempt:/);
+    assert.match(arenaSrc, /Latest Score:/);
+    assert.match(arenaSrc, /Back to Questions/);
     assert.match(arenaSrc, /Testcases Passed:/);
     assert.match(arenaSrc, /Testcases Executed/);
     assert.match(arenaSrc, /setLeftTab\('submissions'\)/);
@@ -28,6 +37,8 @@ test('CodingArena implements 3-pane workspace, starter-only reset, async submiss
     }
     assert.match(editorSrc, /Reset Code/);
     assert.match(editorSrc, /Next Problem/);
+    assert.match(editorSrc, /Save/);
+    assert.match(editorSrc, /Format/);
     assert.match(editorSrc, /Find/);
     assert.match(editorSrc, /Fullscreen/);
     assert.match(editorSrc, /localStorage\.setItem/);

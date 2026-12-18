@@ -1,17 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+    ChevronDown,
+    ChevronUp,
     Maximize2,
     Minimize2,
     Moon,
     Play,
     RotateCcw,
+    Save,
     Search,
     Send,
     Settings2,
     SkipForward,
     Sparkles,
     Sun,
-    Wand2
+    Wand2,
+    WrapText
 } from 'lucide-react';
 import { ActionButton, Badge } from '../UI';
 
@@ -37,6 +41,23 @@ function checkBracketBalance(source) {
     return stack.length === 0;
 }
 
+function formatBraceOrIndentCode(source, tabWidth = 2, language = 'javascript') {
+    const rawLines = String(source || '').replace(/\r\n/g, '\n').split('\n');
+    if (language === 'python' || language === 'sql') {
+        return rawLines.map((l) => l.replace(/\t/g, ' '.repeat(tabWidth)).replace(/\s+$/, '')).join('\n');
+    }
+    let depth = 0;
+    const indentStr = ' '.repeat(tabWidth);
+    return rawLines.map((line) => {
+        const trimmed = line.trim();
+        if (!trimmed) return '';
+        if (/^[}\])]/.test(trimmed)) depth = Math.max(0, depth - 1);
+        const formatted = `${indentStr.repeat(depth)}${trimmed}`;
+        if (/[{[(]\s*$/.test(trimmed) && !/^\/\//.test(trimmed)) depth += 1;
+        return formatted;
+    }).join('\n');
+}
+
 export default function CodeEditorPane({
     problem,
     language,
@@ -44,6 +65,9 @@ export default function CodeEditorPane({
     onLanguageChange,
     code,
     onCodeChange,
+    onSaveDraft,
+    savedAt = null,
+    dirty = false,
     onReset,
     onNextProblem,
     hasNextProblem = false,
@@ -61,16 +85,18 @@ export default function CodeEditorPane({
         : Object.keys(ALL_LANGUAGE_LABELS);
     const languages = problemLangs;
 
-    // Dark editor inside light application shell per Section 10 spec, toggleable by user
+    // Dark editor inside light application shell by default, toggleable by user
     const [theme, setTheme] = useState('dark');
     const [fontSize, setFontSize] = useState(13);
     const [tabSize, setTabSize] = useState(2);
+    const [wordWrap, setWordWrap] = useState(false);
     const [showSettings, setShowSettings] = useState(false);
     const [fullscreen, setFullscreen] = useState(false);
+    const [collapsed, setCollapsed] = useState(false);
     const [showFind, setShowFind] = useState(false);
     const [findText, setFindText] = useState('');
     const [replaceText, setReplaceText] = useState('');
-    const [autosaveAt, setAutosaveAt] = useState(null);
+    const [localSavedAt, setLocalSavedAt] = useState(null);
     const gutterRef = useRef(null);
     const editorRef = useRef(null);
 
@@ -89,7 +115,7 @@ export default function CodeEditorPane({
         const timer = setTimeout(() => {
             try {
                 window.localStorage.setItem(`sb:coding:${problem.slug}:${language}`, String(code || ''));
-                setAutosaveAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+                setLocalSavedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
             } catch { /* ignore storage failure */ }
         }, 300);
         return () => clearTimeout(timer);
@@ -100,10 +126,19 @@ export default function CodeEditorPane({
         onCodeChange?.(String(code || '').split(findText).join(replaceText));
     };
 
+    const handleFormat = () => {
+        onCodeChange?.(formatBraceOrIndentCode(code, tabSize, language));
+    };
+
     const indentSpaces = ' '.repeat(tabSize);
 
     const handleKeyDown = (e) => {
         const target = e.currentTarget;
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+            e.preventDefault();
+            onSaveDraft?.();
+            return;
+        }
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
             e.preventDefault();
             setShowFind((prev) => !prev);
@@ -154,6 +189,8 @@ export default function CodeEditorPane({
         }
     };
 
+    const effectiveSavedLabel = savedAt || localSavedAt;
+
     return (
         <div
             className={fullscreen
@@ -193,6 +230,24 @@ export default function CodeEditorPane({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-1.5">
+                    {onSaveDraft && (
+                        <button
+                            type="button"
+                            onClick={onSaveDraft}
+                            title="Save Draft (Ctrl+S)"
+                            className="rounded-lg border border-border bg-white px-2 py-1 text-[11px] font-medium text-ink hover:border-teal inline-flex items-center gap-1"
+                        >
+                            <Save size={12} aria-hidden="true" /> Save
+                        </button>
+                    )}
+                    <button
+                        type="button"
+                        onClick={handleFormat}
+                        title="Format code indentation"
+                        className="rounded-lg border border-border bg-white px-2 py-1 text-[11px] font-medium text-ink hover:border-teal inline-flex items-center gap-1"
+                    >
+                        <WrapText size={12} aria-hidden="true" /> Format
+                    </button>
                     <button
                         type="button"
                         onClick={() => setShowFind((prev) => !prev)}
@@ -221,7 +276,7 @@ export default function CodeEditorPane({
                     <button
                         type="button"
                         onClick={onReset}
-                        title="Reset Code to empty starter template"
+                        title="Reset Code to starter template"
                         className="rounded-lg border border-border bg-white px-2 py-1 text-[11px] font-medium text-ink hover:border-teal inline-flex items-center gap-1"
                     >
                         <RotateCcw size={12} aria-hidden="true" /> Reset Code
@@ -234,6 +289,15 @@ export default function CodeEditorPane({
                     >
                         {fullscreen ? <Minimize2 size={12} aria-hidden="true" /> : <Maximize2 size={12} aria-hidden="true" />}
                         {fullscreen ? 'Exit' : 'Fullscreen'}
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setCollapsed((prev) => !prev)}
+                        title={collapsed ? 'Expand code editor' : 'Collapse code editor'}
+                        className="rounded-lg border border-border bg-white px-2 py-1 text-[11px] font-medium text-ink hover:border-teal inline-flex items-center gap-1"
+                    >
+                        {collapsed ? <ChevronDown size={12} aria-hidden="true" /> : <ChevronUp size={12} aria-hidden="true" />}
+                        {collapsed ? 'Expand' : 'Collapse'}
                     </button>
                 </div>
             </div>
@@ -271,6 +335,14 @@ export default function CodeEditorPane({
                             <option value={4}>4 spaces</option>
                         </select>
                     </label>
+                    <label className="flex items-center gap-1.5 cursor-pointer">
+                        <input
+                            type="checkbox"
+                            checked={wordWrap}
+                            onChange={(e) => setWordWrap(e.target.checked)}
+                        />
+                        Word wrap
+                    </label>
                 </div>
             )}
 
@@ -296,45 +368,48 @@ export default function CodeEditorPane({
                 </div>
             )}
 
-            <div
-                className={`relative flex rounded-xl border overflow-hidden ${
-                    theme === 'dark' ? 'border-slate-800 bg-slate-950 text-slate-100' : 'border-border bg-white text-ink'
-                }`}
-            >
+            {!collapsed && (
                 <div
-                    ref={gutterRef}
-                    aria-hidden="true"
-                    style={{ fontSize: `${fontSize}px`, lineHeight: '1.6' }}
-                    className={`select-none px-3 py-3.5 text-right mono border-r ${
-                        theme === 'dark' ? 'border-slate-800 bg-slate-900 text-slate-500' : 'border-border bg-paper/70 text-muted'
+                    className={`relative flex rounded-xl border overflow-hidden ${
+                        theme === 'dark' ? 'border-slate-800 bg-slate-950 text-slate-100' : 'border-border bg-white text-ink'
                     }`}
                 >
-                    {Array.from({ length: lineCount }, (_, idx) => (
-                        <div key={idx + 1}>{idx + 1}</div>
-                    ))}
+                    <div
+                        ref={gutterRef}
+                        aria-hidden="true"
+                        style={{ fontSize: `${fontSize}px`, lineHeight: '1.6' }}
+                        className={`select-none px-3 py-3.5 text-right mono border-r ${
+                            theme === 'dark' ? 'border-slate-800 bg-slate-900 text-slate-500' : 'border-border bg-paper/70 text-muted'
+                        }`}
+                    >
+                        {Array.from({ length: lineCount }, (_, idx) => (
+                            <div key={idx + 1}>{idx + 1}</div>
+                        ))}
+                    </div>
+                    <textarea
+                        ref={editorRef}
+                        aria-label="Code editor"
+                        spellCheck={false}
+                        rows={fullscreen ? 22 : 14}
+                        value={code}
+                        style={{ fontSize: `${fontSize}px`, lineHeight: '1.6' }}
+                        onScroll={(e) => {
+                            if (gutterRef.current) gutterRef.current.scrollTop = e.currentTarget.scrollTop;
+                        }}
+                        onChange={(e) => onCodeChange?.(e.target.value)}
+                        onKeyDown={handleKeyDown}
+                        className={`w-full resize-y bg-transparent p-3.5 mono focus:outline-none ${
+                            wordWrap ? 'whitespace-pre-wrap' : 'whitespace-pre'
+                        } ${theme === 'dark' ? 'text-slate-100' : 'text-ink'}`}
+                    />
                 </div>
-                <textarea
-                    ref={editorRef}
-                    aria-label="Code editor"
-                    spellCheck={false}
-                    rows={fullscreen ? 22 : 14}
-                    value={code}
-                    style={{ fontSize: `${fontSize}px`, lineHeight: '1.6' }}
-                    onScroll={(e) => {
-                        if (gutterRef.current) gutterRef.current.scrollTop = e.currentTarget.scrollTop;
-                    }}
-                    onChange={(e) => onCodeChange?.(e.target.value)}
-                    onKeyDown={handleKeyDown}
-                    className={`w-full resize-y bg-transparent p-3.5 mono focus:outline-none ${
-                        theme === 'dark' ? 'text-slate-100' : 'text-ink'
-                    }`}
-                />
-            </div>
+            )}
 
             <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-3 text-[11px] text-muted">
-                    {autosaveAt && <span>Saved {autosaveAt}</span>}
-                    <span className="hidden sm:inline">Ctrl+Enter to Run · Ctrl+F Find</span>
+                <div className="flex items-center gap-2.5 text-[11px] text-muted">
+                    {effectiveSavedLabel && <span>Saved {effectiveSavedLabel}</span>}
+                    {dirty && <span className="text-amber font-medium">Unsaved draft</span>}
+                    <span className="hidden sm:inline">Ctrl+S Save · Ctrl+Enter Run · Ctrl+F Find</span>
                 </div>
 
                 <div className="flex flex-wrap gap-2">
