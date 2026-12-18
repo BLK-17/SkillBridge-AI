@@ -14,6 +14,7 @@ import {
     History,
     MessageSquarePlus,
     Plus,
+    RefreshCw,
     RotateCcw,
     Search,
     Share2,
@@ -69,8 +70,32 @@ const EXT_BY_LANGUAGE = {
     sql: 'sql',
     c: 'c',
     cpp: 'cpp',
-    java: 'java'
+    java: 'java',
+    csharp: 'cs',
+    go: 'go',
+    rust: 'rs',
+    kotlin: 'kt',
+    ruby: 'rb',
+    php: 'php',
+    swift: 'swift',
+    r: 'r',
+    bash: 'sh'
 };
+
+function formatMemoryKb(memKb, measured) {
+    if (measured === false || memKb === null || memKb === undefined || Number(memKb) <= 0) {
+        return 'Unavailable';
+    }
+    return `${memKb} KB`;
+}
+
+function createIdempotencyKey(prefix = 'sb') {
+    const webCrypto = typeof globalThis !== 'undefined' ? globalThis.crypto : null;
+    if (webCrypto && typeof webCrypto.randomUUID === 'function') {
+        return webCrypto.randomUUID();
+    }
+    return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
 
 const SUPERSCRIPTS = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻' };
 
@@ -136,6 +161,8 @@ export default function CodingArena() {
     const [recommendedOnly, setRecommendedOnly] = useState(false);
     const [sortBy, setSortBy] = useState('order');
     const [page, setPage] = useState(1);
+    const [pageSize, setPageSize] = useState(20);
+    const [hubLoading, setHubLoading] = useState(false);
 
     const [languageCapabilities, setLanguageCapabilities] = useState([]);
     const [activeProblem, setActiveProblem] = useState(null);
@@ -147,6 +174,8 @@ export default function CodingArena() {
     const [runResult, setRunResult] = useState(null);
     const [activeSubmission, setActiveSubmission] = useState(null);
     const [inspectedSubmission, setInspectedSubmission] = useState(null);
+    const [compareIds, setCompareIds] = useState([]);
+    const [compareOpen, setCompareOpen] = useState(false);
 
     const [showFeedback, setShowFeedback] = useState(false);
     const [feedbackCategory, setFeedbackCategory] = useState('unclear_description');
@@ -178,6 +207,7 @@ export default function CodingArena() {
     }, []);
 
     const fetchCatalog = useCallback(async () => {
+        setHubLoading(true);
         try {
             const params = new URLSearchParams();
             if (searchText.trim()) params.set('search', searchText.trim());
@@ -189,15 +219,17 @@ export default function CodingArena() {
             if (recommendedOnly) params.set('recommended', 'true');
             if (sortBy !== 'order') params.set('sort', sortBy);
             params.set('page', String(page));
-            params.set('limit', '20');
+            params.set('limit', String(pageSize));
             const res = await api(`/coding/problems?${params.toString()}`);
             setProblems(Array.isArray(res?.problems) ? res.problems : []);
             if (res?.overview) setOverview(res.overview);
             if (res?.pagination) setPagination(res.pagination);
         } catch (err) {
             setToast({ variant: 'error', message: err?.message || 'Unable to load coding catalog.' });
+        } finally {
+            setHubLoading(false);
         }
-    }, [bookmarkedOnly, companyFilter, difficultyFilter, page, recommendedOnly, searchText, sortBy, statusFilter, topicFilter]);
+    }, [bookmarkedOnly, companyFilter, difficultyFilter, page, pageSize, recommendedOnly, searchText, sortBy, statusFilter, topicFilter]);
 
     const refreshSecondary = useCallback(async (slugForPublic = null) => {
         const targetSlug = slugForPublic || activeProblem?.slug || '';
@@ -487,14 +519,17 @@ export default function CodingArena() {
         setLeftTab('submissions');
         setSubmissionsScope('mine');
         setSubmitting(true);
+        const idemKey = createIdempotencyKey('sb-sub');
         try {
             const res = await api('/coding/submit', {
                 method: 'POST',
+                headers: { 'Idempotency-Key': idemKey },
                 body: {
                     slug: activeProblem.slug,
                     language,
                     code,
-                    async: true
+                    async: true,
+                    idempotencyKey: idemKey
                 }
             });
             const initial = {
@@ -507,6 +542,8 @@ export default function CodingArena() {
                 executedCount: res.executedCount ?? 0,
                 totalCount: res.totalCount || activeProblem.totalEvaluationCases || 15,
                 progressPct: res.progressPct ?? 0,
+                memoryKb: res.memoryKb ?? null,
+                memoryMeasured: Boolean(res.memoryMeasured),
                 runtimeVersion: res.runtimeVersion
             };
             setActiveSubmission(initial);
@@ -518,6 +555,61 @@ export default function CodingArena() {
             setSubmitting(false);
             setToast({ variant: 'error', message: err?.message || 'Submission failed.' });
         }
+    };
+
+    const handleCancelSubmission = async (subId) => {
+        if (!subId) return;
+        try {
+            await api(`/coding/submissions/${subId}/cancel`, { method: 'POST' });
+            try { window.localStorage.removeItem('sb:activeSubmissionId'); } catch { /* ignore */ }
+            setSubmitting(false);
+            setActiveSubmission((prev) => (prev && prev.submissionId === subId ? { ...prev, status: 'cancelled', verdict: 'cancelled', progressPct: 100 } : prev));
+            await refreshSecondary(activeProblem?.slug);
+            setToast({ variant: 'info', message: 'Submission cancelled cleanly.' });
+        } catch (err) {
+            setToast({ variant: 'error', message: err?.message || 'Unable to cancel submission.' });
+        }
+    };
+
+    const handleRetrySubmission = async (subId) => {
+        if (!subId || submitting) return;
+        setSubmitting(true);
+        const idemKey = createIdempotencyKey('sb-retry');
+        try {
+            const res = await api(`/coding/submissions/${subId}/retry`, {
+                method: 'POST',
+                headers: { 'Idempotency-Key': idemKey },
+                body: { idempotencyKey: idemKey }
+            });
+            setActiveSubmission({
+                submissionId: res.submissionId,
+                slug: activeProblem?.slug,
+                language: res.submission?.language || language,
+                status: res.status || 'queued',
+                verdict: res.verdict || 'queued',
+                passedCount: 0,
+                executedCount: 0,
+                totalCount: res.totalCount || activeProblem?.totalEvaluationCases || 15,
+                progressPct: 0,
+                runtimeVersion: res.runtimeVersion
+            });
+            if (res.submissionId) {
+                try { window.localStorage.setItem('sb:activeSubmissionId', res.submissionId); } catch { /* ignore */ }
+                setTimeout(() => pollSubmissionStatus(res.submissionId), 150);
+            }
+            setToast({ variant: 'info', message: 'Retrying submission against evaluation suite.' });
+        } catch (err) {
+            setSubmitting(false);
+            setToast({ variant: 'error', message: err?.message || 'Unable to retry submission.' });
+        }
+    };
+
+    const toggleCompareSelection = (subId) => {
+        setCompareIds((prev) => {
+            if (prev.includes(subId)) return prev.filter((id) => id !== subId);
+            if (prev.length >= 2) return [prev[1], subId];
+            return [...prev, subId];
+        });
     };
 
     const requestHint = async () => {
@@ -887,9 +979,19 @@ export default function CodingArena() {
 
                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted pt-1">
                             <span>
-                                Page {pagination.page} of {pagination.totalPages} · {pagination.total} questions
+                                {hubLoading ? 'Refreshing problem catalog… · ' : ''}Page {pagination.page} of {pagination.totalPages} · {pagination.total} questions
                             </span>
-                            <div className="flex items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <select
+                                    aria-label="Questions per page"
+                                    value={pageSize}
+                                    onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}
+                                    className="rounded-lg border border-border bg-white px-2 py-1 text-xs text-ink"
+                                >
+                                    <option value={10}>10 / page</option>
+                                    <option value={20}>20 / page</option>
+                                    <option value={50}>50 / page</option>
+                                </select>
                                 <ActionButton
                                     type="button"
                                     size="sm"
@@ -1162,10 +1264,18 @@ export default function CodingArena() {
                                                             <Badge variant="slate">{activeSubmission.runtimeVersion}</Badge>
                                                         )}
                                                     </div>
-                                                    {isTerminalActive && (
+                                                    {isTerminalActive ? (
                                                         <span className="mono text-[11px] text-muted">
-                                                            {activeSubmission.runtimeMs ?? 0} ms · {activeSubmission.memoryKb ?? 0} KB
+                                                            {activeSubmission.runtimeMs ?? 0} ms · {formatMemoryKb(activeSubmission.memoryKb, activeSubmission.memoryMeasured)}
                                                         </span>
+                                                    ) : (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleCancelSubmission(activeSubmission.submissionId)}
+                                                            className="rounded-lg border border-coral/40 bg-white px-2.5 py-1 text-[11px] font-semibold text-coral hover:bg-coralLight/50"
+                                                        >
+                                                            Cancel
+                                                        </button>
                                                     )}
                                                 </div>
 
@@ -1189,25 +1299,32 @@ export default function CodingArena() {
                                             </div>
                                         )}
 
-                                        <div className="flex items-center gap-2">
-                                            <button
-                                                type="button"
-                                                onClick={() => setSubmissionsScope('mine')}
-                                                className={`rounded-lg px-2.5 py-1 text-xs font-semibold border ${
-                                                    submissionsScope === 'mine' ? 'border-teal bg-tealLight/60 text-teal' : 'border-border bg-white text-ink-soft'
-                                                }`}
-                                            >
-                                                Your Submissions ({problemSubmissions.length})
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => setSubmissionsScope('public')}
-                                                className={`rounded-lg px-2.5 py-1 text-xs font-semibold border ${
-                                                    submissionsScope === 'public' ? 'border-teal bg-tealLight/60 text-teal' : 'border-border bg-white text-ink-soft'
-                                                }`}
-                                            >
-                                                Public Submissions ({publicSubmissions.length})
-                                            </button>
+                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                            <div className="flex items-center gap-2">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setSubmissionsScope('mine')}
+                                                    className={`rounded-lg px-2.5 py-1 text-xs font-semibold border ${
+                                                        submissionsScope === 'mine' ? 'border-teal bg-tealLight/60 text-teal' : 'border-border bg-white text-ink-soft'
+                                                    }`}
+                                                >
+                                                    Your Submissions ({problemSubmissions.length})
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setSubmissionsScope('public')}
+                                                    className={`rounded-lg px-2.5 py-1 text-xs font-semibold border ${
+                                                        submissionsScope === 'public' ? 'border-teal bg-tealLight/60 text-teal' : 'border-border bg-white text-ink-soft'
+                                                    }`}
+                                                >
+                                                    Public Submissions ({publicSubmissions.length})
+                                                </button>
+                                            </div>
+                                            {submissionsScope === 'mine' && compareIds.length === 2 && (
+                                                <ActionButton type="button" size="sm" variant="outline" onClick={() => setCompareOpen(true)}>
+                                                    Compare Attempts (2)
+                                                </ActionButton>
+                                            )}
                                         </div>
 
                                         <div className="overflow-x-auto rounded-xl border border-border">
@@ -1242,7 +1359,7 @@ export default function CodingArena() {
                                                                         {row.author_alias && <span className="block text-[10px]">by {row.author_alias}</span>}
                                                                     </td>
                                                                     <td className="py-2 px-2.5 mono">{row.runtime_ms ?? 0} ms</td>
-                                                                    <td className="py-2 px-2.5 mono">{row.memory_kb ?? 0} KB</td>
+                                                                    <td className="py-2 px-2.5 mono">{formatMemoryKb(row.memory_kb, row.memory_measured)}</td>
                                                                     <td className="py-2 px-2.5 font-medium">{row.language}</td>
                                                                     <td className="py-2 px-2.5">
                                                                         <Badge variant={verdictKey === 'accepted' ? 'default' : 'coral'}>
@@ -1307,6 +1424,30 @@ export default function CodingArena() {
                                                                             >
                                                                                 <Download size={12} aria-hidden="true" />
                                                                             </button>
+                                                                            {submissionsScope === 'mine' && (
+                                                                                <>
+                                                                                    <button
+                                                                                        type="button"
+                                                                                        title="Retry submission"
+                                                                                        aria-label="Retry submission"
+                                                                                        onClick={() => handleRetrySubmission(row.id)}
+                                                                                        className="p-1 rounded border border-border hover:border-teal text-ink-soft"
+                                                                                    >
+                                                                                        <RefreshCw size={12} aria-hidden="true" />
+                                                                                    </button>
+                                                                                    <button
+                                                                                        type="button"
+                                                                                        title={compareIds.includes(row.id) ? 'Remove from comparison' : 'Select attempt to compare (pick 2)'}
+                                                                                        aria-label="Select attempt to compare"
+                                                                                        onClick={() => toggleCompareSelection(row.id)}
+                                                                                        className={`px-1.5 py-0.5 rounded border text-[10px] font-semibold ${
+                                                                                            compareIds.includes(row.id) ? 'border-teal bg-tealLight/60 text-teal' : 'border-border text-muted hover:border-teal'
+                                                                                        }`}
+                                                                                    >
+                                                                                        Cmp
+                                                                                    </button>
+                                                                                </>
+                                                                            )}
                                                                             {submissionsScope === 'mine' && row.status === 'accepted' && (
                                                                                 <button
                                                                                     type="button"
@@ -1507,7 +1648,7 @@ export default function CodingArena() {
                                                     </span>
                                                 </div>
                                                 <span className="mono text-xs text-muted">
-                                                    {runResult.runtimeMs} ms · {runResult.memoryKb || 0} KB
+                                                    {runResult.runtimeMs} ms · {formatMemoryKb(runResult.memoryKb, runResult.memoryMeasured)}
                                                 </span>
                                             </div>
 
@@ -1585,7 +1726,7 @@ export default function CodingArena() {
                             <Badge variant="slate">{inspectedSubmission.language}</Badge>
                             {inspectedSubmission.runtimeVersion && <Badge variant="slate">{inspectedSubmission.runtimeVersion}</Badge>}
                             <Badge variant="slate">Passed {inspectedSubmission.passedCount}/{inspectedSubmission.totalCount}</Badge>
-                            <Badge variant="slate">{inspectedSubmission.runtimeMs ?? 0} ms · {inspectedSubmission.memoryKb ?? 0} KB</Badge>
+                            <Badge variant="slate">{inspectedSubmission.runtimeMs ?? 0} ms · {formatMemoryKb(inspectedSubmission.memoryKb, inspectedSubmission.memoryMeasured)}</Badge>
                         </div>
 
                         {inspectedSubmission.error && (
@@ -1597,6 +1738,46 @@ export default function CodingArena() {
                         <pre className="mono text-xs bg-slate-950 text-slate-100 p-3.5 rounded-xl overflow-x-auto whitespace-pre">
                             {inspectedSubmission.code}
                         </pre>
+                    </div>
+                </div>
+            )}
+            {/* Compare Two Attempts Modal */}
+            {compareOpen && compareIds.length === 2 && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+                    <div className="w-full max-w-4xl rounded-2xl border border-border bg-white p-5 shadow-xl space-y-4 max-h-[85vh] overflow-y-auto">
+                        <div className="flex items-center justify-between gap-2">
+                            <h3 className="text-base font-bold text-ink">Compare Attempts</h3>
+                            <button
+                                type="button"
+                                aria-label="Close comparison modal"
+                                onClick={() => setCompareOpen(false)}
+                                className="rounded-lg border border-border p-1.5 text-muted hover:text-ink"
+                            >
+                                <X size={16} />
+                            </button>
+                        </div>
+                        <div className="grid gap-4 md:grid-cols-2">
+                            {compareIds.map((cid, idx) => {
+                                const item = submissions.find((s) => s.id === cid);
+                                if (!item) return null;
+                                return (
+                                    <div key={cid} className="rounded-xl border border-border p-3 space-y-2 bg-paper/40">
+                                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                                            <span className="font-semibold text-ink">Attempt #{idx + 1} · {item.language}</span>
+                                            <Badge variant={item.status === 'accepted' ? 'default' : 'coral'}>
+                                                {VERDICT_LABELS[item.verdict || item.status] || item.status}
+                                            </Badge>
+                                        </div>
+                                        <div className="mono text-[11px] text-muted">
+                                            Passed {item.passed_count ?? 0}/{item.total_count ?? 0} · {item.runtime_ms ?? 0} ms · {formatMemoryKb(item.memory_kb, item.memory_measured)}
+                                        </div>
+                                        <pre className="mono text-[11px] bg-slate-950 text-slate-100 p-3 rounded-lg overflow-x-auto max-h-64 whitespace-pre">
+                                            {item.code || '// View submission details to inspect source'}
+                                        </pre>
+                                    </div>
+                                );
+                            })}
+                        </div>
                     </div>
                 </div>
             )}

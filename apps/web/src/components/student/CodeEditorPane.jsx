@@ -26,7 +26,16 @@ const ALL_LANGUAGE_LABELS = {
     java: 'Java (JDK)',
     javascript: 'JavaScript (Node 22)',
     typescript: 'TypeScript',
-    sql: 'SQL (SQLite Isolated)'
+    sql: 'SQL (SQLite Isolated)',
+    csharp: 'C# (.NET SDK)',
+    go: 'Go',
+    rust: 'Rust',
+    kotlin: 'Kotlin (JVM)',
+    ruby: 'Ruby',
+    php: 'PHP CLI',
+    swift: 'Swift',
+    r: 'R (Rscript)',
+    bash: 'Bash'
 };
 
 function checkBracketBalance(source) {

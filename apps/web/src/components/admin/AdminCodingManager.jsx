@@ -9,6 +9,7 @@ export default function AdminCodingManager() {
     const [testCases, setTestCases] = useState([]);
     const [analytics, setAnalytics] = useState(null);
     const [workerHealth, setWorkerHealth] = useState(null);
+    const [feedbackItems, setFeedbackItems] = useState([]);
     const [toast, setToast] = useState(null);
     const [busyAction, setBusyAction] = useState(false);
 
@@ -23,15 +24,17 @@ export default function AdminCodingManager() {
 
     const loadAdminData = useCallback(async () => {
         try {
-            const [pRes, aRes, wRes] = await Promise.all([
+            const [pRes, aRes, wRes, fRes] = await Promise.all([
                 api('/coding/admin/problems'),
                 api('/coding/admin/analytics'),
-                api('/coding/workers/health').catch(() => null)
+                api('/coding/workers/health').catch(() => null),
+                api('/coding/admin/feedback').catch(() => ({ feedback: [] }))
             ]);
             const list = Array.isArray(pRes?.problems) ? pRes.problems : [];
             setProblems(list);
             setAnalytics(aRes || null);
             setWorkerHealth(wRes || null);
+            setFeedbackItems(Array.isArray(fRes?.feedback) ? fRes.feedback : []);
             if (!selectedSlug && list.length) {
                 setSelectedSlug(list[0].slug);
             }
@@ -200,6 +203,11 @@ export default function AdminCodingManager() {
                     <p className="text-xl font-bold text-ink">
                         {workerHealth?.queue ? `${workerHealth.queue.activeCount}/${workerHealth.queue.maxConcurrency} Active` : 'Ready'}
                     </p>
+                    {workerHealth?.durableJobs && (
+                        <p className="text-[11px] text-muted mt-0.5">
+                            PG Jobs: {workerHealth.durableJobs.queued ?? 0} queued · {workerHealth.durableJobs.processing ?? 0} running · {workerHealth.durableJobs.dead_letter ?? 0} dead-letter
+                        </p>
+                    )}
                 </Card>
             </div>
 
@@ -244,6 +252,9 @@ export default function AdminCodingManager() {
                                     </div>
                                     <p className="text-[11px] text-muted mt-1">
                                         Samples: {p.public_cases_count ?? 0} · Private: {p.hidden_cases_count ?? 0} · Subs: {p.submissions_count ?? 0}
+                                        {(p.public_cases_count ?? 0) < 3 && (
+                                            <span className="ml-1.5 text-amber font-semibold">(&lt;3 samples)</span>
+                                        )}
                                     </p>
                                 </button>
                             ))}
@@ -328,6 +339,27 @@ export default function AdminCodingManager() {
                     )}
                 </div>
             </div>
+
+            {feedbackItems.length > 0 && (
+                <Card className="space-y-2.5">
+                    <h3 className="text-sm font-semibold text-ink">Student Problem Feedback Inbox ({feedbackItems.length})</h3>
+                    <div className="space-y-2 max-h-60 overflow-y-auto">
+                        {feedbackItems.map((fb) => (
+                            <div key={fb.id} className="rounded-xl border border-border p-3 text-xs bg-paper/40 flex flex-wrap items-start justify-between gap-2">
+                                <div className="space-y-0.5">
+                                    <div className="flex items-center gap-2">
+                                        <span className="font-semibold text-ink">{fb.title || fb.slug}</span>
+                                        <Badge variant="amber">{fb.category}</Badge>
+                                        <Badge variant="slate">{fb.status}</Badge>
+                                    </div>
+                                    <p className="text-ink-soft">{fb.message}</p>
+                                </div>
+                                <span className="text-[11px] text-muted">{fb.created_at ? new Date(fb.created_at).toLocaleDateString() : ''}</span>
+                            </div>
+                        ))}
+                    </div>
+                </Card>
+            )}
         </div>
     );
 }
