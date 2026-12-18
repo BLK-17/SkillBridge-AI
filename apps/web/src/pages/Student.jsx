@@ -96,6 +96,12 @@ const GamificationCenter = lazy(() => import('../components/student/Gamification
 const NotificationsCenter = lazy(() => import('../components/NotificationsCenter'));
 const SupportTicketsPanel = lazy(() => import('../components/SupportTicketsPanel'));
 
+const SELF_CONTAINED_SECTIONS = new Set([
+  'enrollment', 'reports', 'goals', 'recommendations', 'mentor-ai',
+  'resume-studio', 'interview-analytics', 'coding', 'jobs', 'github',
+  'certificates', 'gamification', 'notifications', 'support'
+]);
+
 export default function Student(props) {
   return <Suspense fallback={<div role="status" className="p-6">Loading workspace...</div>}><StudentPage {...props} /></Suspense>;
 }
@@ -568,10 +574,14 @@ function StudentPage({
    */
 
   const initialise = useEventCallback(async () => {
+    if (SELF_CONTAINED_SECTIONS.has(section)) {
+      setLoading(false);
+      return;
+    }
     const student = await loadStudent();
     if (student) await loadIntelligence(student);
   });
-  useEffect(() => { initialise(); }, [initialise]);
+  useEffect(() => { initialise(); }, [initialise, section]);
 
 
   /*
