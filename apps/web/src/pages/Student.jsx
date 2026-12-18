@@ -1272,6 +1272,33 @@ function StudentPage({
   }
 
 
+  if (section === 'enrollment') return <EnrollmentCenter role="student" />;
+  if (section === 'reports') return <div className="p-6 lg:p-10 max-w-6xl"><ReportExportCenter role="student" /></div>;
+  if (section === 'goals') return <LearningGoalsPanel />;
+  if (section === 'recommendations') return <RecommendationsPanel />;
+  if (section === 'mentor-ai') return <CareerMentorPanel />;
+  if (section === 'resume-studio') return <ResumeBuilderStudio />;
+  if (section === 'interview-analytics') {
+    return (
+      <div className="p-6 lg:p-10 max-w-6xl space-y-6">
+        <Header
+          eyebrow="AI Interview Platform"
+          title="Video Rehearsal & Interview Performance Analytics"
+          description="Practice with an opt-in local video mirror, inspect score progression, and download session PDF reports."
+        />
+        <VideoPracticePanel />
+        <InterviewAnalyticsPanel />
+      </div>
+    );
+  }
+  if (section === 'coding') return <CodingArena />;
+  if (section === 'jobs') return <JobMarketplace />;
+  if (section === 'github') return <GitHubPortfolioHub />;
+  if (section === 'certificates') return <CertificatesHub />;
+  if (section === 'gamification') return <GamificationCenter />;
+  if (section === 'notifications') return <NotificationsCenter />;
+  if (section === 'support') return <SupportTicketsPanel />;
+
   /*
    * =========================================
    * FAILED PROFILE
@@ -1326,32 +1353,6 @@ function StudentPage({
    * =========================================
    */
 
-  if (section === 'enrollment') return <EnrollmentCenter role="student" />;
-  if (section === 'reports') return <div className="p-6 lg:p-10 max-w-6xl"><ReportExportCenter role="student" /></div>;
-  if (section === 'goals') return <LearningGoalsPanel />;
-  if (section === 'recommendations') return <RecommendationsPanel />;
-  if (section === 'mentor-ai') return <CareerMentorPanel />;
-  if (section === 'resume-studio') return <ResumeBuilderStudio />;
-  if (section === 'interview-analytics') {
-    return (
-      <div className="p-6 lg:p-10 max-w-6xl space-y-6">
-        <Header
-          eyebrow="AI Interview Platform"
-          title="Video Rehearsal & Interview Performance Analytics"
-          description="Practice with an opt-in local video mirror, inspect score progression, and download session PDF reports."
-        />
-        <VideoPracticePanel />
-        <InterviewAnalyticsPanel />
-      </div>
-    );
-  }
-  if (section === 'coding') return <CodingArena />;
-  if (section === 'jobs') return <JobMarketplace />;
-  if (section === 'github') return <GitHubPortfolioHub />;
-  if (section === 'certificates') return <CertificatesHub />;
-  if (section === 'gamification') return <GamificationCenter />;
-  if (section === 'notifications') return <NotificationsCenter />;
-  if (section === 'support') return <SupportTicketsPanel />;
   if (section === 'profile') {
 
     return (

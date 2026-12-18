@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Activity, Cpu, LifeBuoy, Megaphone, ShieldCheck, Users } from 'lucide-react';
+import { Activity, Code2, Cpu, LifeBuoy, Megaphone, ShieldCheck, Users } from 'lucide-react';
 import { api } from '../lib/api';
 import { ActionButton, Badge, Card, DataTable, FormField, Header, MetricGrid, Tabs, ToastBanner } from '../components/UI';
 import NotificationsCenter from '../components/NotificationsCenter';
 import SupportTicketsPanel from '../components/SupportTicketsPanel';
+import AdminCodingManager from '../components/admin/AdminCodingManager';
 
 export default function Admin({ section = 'overview' }) {
     const [tab, setTab] = useState('overview');
@@ -118,6 +119,7 @@ export default function Admin({ section = 'overview' }) {
                 items={[
                     { key: 'overview', label: 'Platform & Content', icon: Megaphone },
                     { key: 'users', label: `Users (${users.length})`, icon: Users },
+                    { key: 'coding', label: 'Coding Judge & Hidden Tests', icon: Code2 },
                     { key: 'ai', label: 'AI Usage Dashboard', icon: Cpu },
                     { key: 'tickets', label: `Support Tickets (${tickets.length})`, icon: LifeBuoy }
                 ]}
@@ -187,6 +189,8 @@ export default function Admin({ section = 'overview' }) {
                     />
                 </Card>
             )}
+
+            {tab === 'coding' && <AdminCodingManager />}
 
             {tab === 'ai' && (
                 <Card className="space-y-4">

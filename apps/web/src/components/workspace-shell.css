@@ -513,9 +513,16 @@
     }
 }
 
-@media (max-width: 400px) {
+@media (max-width: 420px) {
+    .workspace-topbar {
+        padding: 0 12px;
+        gap: 6px;
+        overflow: hidden;
+    }
+
     .workspace-topbar > div > span,
-    .workspace-topbar > div > svg {
+    .workspace-topbar > div > svg,
+    .workspace-top-link {
         display: none;
     }
 }

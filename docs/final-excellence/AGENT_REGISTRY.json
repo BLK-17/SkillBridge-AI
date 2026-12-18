@@ -1,0 +1,53 @@
+{
+  "version": "3.0.0-rc.1",
+  "baseCommit": "e51d34d",
+  "agents": [
+    {
+      "id": "AGENT-00",
+      "role": "Master Orchestrator",
+      "branch": "swarm/v3-integration",
+      "status": "completed",
+      "notes": "Coordinated dependency-aware execution across 3 worktrees respecting 938 MB free RAM & remaining credits."
+    },
+    {
+      "id": "AGENT-01",
+      "role": "AI Reliability Engineer",
+      "branch": "swarm/v3-ai",
+      "commit": "ce1629f",
+      "status": "verified",
+      "testEvidence": "33/33 aiEngine+provider tests pass; provider-health.js 4/4 HTTP 200"
+    },
+    {
+      "id": "AGENT-03",
+      "role": "Coding Judge Infrastructure Engineer",
+      "branch": "swarm/v3-judge",
+      "commit": "f15be62",
+      "status": "verified_with_host_limitation",
+      "notes": "Python, JS, TS, SQL verified live; C, C++, Java return infrastructure_unavailable because gcc/g++/javac absent on host."
+    },
+    {
+      "id": "AGENT-04",
+      "role": "Hidden Test Case Engine Engineer",
+      "branch": "swarm/v3-judge",
+      "commit": "f15be62",
+      "status": "verified",
+      "testEvidence": "120/120 reference tests pass; hidden confidentiality, Run-vs-Submit, and admin validation verified."
+    },
+    {
+      "id": "AGENT-02/05/12/13",
+      "role": "Coding Arena UI, Design, Admin & i18n Engineers",
+      "branch": "swarm/v3-ui",
+      "commit": "c0f322b",
+      "status": "verified",
+      "testEvidence": "ESLint 0 warnings, coding-arena.test.js pass, Vite build clean, responsive 360/768/1440 verified in browser."
+    },
+    {
+      "id": "AGENT-14/15/16/17",
+      "role": "Integration, Performance, QA & Release",
+      "branch": "swarm/v3-integration",
+      "commit": "7f3d240",
+      "status": "verified",
+      "testEvidence": "Migration 029 idempotent; browser QA 0 console errors; API/DB p50/p95/p99 measured."
+    }
+  ]
+}

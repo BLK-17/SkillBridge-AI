@@ -1,14 +1,15 @@
-# SkillBridge AI v2.1.0-rc.1 — Release Notes
+# SkillBridge AI v3.0.0-rc.1 — Release Notes
 
-**Branch:** `swarm/integration` (Release Candidate — awaiting owner CI/dependency merge on `main`)  
+**Branch:** `swarm/v3-integration` (Branched cleanly off `main` `e51d34d` / PR #1)  
 **Date:** 2026-12-18
 
 ## Highlights
-1. **Complete Multi-Portal Expansion:** Added dedicated modules across Students (Learning Goals, Recommendations, Resume & ATS Studio, Video Interview Analytics, Coding Arena, Job Marketplace, GitHub Portfolio, QR Certificates, Gamification), Colleges (Placement Drives, Company Partners), Industry (Recruiter Pipeline, Workforce Analytics, Talent Discovery), and Super Admin Governance.
-2. **Fault-Tolerant AI & SSE Streaming:** Added task-based model routing across Groq, NVIDIA NIM, OpenRouter, and Gemini (with automatic fallback on `404 MODEL_UNAVAILABLE`), real-time SSE token streaming, context compaction, quality evaluation, and token telemetry.
-3. **Zero-Dependency Exports & 4-Language Support:** Built native PDF 1.4, formula-safe CSV, and OOXML `.xlsx` report exporters alongside full UI & report localization in English (`en`), Telugu (`te`), Hindi (`hi`), and Marathi (`mr`).
-4. **Database & Runtime Performance:** Added 25+ targeted PostgreSQL composite/partial indexes, `background_jobs` queue, transactional retry wrapper, LRU tag cache, HTTP latency headers, and Vite vendor chunking.
+1. **4 / 4 Live AI Provider Reliability:** Upgraded Gemini & OpenRouter defaults (`gemini-3.5-flash-lite`, `openrouter/free`), added `closed -> open -> half_open` circuit breaker recovery and jittered backoff, added `POST /api/ai/engine/coding-explain`, and verified Groq (`867ms`), NVIDIA (`2503ms`), OpenRouter (`3140ms`), and Gemini (`1367ms`) all returning live `HTTP 200`.
+2. **Process-Isolated 7-Language Coding Judge & Hidden Tests:** Replaced in-process JS evaluation with spawned worker subprocesses, added isolated `:memory:` SQLite SQL assessment execution, added 8 canonical problems x 15 oracle-verified test cases (`120` total: `3` public + `12` hidden), enforced strict hidden test confidentiality (`aggregateOnlyResults` option included), and added `AdminCodingManager` with pre-publish reference checks and AI oracle-verified test synthesis.
+3. **Coding Arena UX & Mobile Responsiveness:** Added synchronized line numbers, Find & Replace, theme/font controls, autosave, fullscreen mode, Custom Input console, AI Code Walkthrough, fixed direct self-contained student routing (`Student.jsx`), and resolved `360px` mobile header overflow (`workspace-shell.css`).
 
-## Known Operational Notes / Pre-Release Gates
-- **Owner-Managed Exclusions:** CI workflow definitions (`.github/workflows/ci.yml`) and dependency security updates (`package.json` / `package-lock.json`) were strictly untouched per project governance. Wait for owner CI remediation integration before merging to `main` or publishing production releases.
-- **AI Provider Keys Check:** Live probe during QA verified OpenRouter (`nvidia/nemotron-3.5-super-vl:free`) returned HTTP 200 (1792ms); Groq (`401`), NVIDIA (`403`), and Gemini `gemini-2.5-flash` (`404`) failed in the local `.env` credential probe, exercising failover & fallback handling. Supply active keys in production `.env` for all desired providers.
+## Verification Summary & Known Limitations
+- **Automated Tests (`7f3d240`):** `383 / 383` passed (`219/219` API across 42 files + `164/164` Web across 38 files), ESLint `0` warnings, API syntax `135/135`, contract typecheck exit `0`, Vite build exit `0`, `npm audit` exit `0`.
+- **Browser QA:** Verified at `360x800`, `768x1024`, and `1440x900` with `0` console errors and `0px` horizontal overflow.
+- **Explicit Host Limitations:** `C`, `C++`, and `Java` compilation return `infrastructure_unavailable` on hosts without `gcc`/`g++`/`javac`; live Render/Netlify URLs, SMTP delivery, and numeric Lighthouse `LCP`/`INP`/`CLS` scores remain `UNVERIFIED` locally.
+- **Owner-Managed Exclusions:** `.github/workflows/ci.yml`, `package*.json`, `rateLimiter.js`, `sessionSecurity.js`, and `sharedSecurityStore.js` remain strictly untouched.
