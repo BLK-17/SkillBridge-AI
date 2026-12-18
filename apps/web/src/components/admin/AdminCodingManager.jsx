@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, Plus, RefreshCw, Shield, Sparkles, Trash2 } from 'lucide-react';
+import { CheckCircle2, Cpu, Plus, RefreshCw, Shield, Sparkles, Trash2 } from 'lucide-react';
 import { api } from '../../lib/api';
 import { ActionButton, Badge, Card, FormField, ToastBanner } from '../UI';
 
@@ -8,6 +8,7 @@ export default function AdminCodingManager() {
     const [selectedSlug, setSelectedSlug] = useState('');
     const [testCases, setTestCases] = useState([]);
     const [analytics, setAnalytics] = useState(null);
+    const [workerHealth, setWorkerHealth] = useState(null);
     const [toast, setToast] = useState(null);
     const [busyAction, setBusyAction] = useState(false);
 
@@ -22,13 +23,15 @@ export default function AdminCodingManager() {
 
     const loadAdminData = useCallback(async () => {
         try {
-            const [pRes, aRes] = await Promise.all([
+            const [pRes, aRes, wRes] = await Promise.all([
                 api('/coding/admin/problems'),
-                api('/coding/admin/analytics')
+                api('/coding/admin/analytics'),
+                api('/coding/workers/health').catch(() => null)
             ]);
             const list = Array.isArray(pRes?.problems) ? pRes.problems : [];
             setProblems(list);
             setAnalytics(aRes || null);
+            setWorkerHealth(wRes || null);
             if (!selectedSlug && list.length) {
                 setSelectedSlug(list[0].slug);
             }
@@ -66,14 +69,14 @@ export default function AdminCodingManager() {
                     slug: newSlug.trim().toLowerCase(),
                     title: newTitle.trim(),
                     entryFunction: newEntry.trim() || 'solve',
-                    languages: ['javascript', 'typescript', 'python']
+                    languages: ['python', 'c', 'cpp', 'java', 'javascript', 'typescript']
                 }
             });
             setSelectedSlug(newSlug.trim().toLowerCase());
             setNewSlug('');
             setNewTitle('');
             await loadAdminData();
-            setToast({ variant: 'success', message: 'Draft problem created. Add tests & validate reference before publishing.' });
+            setToast({ variant: 'success', message: 'Draft problem created. Add cases & validate reference before publishing.' });
         } catch (err) {
             setToast({ variant: 'error', message: err?.message || 'Problem creation failed.' });
         } finally {
@@ -144,7 +147,7 @@ export default function AdminCodingManager() {
             setToast({
                 variant: res.stagedCount > 0 ? 'success' : 'warning',
                 message: res.stagedCount > 0
-                    ? `Staged ${res.stagedCount} oracle-verified hidden tests via ${res.provider}.`
+                    ? `Staged ${res.stagedCount} oracle-verified private tests via ${res.provider}.`
                     : res.message || 'No tests generated.'
             });
         } catch (err) {
@@ -182,6 +185,7 @@ export default function AdminCodingManager() {
     };
 
     const selectedProblem = problems.find((p) => p.slug === selectedSlug);
+    const langs = Array.isArray(workerHealth?.languages) ? workerHealth.languages : [];
 
     return (
         <div className="space-y-6">
@@ -191,13 +195,39 @@ export default function AdminCodingManager() {
                 <Card><p className="text-xs text-muted">Total Problems</p><p className="text-xl font-bold text-ink">{problems.length}</p></Card>
                 <Card><p className="text-xs text-muted">Total Submissions</p><p className="text-xl font-bold text-ink">{analytics?.summary?.total_submissions ?? 0}</p></Card>
                 <Card><p className="text-xs text-muted">Accepted Submissions</p><p className="text-xl font-bold text-teal">{analytics?.summary?.accepted_submissions ?? 0}</p></Card>
-                <Card><p className="text-xs text-muted">Avg Runtime</p><p className="text-xl font-bold text-ink">{analytics?.summary?.avg_runtime_ms ?? 0} ms</p></Card>
+                <Card>
+                    <p className="text-xs text-muted">Worker Queue</p>
+                    <p className="text-xl font-bold text-ink">
+                        {workerHealth?.queue ? `${workerHealth.queue.activeCount}/${workerHealth.queue.maxConcurrency} Active` : 'Ready'}
+                    </p>
+                </Card>
             </div>
+
+            {langs.length > 0 && (
+                <Card className="space-y-2.5">
+                    <div className="flex items-center gap-2 text-sm font-semibold text-ink">
+                        <Cpu size={16} className="text-teal" aria-hidden="true" /> Compiler & Runtime Worker Matrix
+                    </div>
+                    <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                        {langs.map((item) => (
+                            <div key={item.id} className="rounded-lg border border-border p-2 text-xs bg-paper/40 flex items-center justify-between gap-2">
+                                <div className="truncate">
+                                    <span className="font-semibold text-ink">{item.label}</span>
+                                    <span className="text-[10px] text-muted ml-1">({item.tier})</span>
+                                </div>
+                                <Badge variant={item.runtimeAvailable ? 'default' : 'coral'}>
+                                    {item.runtimeAvailable ? 'Available' : 'Blocked'}
+                                </Badge>
+                            </div>
+                        ))}
+                    </div>
+                </Card>
+            )}
 
             <div className="grid gap-6 lg:grid-cols-12">
                 <div className="lg:col-span-5 space-y-4">
                     <Card className="space-y-2">
-                        <h3 className="text-sm font-semibold text-ink">Manage Problems & Hidden Suites</h3>
+                        <h3 className="text-sm font-semibold text-ink">Manage Problems & Private Suites</h3>
                         <div className="space-y-2 max-h-72 overflow-y-auto">
                             {problems.map((p) => (
                                 <button
@@ -213,7 +243,7 @@ export default function AdminCodingManager() {
                                         </Badge>
                                     </div>
                                     <p className="text-[11px] text-muted mt-1">
-                                        Public: {p.public_cases_count ?? 0} · Hidden: {p.hidden_cases_count ?? 0} · Subs: {p.submissions_count ?? 0}
+                                        Samples: {p.public_cases_count ?? 0} · Private: {p.hidden_cases_count ?? 0} · Subs: {p.submissions_count ?? 0}
                                     </p>
                                 </button>
                             ))}
@@ -270,9 +300,9 @@ export default function AdminCodingManager() {
                                 </FormField>
                                 <FormField id="tc-cat" label="Visibility & Category">
                                     <div className="flex gap-1">
-                                        <select value={newCaseHidden ? 'hidden' : 'public'} onChange={(e) => setNewCaseHidden(e.target.value === 'hidden')} className="rounded-lg border border-border px-2 py-1 text-xs">
-                                            <option value="hidden">Hidden</option>
-                                            <option value="public">Public</option>
+                                        <select value={newCaseHidden ? 'private' : 'sample'} onChange={(e) => setNewCaseHidden(e.target.value === 'private')} className="rounded-lg border border-border px-2 py-1 text-xs">
+                                            <option value="private">Private</option>
+                                            <option value="sample">Sample</option>
                                         </select>
                                         <input value={newCaseCategory} onChange={(e) => setNewCaseCategory(e.target.value)} className="w-20 rounded-lg border border-border px-2 py-1 text-xs" />
                                     </div>
@@ -284,7 +314,7 @@ export default function AdminCodingManager() {
                                 {testCases.map((tc) => (
                                     <div key={tc.id} className="flex items-center justify-between gap-2 rounded-lg border border-border p-2 text-xs bg-paper/40">
                                         <div className="mono text-[11px] truncate">
-                                            <Badge variant={tc.is_hidden ? 'slate' : 'default'}>{tc.is_hidden ? 'HIDDEN' : 'PUBLIC'}</Badge>{' '}
+                                            <Badge variant={tc.is_hidden ? 'slate' : 'default'}>{tc.is_hidden ? 'PRIVATE' : 'SAMPLE'}</Badge>{' '}
                                             <span>#{tc.case_index} ({tc.category})</span>{' '}
                                             <span>in={JSON.stringify(tc.input_data)} out={JSON.stringify(tc.expected_output)}</span>
                                         </div>
