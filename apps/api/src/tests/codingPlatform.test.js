@@ -109,5 +109,9 @@ test('generateCodingHint uses fallback when AI provider is offline and codingRou
     assert.equal(submitRes.status, 201);
     const data = await submitRes.json();
     assert.equal(data.status, 'accepted');
-    assert.equal(data.passedCount, 3);
+    assert.equal(data.passedCount, 15);
+    assert.equal(data.publicPassed, 3);
+    assert.equal(data.hiddenPassed, 12);
+    assert.equal(data.hiddenTestsConfidential, true);
+    assert.equal(data.testResults.filter((t) => t.hidden).every((t) => !('input' in t) && !('expected' in t) && !('actual' in t)), true);
 });

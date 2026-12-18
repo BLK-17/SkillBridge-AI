@@ -33,7 +33,8 @@ const SQL_FILES = [
     '025_jobs_github_portfolio.sql',
     '026_college_drives_industry_analytics.sql',
     '027_certificates_gamification.sql',
-    '028_admin_notifications_support.sql'
+    '028_admin_notifications_support.sql',
+    '029_coding_judge_and_test_suites.sql'
 ];
 
 export async function initDatabase(database = pool, environment = process.env.NODE_ENV) {
