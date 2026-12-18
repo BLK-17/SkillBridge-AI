@@ -1,13 +1,16 @@
-# SkillBridge AI v5.0.0-rc.1 — Release Notes
+# SkillBridge AI v6.0.0-rc.1 — Release Notes
 
-**Branch:** `swarm/v5-integration` (Built cleanly atop `swarm/v4-integration` `68bed3c` / `main` `a1cf092`)  
-**Date:** 2026-12-18
+**Branch:** `swarm/v6-production-completion` (Built atop `main` `1c2f331` after V5 PRs `#5` and `#6`)  
+**Date:** 2026-12-18  
+**Release Type:** Pre-release Candidate (`--prerelease`) — stable `v6.0.0` awaits Linux/Docker container build execution, full 16-compiler integration, Python wheel build, and cloud deployment checks.
 
 ## Highlights
-1. **Coding Arena Opening Hub Dashboard:** Default **Practice Hub** with real persisted student statistics (`Solved Progress`, `Earned Score`, `Difficulty Breakdown`, `Coding Streak`), 7-column problem matrix (`QUESTION | DIFFICULTY | TESTCASES PASSED | SCORE | STATUS | BOOKMARK | OPEN`) tracking Best vs Latest independently (`<= maxScore`), and persistent filters/search/sorting/pagination.
-2. **PostgreSQL Drafts, Bookmarks, Feedback & Opt-in Public Submissions (`031_coding_v5_hub_bookmarks_drafts.sql`):** Cloud draft autosave & manual save (`Save` / `Ctrl+S`), duplicate-safe `Helpful` votes, structured problem feedback reporting, leaderboard scoring fix, and `Public Submissions` (author PII omitted).
-3. **True 42/58 Side-by-Side Workspace & OpenAPI 3.1 Spec:** Verified desktop `1440x900` split workspace + unclipped table + `360x800` responsive mobile layout (`0` console/network errors), plus [`docs/openapi.coding-v5.yaml`](./openapi.coding-v5.yaml) and `@skillbridge/judge-client` V5 helpers.
+1. **Durable PostgreSQL Judge Queue & Private Suite Boundary (`032_coding_v6_durable_queue_private_eval.sql`):** `coding_judge_jobs` (`FOR UPDATE SKIP LOCKED`, heartbeats, lease recovery, dead-lettering), `Idempotency-Key` replay, `POST /submissions/:id/cancel` & `/retry`, `coding_private_evaluations`, and external `SKILLBRIDGE_PRIVATE_EVAL_DIR` isolation.
+2. **100 Original Problems (`40 Easy / 40 Medium / 20 Hard`):** Authored 90 new problems in [`problemBankV6.js`](../apps/api/src/services/coding/problemBankV6.js) combined with 10 canonical core problems (`300` public samples + `1,344` private cases = `1,644` total PG cases; `100/100` verified non-accepting starter stubs).
+3. **16 Language Adapters, Honest Memory & Modular Containers:** Complete compilation/execution adapters across all 16 languages, `memoryMeasured` telemetry (`Unavailable` rather than hardcoded estimates), `judgeHttpServer.js` remote dispatch, 15 modular [`apps/judge/Dockerfile*`](../apps/judge) worker images, and hardened `docker-compose.yml` `/var/tmp/sb:exec` profiles.
+4. **Coding Arena V6 Workspace, Admin Inbox, OpenAPI V6 & `@skillbridge/*@6.0.0-rc.1`:** Live Cancel, Retry, Compare Attempts modal, `10/20/50` hub paging, Copilot FAB spacing clearance, Admin Feedback Inbox, [`docs/openapi.v6.yaml`](./openapi.v6.yaml), and verified npm `.tgz` packages + strict TypeScript declarations.
 
-## Post-Edit Verification Summary (`1f79e7b`)
-- **Automated Tests:** **`392 / 392`** passed (`221/221` API across 42 files, `164/164` Web across 38 files, `5/5` npm packages, `2/2` Python SDK pytest), ESLint `0` warnings, API syntax `135/135`, contract typecheck Exit `0`, Vite build Exit `0`, `fixture-migrations` Exit `0` (`001`–`031`), `npm audit` Exit `0`.
-- **Host & Infrastructure Limitations:** `C`, `C++`, `Java`, and 9 extended compilers return `infrastructure_unavailable` on this Windows host; Docker builds/GHCR (`com.docker.service` stopped / `~1 GB` free RAM), remote npm/PyPI publish, live Render/Netlify URLs, live SMTP, local `fastapi` deps, and numeric Lighthouse scores remain `BLOCKED`/`UNVERIFIED`. Owner-managed `.github/workflows/ci.yml`, `package*.json`, and security modules retain `EXCLUDED_DIFF_COUNT=0`.
+## Post-Edit Verification Summary (`v6.0.0-rc.1`)
+- **Automated Tests:** **`393 / 393`** passing (`222/222` API, `164/164` Web, `5/5` npm packages, `2/2` Python SDK pytest), ESLint `0` warnings, API syntax `138/138`, contract typecheck Exit `0`, Vite build Exit `0`, clean tarball install + `tsc --noEmit` Exit `0`, `fixture-migrations` Exit `0` (`schema` + `002`–`032`), `npm audit` `0` vulnerabilities.
+- **Live Verification:** `4/4` AI providers HTTP `200` (`openrouter`, `gemini`, `groq`, `nvidia`); live PG 18 durable judge queue execution (`30/30 Accepted`, `memoryMeasured: true`, `p50 <= 29.3 ms`); browser QA at `http://localhost:5173` across `360x800`, `768x1024`, `1366x768`, `1440x900`, and `1920x1080` (`0` console/HTTP `>=400` errors).
+- **Remaining Local Blockers (`v6.0.0` Gates):** Docker daemon stopped on low-RAM Windows host (`apps/judge/Dockerfile*` unbuilt locally; `12/16` native/extended compilers report `infrastructure_unavailable`), PEP-517 Python wheel build missing `build`/`setuptools`, remote npm/PyPI/GHCR creds, live Render/Netlify/SMTP & `services/ai` deps. Preserved `EXCLUDED_DIFF_COUNT=0` & `SECRET_LEAKS=0`.

@@ -206,7 +206,7 @@ export default function CodeEditorPane({
                 ? 'fixed inset-0 z-50 bg-paper p-5 flex flex-col gap-3 overflow-y-auto'
                 : 'space-y-2.5'}
         >
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 pr-16 lg:pr-20">
                 <div className="flex flex-wrap items-center gap-2">
                     <label htmlFor="coding-lang-select" className="sr-only">
                         Programming Language
@@ -399,7 +399,7 @@ export default function CodeEditorPane({
                         ref={editorRef}
                         aria-label="Code editor"
                         spellCheck={false}
-                        rows={fullscreen ? 22 : 14}
+                        rows={fullscreen ? 22 : 12}
                         value={code}
                         style={{ fontSize: `${fontSize}px`, lineHeight: '1.6' }}
                         onScroll={(e) => {
@@ -414,7 +414,7 @@ export default function CodeEditorPane({
                 </div>
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 pr-16 lg:pr-20">
                 <div className="flex items-center gap-2.5 text-[11px] text-muted">
                     {effectiveSavedLabel && <span>Saved {effectiveSavedLabel}</span>}
                     {dirty && <span className="text-amber font-medium">Unsaved draft</span>}

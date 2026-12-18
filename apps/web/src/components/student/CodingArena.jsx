@@ -667,7 +667,7 @@ export default function CodingArena() {
     const visibleSubmissionRows = submissionsScope === 'public' ? publicSubmissions : problemSubmissions;
 
     return (
-        <div className="space-y-4">
+        <div className="space-y-4 pb-20">
             <Header
                 title="SkillBridge Coding Arena"
                 subtitle="Multi-language practice hub, starter-stub workspace, and real-time isolated evaluation."
@@ -977,7 +977,7 @@ export default function CodingArena() {
                             </table>
                         </div>
 
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted pt-1">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted pt-1 pr-16 sm:pr-20">
                             <span>
                                 {hubLoading ? 'Refreshing problem catalog… · ' : ''}Page {pagination.page} of {pagination.totalPages} · {pagination.total} questions
                             </span>

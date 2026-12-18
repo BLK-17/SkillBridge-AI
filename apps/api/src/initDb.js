@@ -77,6 +77,15 @@ export async function initDatabase(database = pool, environment = process.env.NO
         finally { client.release(); }
     }
 
+    if (database === pool) {
+        try {
+            const { ensureCodingSeeded } = await import('./services/coding/codingService.js');
+            await ensureCodingSeeded((text, params) => database.query(text, params));
+        } catch (seedErr) {
+            console.warn('Warning: canonical coding bank seed deferred:', seedErr.message);
+        }
+    }
+
     console.log('🎉 Database initialization complete!');
 }
 
