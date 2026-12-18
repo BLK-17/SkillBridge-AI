@@ -53,7 +53,14 @@ export const translations = {
         'status.verified': 'Verified',
         'status.pending': 'Pending',
         'status.completed': 'Completed',
-        'status.active': 'Active'
+        'status.active': 'Active',
+        'coding.runSamples': 'Run Sample Tests',
+        'coding.submit': 'Submit Solution',
+        'coding.aiHint': 'AI Hint',
+        'coding.explain': 'Explain Code',
+        'coding.publicTests': 'Public Test Cases',
+        'coding.hiddenTests': 'Hidden Test Cases',
+        'coding.verdict': 'Final Verdict'
     },
     te: {
         'app.brand': 'స్కిల్‌బ్రిడ్జ్ AI',
@@ -100,7 +107,14 @@ export const translations = {
         'status.verified': 'నిర్ధారించబడింది',
         'status.pending': 'పెండింగ్‌లో ఉంది',
         'status.completed': 'పూర్తయింది',
-        'status.active': 'క్రియాశీలం'
+        'status.active': 'క్రియాశీలం',
+        'coding.runSamples': 'నమూనా పరీక్షలు నడపండి',
+        'coding.submit': 'సొల్యూషన్ సమర్పించండి',
+        'coding.aiHint': 'AI సూచన',
+        'coding.explain': 'కోడ్ వివరించండి',
+        'coding.publicTests': 'పబ్లిక్ టెస్ట్ కేసులు',
+        'coding.hiddenTests': 'దాచిన టెస్ట్ కేసులు',
+        'coding.verdict': 'తుది ఫలితం'
     },
     hi: {
         'app.brand': 'स्किलब्रिज AI',
@@ -147,7 +161,14 @@ export const translations = {
         'status.verified': 'सत्यापित',
         'status.pending': 'लंबित',
         'status.completed': 'पूर्ण',
-        'status.active': 'सक्रिय'
+        'status.active': 'सक्रिय',
+        'coding.runSamples': 'नमूना परीक्षण चलाएं',
+        'coding.submit': 'समाधान सबमिट करें',
+        'coding.aiHint': 'AI संकेत',
+        'coding.explain': 'कोड समझाएं',
+        'coding.publicTests': 'पब्लिक टेस्ट केस',
+        'coding.hiddenTests': 'छुपे हुए टेस्ट केस',
+        'coding.verdict': 'अंतिम निर्णय'
     },
     mr: {
         'app.brand': 'स्किलब्रिज AI',
@@ -194,6 +215,13 @@ export const translations = {
         'status.verified': 'सत्यापित',
         'status.pending': 'प्रलंबित',
         'status.completed': 'पूर्ण',
-        'status.active': 'सक्रिय'
+        'status.active': 'सक्रिय',
+        'coding.runSamples': 'नमुना चाचण्या चालवा',
+        'coding.submit': 'उकल सबमिट करा',
+        'coding.aiHint': 'AI सूचना',
+        'coding.explain': 'कोड स्पष्ट करा',
+        'coding.publicTests': 'सार्वजनिक चाचण्या',
+        'coding.hiddenTests': 'लपवलेल्या चाचण्या',
+        'coding.verdict': 'अंतिम निकाल'
     }
 };
