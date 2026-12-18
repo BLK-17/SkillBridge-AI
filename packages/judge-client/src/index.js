@@ -67,6 +67,35 @@ export class SkillBridgeJudgeClient {
         return this._call('/languages');
     }
 
+    listProblems(queryString = '') {
+        const suffix = queryString ? `?${String(queryString).replace(/^\?/, '')}` : '';
+        return this._call(`/problems${suffix}`);
+    }
+
+    toggleBookmark(slug) {
+        return this._call(`/problems/${encodeURIComponent(slug)}/bookmark`, 'POST');
+    }
+
+    getDraft(slug, language) {
+        return this._call(`/problems/${encodeURIComponent(slug)}/draft?language=${encodeURIComponent(language)}`);
+    }
+
+    saveDraft({ slug, language, code }) {
+        return this._call(`/problems/${encodeURIComponent(slug)}/draft`, 'PUT', { language, code });
+    }
+
+    shareSubmission(submissionId) {
+        return this._call(`/submissions/${encodeURIComponent(submissionId)}/share`, 'POST');
+    }
+
+    listPublicSubmissions({ slug = '', language = '' } = {}) {
+        const qs = new URLSearchParams();
+        if (slug) qs.set('slug', slug);
+        if (language) qs.set('language', language);
+        const s = qs.toString();
+        return this._call(`/submissions/public${s ? `?${s}` : ''}`);
+    }
+
     runSample({ slug, language, code, customInput }) {
         return this._call('/run', 'POST', { slug, language, code, customInput });
     }

@@ -63,4 +63,14 @@ test('SkillBridgeJudgeClient supports async submit, status polling, and worker h
 
     const health = await client.getWorkerHealth();
     assert.equal(health.supportedLanguages, 7);
+
+    await client.listProblems('difficulty=easy');
+    await client.toggleBookmark('two-sum-indices');
+    await client.saveDraft({ slug: 'two-sum-indices', language: 'javascript', code: '// draft' });
+    await client.getDraft('two-sum-indices', 'javascript');
+    await client.shareSubmission('sub-42');
+    await client.listPublicSubmissions({ slug: 'two-sum-indices', language: 'javascript' });
+    assert.ok(calls.some((c) => c.url.endsWith('/problems?difficulty=easy')));
+    assert.ok(calls.some((c) => c.url.endsWith('/problems/two-sum-indices/bookmark') && c.method === 'POST'));
+    assert.ok(calls.some((c) => c.url.endsWith('/submissions/public?slug=two-sum-indices&language=javascript')));
 });
