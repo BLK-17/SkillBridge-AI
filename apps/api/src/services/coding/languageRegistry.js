@@ -1,12 +1,18 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
-import { createRequire } from 'node:module';
+import moduleApi, { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 
 export const CORE_LANGUAGES = ['python', 'c', 'cpp', 'java', 'javascript', 'typescript', 'sql'];
 export const EXTENDED_LANGUAGES = ['csharp', 'go', 'rust', 'kotlin', 'ruby', 'php', 'swift', 'r', 'bash'];
 export const SUPPORTED_LANGUAGES = [...CORE_LANGUAGES, ...EXTENDED_LANGUAGES];
+
+// Explicit registry declaring which runtimes have real functional adapters implemented in codeExecutor.js.
+export const IMPLEMENTED_ADAPTERS = new Set([
+    'python', 'c', 'cpp', 'java', 'javascript', 'typescript', 'sql',
+    'csharp', 'go', 'rust', 'kotlin', 'ruby', 'php', 'swift', 'r', 'bash'
+]);
 
 export const LANGUAGE_SPECS = {
     python: {
@@ -89,27 +95,27 @@ export const LANGUAGE_SPECS = {
         defaultMemoryLimitMb: 64,
         editorMode: 'sql'
     },
-    csharp: { id: 'csharp', label: 'C#', tier: 'extended', extensions: ['.cs'], compiler: 'dotnet', compileRequired: true, defaultTimeLimitMs: 2500, defaultMemoryLimitMb: 128, editorMode: 'csharp' },
-    go: { id: 'go', label: 'Go', tier: 'extended', extensions: ['.go'], compiler: 'go', compileRequired: true, defaultTimeLimitMs: 2000, defaultMemoryLimitMb: 128, editorMode: 'go' },
-    rust: { id: 'rust', label: 'Rust', tier: 'extended', extensions: ['.rs'], compiler: 'rustc', compileRequired: true, defaultTimeLimitMs: 2000, defaultMemoryLimitMb: 128, editorMode: 'rust' },
-    kotlin: { id: 'kotlin', label: 'Kotlin', tier: 'extended', extensions: ['.kt'], compiler: 'kotlinc', compileRequired: true, defaultTimeLimitMs: 3000, defaultMemoryLimitMb: 128, editorMode: 'kotlin' },
+    csharp: { id: 'csharp', label: 'C#', tier: 'extended', extensions: ['.cs'], compiler: 'dotnet', compileRequired: true, defaultTimeLimitMs: 3000, defaultMemoryLimitMb: 128, editorMode: 'csharp' },
+    go: { id: 'go', label: 'Go', tier: 'extended', extensions: ['.go'], compiler: 'go', compileRequired: true, defaultTimeLimitMs: 2500, defaultMemoryLimitMb: 128, editorMode: 'go' },
+    rust: { id: 'rust', label: 'Rust', tier: 'extended', extensions: ['.rs'], compiler: 'rustc', compileRequired: true, defaultTimeLimitMs: 3000, defaultMemoryLimitMb: 128, editorMode: 'rust' },
+    kotlin: { id: 'kotlin', label: 'Kotlin', tier: 'extended', extensions: ['.kt'], compiler: 'kotlinc', compileRequired: true, defaultTimeLimitMs: 3500, defaultMemoryLimitMb: 128, editorMode: 'kotlin' },
     ruby: { id: 'ruby', label: 'Ruby', tier: 'extended', extensions: ['.rb'], compiler: 'ruby', compileRequired: false, defaultTimeLimitMs: 2000, defaultMemoryLimitMb: 64, editorMode: 'ruby' },
     php: { id: 'php', label: 'PHP', tier: 'extended', extensions: ['.php'], compiler: 'php', compileRequired: false, defaultTimeLimitMs: 2000, defaultMemoryLimitMb: 64, editorMode: 'php' },
-    swift: { id: 'swift', label: 'Swift', tier: 'extended', extensions: ['.swift'], compiler: 'swiftc', compileRequired: true, defaultTimeLimitMs: 2500, defaultMemoryLimitMb: 128, editorMode: 'swift' },
+    swift: { id: 'swift', label: 'Swift', tier: 'extended', extensions: ['.swift'], compiler: 'swiftc', compileRequired: true, defaultTimeLimitMs: 3000, defaultMemoryLimitMb: 128, editorMode: 'swift' },
     r: { id: 'r', label: 'R', tier: 'extended', extensions: ['.R'], compiler: 'Rscript', compileRequired: false, defaultTimeLimitMs: 2500, defaultMemoryLimitMb: 128, editorMode: 'r' },
     bash: { id: 'bash', label: 'Bash', tier: 'extended', extensions: ['.sh'], compiler: 'bash', compileRequired: false, defaultTimeLimitMs: 1500, defaultMemoryLimitMb: 64, editorMode: 'shell' }
 };
 
 let capabilityCache = null;
 
-function probeBinary(exe, args = ['--version']) {
+export function probeBinary(exe, args = ['--version']) {
     try {
-        const res = spawnSync(exe, args, { encoding: 'utf8', timeout: 2000, windowsHide: true });
+        const res = spawnSync(exe, args, { encoding: 'utf8', timeout: 2500, windowsHide: true });
         if (res.error || res.status !== 0) {
             return { available: false, version: null };
         }
         const firstLine = `${res.stdout || ''}\n${res.stderr || ''}`.trim().split(/\r?\n/)[0] || '';
-        return { available: true, version: firstLine.slice(0, 120) };
+        return { available: true, version: firstLine.slice(0, 120) || exe };
     } catch {
         return { available: false, version: null };
     }
@@ -138,10 +144,19 @@ function resolveTypeScriptInfo() {
     try {
         const pkgPath = require.resolve('typescript/package.json');
         const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
-        return { available: true, version: `TypeScript ${pkg.version} / Node ${process.version}` };
-    } catch {
-        return { available: true, version: `Node ${process.version} native type-stripping` };
+        const tsMod = require('typescript');
+        if (typeof tsMod?.transpileModule === 'function') {
+            return { available: true, mode: 'typescript_compiler', version: `TypeScript ${pkg.version} / Node ${process.version}` };
+        }
+    } catch { /* fall through to check node native type-stripping */ }
+
+    if (typeof moduleApi.stripTypeScriptTypes === 'function') {
+        try {
+            moduleApi.stripTypeScriptTypes('const x: number = 1;', { mode: 'transform' });
+            return { available: true, mode: 'node_strip_types', version: `Node ${process.version} stripTypeScriptTypes` };
+        } catch { /* strip failed */ }
     }
+    return { available: false, mode: null, version: 'Unavailable' };
 }
 
 export function clearLanguageCapabilitiesCache() {
@@ -153,12 +168,15 @@ export function getLanguageCapabilities(forceRefresh = false) {
         return capabilityCache;
     }
 
+    const insideContainerWorker = process.env.SKILLBRIDGE_ISOLATED_CONTAINER === 'true';
+    const remoteDispatchConfigured = Boolean(process.env.SKILLBRIDGE_JUDGE_DISPATCH_URL);
     const pyInv = resolvePythonInvocation();
     const pyVersion = pyInv ? probeBinary(pyInv.exe, [...pyInv.baseArgs.slice(0, pyInv.baseArgs.length - 1), '--version']).version : null;
     const sqliteCheck = pyInv
-        ? spawnSync(pyInv.exe, [...pyInv.baseArgs, '-c', 'import sqlite3; print(sqlite3.sqlite_version)'], { encoding: 'utf8', timeout: 2000, windowsHide: true })
+        ? spawnSync(pyInv.exe, [...pyInv.baseArgs, '-c', 'import sqlite3; print(sqlite3.sqlite_version)'], { encoding: 'utf8', timeout: 2500, windowsHide: true })
         : null;
     const sqliteAvailable = Boolean(sqliteCheck && !sqliteCheck.error && sqliteCheck.status === 0);
+    const pgSandboxConfigured = Boolean(process.env.SKILLBRIDGE_SQL_PG_SANDBOX_URL);
     const tsInfo = resolveTypeScriptInfo();
     const gccInfo = probeBinary('gcc', ['--version']);
     const gppInfo = probeBinary('g++', ['--version']);
@@ -169,52 +187,68 @@ export function getLanguageCapabilities(forceRefresh = false) {
     const capabilities = [
         {
             ...LANGUAGE_SPECS.python,
-            runtimeAvailable: Boolean(pyInv),
+            adapterImplemented: IMPLEMENTED_ADAPTERS.has('python'),
+            runtimeAvailable: Boolean(pyInv) && IMPLEMENTED_ADAPTERS.has('python'),
             version: pyVersion || 'Unavailable',
-            executionMode: pyInv ? 'isolated_subprocess' : 'blocked',
+            isolationBoundary: insideContainerWorker ? 'container_isolated' : 'subprocess_isolated_limited',
+            executionMode: pyInv ? (insideContainerWorker ? 'isolated_container_worker' : 'isolated_subprocess') : 'blocked',
             blockerReason: pyInv ? null : 'Python 3 runtime unavailable on worker host.'
         },
         {
             ...LANGUAGE_SPECS.c,
-            runtimeAvailable: gccInfo.available,
+            adapterImplemented: IMPLEMENTED_ADAPTERS.has('c'),
+            runtimeAvailable: gccInfo.available && IMPLEMENTED_ADAPTERS.has('c'),
             version: gccInfo.version || 'Unavailable',
+            isolationBoundary: insideContainerWorker ? 'container_isolated' : 'subprocess_isolated_limited',
             executionMode: gccInfo.available ? 'isolated_temp_binary' : 'blocked',
             blockerReason: gccInfo.available ? null : 'C compiler (gcc) is not installed on this worker host.'
         },
         {
             ...LANGUAGE_SPECS.cpp,
-            runtimeAvailable: gppInfo.available,
+            adapterImplemented: IMPLEMENTED_ADAPTERS.has('cpp'),
+            runtimeAvailable: gppInfo.available && IMPLEMENTED_ADAPTERS.has('cpp'),
             version: gppInfo.version || 'Unavailable',
+            isolationBoundary: insideContainerWorker ? 'container_isolated' : 'subprocess_isolated_limited',
             executionMode: gppInfo.available ? 'isolated_temp_binary' : 'blocked',
             blockerReason: gppInfo.available ? null : 'C++ compiler (g++) is not installed on this worker host.'
         },
         {
             ...LANGUAGE_SPECS.java,
-            runtimeAvailable: javaReady,
+            adapterImplemented: IMPLEMENTED_ADAPTERS.has('java'),
+            runtimeAvailable: javaReady && IMPLEMENTED_ADAPTERS.has('java'),
             version: javaReady ? (javacInfo.version || javaInfo.version) : 'Unavailable',
+            isolationBoundary: insideContainerWorker ? 'container_isolated' : 'subprocess_isolated_limited',
             executionMode: javaReady ? 'isolated_jvm_tempdir' : 'blocked',
             blockerReason: javaReady ? null : 'Java JDK (javac/java) is not installed on this worker host.'
         },
         {
             ...LANGUAGE_SPECS.javascript,
-            runtimeAvailable: true,
+            adapterImplemented: IMPLEMENTED_ADAPTERS.has('javascript'),
+            runtimeAvailable: IMPLEMENTED_ADAPTERS.has('javascript'),
             version: `Node.js ${process.version}`,
+            isolationBoundary: insideContainerWorker ? 'container_isolated' : 'subprocess_vm_limited',
             executionMode: 'isolated_worker_vm',
             blockerReason: null
         },
         {
             ...LANGUAGE_SPECS.typescript,
-            runtimeAvailable: true,
+            adapterImplemented: IMPLEMENTED_ADAPTERS.has('typescript'),
+            runtimeAvailable: tsInfo.available && IMPLEMENTED_ADAPTERS.has('typescript'),
             version: tsInfo.version,
-            executionMode: 'isolated_worker_vm',
-            blockerReason: null
+            isolationBoundary: insideContainerWorker ? 'container_isolated' : 'subprocess_vm_limited',
+            executionMode: tsInfo.available ? 'isolated_worker_vm' : 'blocked',
+            blockerReason: tsInfo.available ? null : 'TypeScript compiler / type-stripping runtime unavailable.'
         },
         {
             ...LANGUAGE_SPECS.sql,
-            runtimeAvailable: sqliteAvailable,
-            version: sqliteAvailable ? `SQLite ${String(sqliteCheck.stdout || '').trim()}` : 'Unavailable',
+            adapterImplemented: IMPLEMENTED_ADAPTERS.has('sql'),
+            runtimeAvailable: sqliteAvailable && IMPLEMENTED_ADAPTERS.has('sql'),
+            version: sqliteAvailable
+                ? `SQLite ${String(sqliteCheck.stdout || '').trim()}${pgSandboxConfigured ? ' + Isolated PostgreSQL Sandbox' : ''}`
+                : 'Unavailable',
+            isolationBoundary: 'disposable_memory_db',
             executionMode: sqliteAvailable ? 'disposable_memory_sqlite' : 'blocked',
-            blockerReason: sqliteAvailable ? null : 'Isolated SQLite sandbox runtime unavailable.'
+            blockerReason: sqliteAvailable ? null : 'Isolated SQL sandbox runtime unavailable.'
         }
     ];
 
@@ -230,27 +264,39 @@ export function getLanguageCapabilities(forceRefresh = false) {
         ['bash', 'bash', ['--version']]
     ];
 
-    const insideContainerWorker = process.env.SKILLBRIDGE_ISOLATED_CONTAINER === 'true';
     for (const [id, exe, args] of extendedProbes) {
-        if (id === 'bash' && !insideContainerWorker) {
+        const hasAdapter = IMPLEMENTED_ADAPTERS.has(id);
+        // On Windows hosts, System32/bash.exe is the WSL launcher rather than an isolated POSIX runtime.
+        if (id === 'bash' && (process.platform === 'win32' || !insideContainerWorker)) {
             capabilities.push({
                 ...LANGUAGE_SPECS[id],
+                adapterImplemented: hasAdapter,
                 runtimeAvailable: false,
-                version: 'Container-only',
+                version: process.platform === 'win32' ? 'Unavailable' : 'Container-only',
+                isolationBoundary: 'container_required',
                 executionMode: 'blocked',
-                blockerReason: 'Shell execution requires isolated Linux container worker.'
+                blockerReason: 'Bash execution is permitted strictly inside isolated Linux judge containers.'
             });
             continue;
         }
+
         const info = probeBinary(exe, args);
+        const isolatedReady = insideContainerWorker || remoteDispatchConfigured;
+        const operational = Boolean(hasAdapter && info.available && isolatedReady);
         capabilities.push({
             ...LANGUAGE_SPECS[id],
-            runtimeAvailable: info.available && insideContainerWorker,
+            adapterImplemented: hasAdapter,
+            runtimeAvailable: operational,
             version: info.available ? info.version : 'Unavailable',
-            executionMode: info.available && insideContainerWorker ? 'isolated_container_worker' : 'blocked',
-            blockerReason: info.available
-                ? (insideContainerWorker ? null : `${LANGUAGE_SPECS[id].label} execution is disabled outside isolated worker containers.`)
-                : `${LANGUAGE_SPECS[id].label} toolchain (${exe}) is not installed on this worker host.`
+            isolationBoundary: isolatedReady ? 'container_isolated' : 'container_required',
+            executionMode: operational ? 'isolated_container_worker' : 'blocked',
+            blockerReason: !hasAdapter
+                ? `${LANGUAGE_SPECS[id].label} adapter not implemented.`
+                : (!info.available
+                    ? `${LANGUAGE_SPECS[id].label} toolchain (${exe}) is not installed on this worker host.`
+                    : (!isolatedReady
+                        ? `${LANGUAGE_SPECS[id].label} execution is disabled outside isolated worker containers.`
+                        : null))
         });
     }
 

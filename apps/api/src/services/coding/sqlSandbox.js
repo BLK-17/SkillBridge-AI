@@ -134,7 +134,7 @@ export function executeSqlIsolated({
         '        results.append(entry)',
         '    except Exception as ex:',
         '        msg = str(ex)[:200]',
-        '        if first_err is None: first_err = msg',
+        '        if first_err is None and not hidden: first_err = msg',
         '        entry = {"index": tc["index"], "testCaseId": tc["id"], "hidden": hidden, "category": tc.get("category", "edge"), "passed": False, "verdict": "runtime_error", "weight": weight}',
         '        if not hidden:',
         '            entry["error"] = msg',
@@ -185,7 +185,8 @@ export function executeSqlIsolated({
             hiddenPassed: 0,
             hiddenTotal: testCases.filter((t) => t.hidden).length,
             runtimeMs: Date.now() - startMs,
-            memoryKb: 0,
+            memoryKb: null,
+            memoryMeasured: false,
             weightedScore: 0,
             testResults: [],
             error: isTimeout ? 'SQL execution timed out.' : String(run.error.message).slice(0, 200)
@@ -203,7 +204,8 @@ export function executeSqlIsolated({
             hiddenPassed: 0,
             hiddenTotal: testCases.filter((t) => t.hidden).length,
             runtimeMs: Date.now() - startMs,
-            memoryKb: 0,
+            memoryKb: null,
+            memoryMeasured: false,
             weightedScore: 0,
             testResults: [],
             error: String(run.stderr || 'SQL execution failed').slice(0, 300)
@@ -215,6 +217,7 @@ export function executeSqlIsolated({
         ? 'accepted'
         : (parsed.firstError ? 'runtime_error' : 'wrong_answer');
 
+    const measuredMem = Number(parsed.memoryKb);
     return {
         status: verdict,
         verdict,
@@ -227,7 +230,8 @@ export function executeSqlIsolated({
         weightedScore: parsed.weightedScore || 0,
         weightedTotal: parsed.weightedTotal || 0,
         runtimeMs: Math.max(1, Date.now() - startMs),
-        memoryKb: parsed.memoryKb || 128,
+        memoryKb: Number.isFinite(measuredMem) && measuredMem > 0 ? measuredMem : null,
+        memoryMeasured: Number.isFinite(measuredMem) && measuredMem > 0,
         testResults: Array.isArray(parsed.testResults) ? parsed.testResults : [],
         customResult: parsed.customResult || null,
         error: parsed.firstError || null

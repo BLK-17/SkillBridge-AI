@@ -3,8 +3,9 @@ import { query as defaultQuery } from '../services/db.js';
 import { requireRole } from '../middleware/authMiddleware.js';
 import { NotFoundError, ValidationError } from '../middleware/errorHandler.js';
 import { SUPPORTED_LANGUAGES, getLanguageCapabilities } from '../services/coding/languageRegistry.js';
-import { defaultExecutionQueue } from '../services/coding/executionQueue.js';
+import { getDurableQueueMetrics } from '../services/coding/codingQueueService.js';
 import {
+    cancelSubmissionForUser,
     ensureCodingSeeded,
     generateCodingHint,
     getCodingDraft,
@@ -14,6 +15,7 @@ import {
     getSubmissionStatusForUser,
     listProblemFeedbackAdmin,
     listPublicSubmissions,
+    retryCodingSubmission,
     runOrSubmitCode,
     saveCodingDraft,
     submissionEvents,
@@ -51,8 +53,13 @@ export function createCodingRouter(deps = {}) {
         res.json({ languages: getLanguageCapabilities() });
     });
 
-    router.get('/queue/status', (_req, res) => {
-        res.json({ queue: defaultExecutionQueue.getStatus() });
+    router.get('/queue/status', async (_req, res, next) => {
+        try {
+            const metrics = await getDurableQueueMetrics(dbQuery);
+            res.json({ queue: metrics.inMemoryQueue, durableJobs: metrics.durableJobs, activeWorkers: metrics.activeWorkers });
+        } catch (error) {
+            next(error);
+        }
     });
 
     router.get('/problems', async (req, res, next) => {
@@ -184,6 +191,7 @@ export function createCodingRouter(deps = {}) {
                 throw new ValidationError(`Valid problem slug and supported language (${SUPPORTED_LANGUAGES.join('|')}) are required.`);
             }
             const isAsync = Boolean(asyncFlag || mode === 'async');
+            const idempotencyKey = req.headers['idempotency-key'] || req.body?.idempotencyKey || null;
             const result = await runOrSubmitCode({
                 userId: req.user.userId,
                 slug: String(slug).trim(),
@@ -191,9 +199,10 @@ export function createCodingRouter(deps = {}) {
                 code: String(code || ''),
                 submit: true,
                 asyncMode: isAsync,
+                idempotencyKey,
                 deps: { query: dbQuery, ...(deps.executeCodeInSandbox ? { executeCodeInSandbox: deps.executeCodeInSandbox } : {}) }
             });
-            res.status(isAsync ? 202 : 201).json(result);
+            res.status(result.idempotentReplay ? 200 : (isAsync ? 202 : 201)).json(result);
         } catch (error) {
             next(error);
         }
@@ -202,6 +211,19 @@ export function createCodingRouter(deps = {}) {
     router.get('/submissions', async (req, res, next) => {
         try {
             const rows = await dbQuery(
+                `SELECT cs.id, cp.slug, cp.title, cp.points AS max_points, cs.language, cs.status, cs.verdict,
+                        cs.passed_count, cs.executed_count, cs.total_count, cs.progress_pct,
+                        cs.runtime_ms, cs.memory_kb, COALESCE(cs.memory_measured, cs.memory_kb > 0) AS memory_measured,
+                        cs.weighted_score, cs.problem_version, cs.retry_of, cs.worker_id,
+                        cs.runtime_version, cs.points_earned, COALESCE(cs.is_shared, FALSE) AS is_shared,
+                        cs.created_at
+                 FROM coding_submissions cs
+                 INNER JOIN coding_problems cp ON cp.id = cs.problem_id
+                 WHERE cs.user_id = $1
+                 ORDER BY cs.created_at DESC
+                 LIMIT 60`,
+                [req.user.userId]
+            ).catch(async () => dbQuery(
                 `SELECT cs.id, cp.slug, cp.title, cp.points AS max_points, cs.language, cs.status, cs.verdict,
                         cs.passed_count, cs.executed_count, cs.total_count, cs.progress_pct,
                         cs.runtime_ms, cs.memory_kb, cs.weighted_score, cs.problem_version,
@@ -213,8 +235,45 @@ export function createCodingRouter(deps = {}) {
                  ORDER BY cs.created_at DESC
                  LIMIT 60`,
                 [req.user.userId]
-            );
-            res.json({ submissions: rows.rows });
+            ));
+            const submissions = rows.rows.map((r) => {
+                const measured = 'memory_measured' in r ? Boolean(r.memory_measured) : Number(r.memory_kb || 0) > 0;
+                return {
+                    ...r,
+                    memory_measured: measured,
+                    memory_kb: measured && Number(r.memory_kb || 0) > 0 ? Number(r.memory_kb) : null
+                };
+            });
+            res.json({ submissions });
+        } catch (error) {
+            next(error);
+        }
+    });
+
+    router.post('/submissions/:id/cancel', async (req, res, next) => {
+        try {
+            if (!UUID_RE.test(req.params.id)) throw new ValidationError('Invalid submission identifier.');
+            const cancelled = await cancelSubmissionForUser(req.params.id, req.user.userId, dbQuery);
+            res.json({ submission: cancelled });
+        } catch (error) {
+            next(error);
+        }
+    });
+
+    router.post('/submissions/:id/retry', async (req, res, next) => {
+        try {
+            if (req.user.role !== 'student') {
+                return res.status(403).json({ error: 'Only students can retry coding submissions.' });
+            }
+            if (!UUID_RE.test(req.params.id)) throw new ValidationError('Invalid submission identifier.');
+            const idempotencyKey = req.headers['idempotency-key'] || req.body?.idempotencyKey || null;
+            const retried = await retryCodingSubmission({
+                submissionId: req.params.id,
+                userId: req.user.userId,
+                idempotencyKey,
+                deps: { query: dbQuery, ...(deps.executeCodeInSandbox ? { executeCodeInSandbox: deps.executeCodeInSandbox } : {}) }
+            });
+            res.status(retried.idempotentReplay ? 200 : 202).json(retried);
         } catch (error) {
             next(error);
         }
@@ -355,12 +414,19 @@ export function createCodingRouter(deps = {}) {
     // Strict Admin Coding Problem, Workers & Private Test Suite Management
     const adminGuard = requireRole('admin');
 
-    router.get('/workers/health', adminGuard, (_req, res) => {
-        res.json({
-            queue: defaultExecutionQueue.getStatus(),
-            languages: getLanguageCapabilities(),
-            timestamp: new Date().toISOString()
-        });
+    router.get('/workers/health', adminGuard, async (_req, res, next) => {
+        try {
+            const metrics = await getDurableQueueMetrics(dbQuery);
+            res.json({
+                queue: metrics.inMemoryQueue,
+                durableJobs: metrics.durableJobs,
+                activeWorkers: metrics.activeWorkers,
+                languages: getLanguageCapabilities(),
+                timestamp: new Date().toISOString()
+            });
+        } catch (error) {
+            next(error);
+        }
     });
 
     router.get('/admin/problems', adminGuard, async (_req, res, next) => {

@@ -1,7 +1,7 @@
 {
   "name": "@skillbridge/judge-client",
-  "version": "3.0.0-rc.1",
-  "description": "Typed client, 7-language specifications, verdict formatters, and hidden-test redaction helpers for the SkillBridge AI Coding Judge.",
+  "version": "6.0.0-rc.1",
+  "description": "Typed client, 16-language specifications, idempotency/cancel/retry helpers, and hidden-test redaction for the SkillBridge AI Coding Judge.",
   "type": "module",
   "main": "./src/index.js",
   "types": "./index.d.ts",

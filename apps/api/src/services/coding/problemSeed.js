@@ -1,3 +1,5 @@
+import { V6_EXPANDED_PROBLEMS } from './problemBankV6.js';
+
 function seededPrng(seed) {
     let s = (seed >>> 0) || 1;
     return () => {
@@ -779,7 +781,8 @@ export const CANONICAL_PROBLEMS = [
             { sqlSetup: "INSERT INTO sql_students VALUES (1,'M','ME'); INSERT INTO sql_applications VALUES (1,1,'rejected');", expected: [['ME', 0, 1]], hidden: false, category: 'sample' },
             ...buildSqlPlacementFunnelTests()
         ]
-    }
+    },
+    ...V6_EXPANDED_PROBLEMS
 ];
 
 export const CANONICAL_CONTESTS = [

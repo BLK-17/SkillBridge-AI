@@ -1,0 +1,226 @@
+openapi: 3.1.0
+info:
+  title: SkillBridge AI V6.0 Production Platform & Coding Judge API
+  version: 6.0.0-rc.1
+  description: >
+    Authenticated Student Coding Arena Hub (100 Problems), Durable PostgreSQL Judge Queue,
+    Idempotent Submit, Cancellation, Attempt Retry, Honest Memory Reporting, Drafts,
+    Bookmarks, Public Shared Submissions, and Real-Time SSE Progress API.
+    Confidential private evaluation suites and reference solutions are strictly omitted.
+servers:
+  - url: http://localhost:4000/api/coding
+    description: Local API server
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    LanguageId:
+      type: string
+      enum:
+        - python
+        - c
+        - cpp
+        - java
+        - javascript
+        - typescript
+        - sql
+        - csharp
+        - go
+        - rust
+        - kotlin
+        - ruby
+        - php
+        - swift
+        - r
+        - bash
+    SubmissionVerdict:
+      type: string
+      enum:
+        - queued
+        - processing
+        - compiling
+        - running
+        - accepted
+        - wrong_answer
+        - compilation_error
+        - runtime_error
+        - time_limit_exceeded
+        - memory_limit_exceeded
+        - output_limit_exceeded
+        - presentation_error
+        - internal_judge_error
+        - infrastructure_unavailable
+        - cancelled
+    SubmissionResult:
+      type: object
+      properties:
+        submissionId: { type: string, format: uuid }
+        status: { $ref: '#/components/schemas/SubmissionVerdict' }
+        verdict: { $ref: '#/components/schemas/SubmissionVerdict' }
+        passedCount: { type: integer }
+        executedCount: { type: integer }
+        totalCount: { type: integer }
+        progressPct: { type: integer }
+        runtimeMs: { type: integer }
+        memoryKb: { type: integer, nullable: true }
+        memoryMeasured: { type: boolean }
+        runtimeVersion: { type: string, nullable: true }
+        pointsEarned: { type: integer }
+        retryOf: { type: string, format: uuid, nullable: true }
+        idempotentReplay: { type: boolean }
+paths:
+  /languages:
+    get:
+      summary: Probe runtime availability and isolation boundary across all 16 supported languages
+      responses:
+        '200':
+          description: Language capabilities array with adapterImplemented, runtimeAvailable, version, and blockerReason
+  /queue/status:
+    get:
+      summary: Inspect live in-memory judge concurrency alongside durable PostgreSQL coding_judge_jobs metrics
+      responses:
+        '200':
+          description: Queue depth, durable job status counts, and active worker heartbeats
+  /problems:
+    get:
+      summary: Get paginated coding problem hub with persisted progress overview and best/latest attempts
+      parameters:
+        - { name: search, in: query, schema: { type: string } }
+        - { name: difficulty, in: query, schema: { type: string, enum: [all, easy, medium, hard] } }
+        - { name: language, in: query, schema: { type: string } }
+        - { name: topic, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string, enum: [all, solved, attempted, processing, not_attempted] } }
+        - { name: company, in: query, schema: { type: string } }
+        - { name: bookmarked, in: query, schema: { type: boolean } }
+        - { name: recommended, in: query, schema: { type: boolean } }
+        - { name: sort, in: query, schema: { type: string, enum: [order, difficulty, score, recent, completion] } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200':
+          description: Problems array, student overview, and pagination object
+  /problems/{slug}:
+    get:
+      summary: Fetch problem statement, stub-only starterCode, and verified public examples (zero private test data)
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Problem details and public sample tests
+  /problems/{slug}/bookmark:
+    post:
+      summary: Toggle bookmark on a coding problem
+      responses:
+        '200':
+          description: Updated bookmark status
+  /problems/{slug}/helpful:
+    post:
+      summary: Toggle helpful vote on a coding problem
+      responses:
+        '200':
+          description: Updated helpful vote state
+  /problems/{slug}/feedback:
+    post:
+      summary: Submit structured student feedback on a problem statement or test example
+      responses:
+        '201':
+          description: Feedback recorded
+  /problems/{slug}/draft:
+    get:
+      summary: Load student draft code for a language
+      responses:
+        '200':
+          description: Saved draft code or null
+    put:
+      summary: Persist student draft code for a language
+      responses:
+        '200':
+          description: Draft saved
+  /run:
+    post:
+      summary: Execute public samples and optional custom input only (no persistent scoring)
+      responses:
+        '200':
+          description: Public sample results with honest memoryMeasured telemetry
+  /submit:
+    post:
+      summary: Idempotent submission evaluated across complete public + confidential private suites
+      parameters:
+        - { name: Idempotency-Key, in: header, required: false, schema: { type: string, maxLength: 128 } }
+      responses:
+        '200':
+          description: Idempotent replay of existing submission
+        '201':
+          description: Synchronous completed verdict
+        '202':
+          description: Queued durable submission job ID for SSE / status polling
+  /submissions:
+    get:
+      summary: List authenticated student submission history (max 60 recent)
+      responses:
+        '200':
+          description: Student submissions list
+  /submissions/public:
+    get:
+      summary: List explicitly shared accepted submissions (author email omitted)
+      responses:
+        '200':
+          description: Public accepted submissions list
+  /submissions/{id}/share:
+    post:
+      summary: Toggle public sharing for an accepted student submission
+      responses:
+        '200':
+          description: Updated is_shared boolean
+  /submissions/{id}/status:
+    get:
+      summary: Poll durable execution status, progress percentage, and aggregate passed/total counts
+      responses:
+        '200':
+          description: Submission progress snapshot
+  /submissions/{id}/stream:
+    get:
+      summary: Subscribe to Server-Sent Events (SSE) progress and completion notifications
+      responses:
+        '200':
+          description: text/event-stream delivering progress and done events
+  /submissions/{id}/cancel:
+    post:
+      summary: Cancel an in-progress or queued submission owned by the student
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Submission marked cancelled with zero score awarded
+  /submissions/{id}/retry:
+    post:
+      summary: Re-submit a prior student submission as a new queued attempt linked via retryOf
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: Idempotency-Key, in: header, required: false, schema: { type: string, maxLength: 128 } }
+      responses:
+        '202':
+          description: New retry submission queued cleanly
+  /contests:
+    get:
+      summary: List coding contests and student participation status
+      responses:
+        '200':
+          description: Contests array
+  /contests/{id}/join:
+    post:
+      summary: Join a coding contest
+      responses:
+        '201':
+          description: Contest participation recorded
+  /leaderboard:
+    get:
+      summary: Retrieve coding leaderboard derived from deduplicated best problem scores
+      responses:
+        '200':
+          description: Top student rankings

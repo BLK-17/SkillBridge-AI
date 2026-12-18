@@ -13,6 +13,11 @@ test('CodingArena implements 3-pane workspace, starter-only reset, async submiss
     assert.match(arenaSrc, /\/coding\/submit/);
     assert.match(arenaSrc, /\/coding\/submissions\//);
     assert.match(arenaSrc, /\/coding\/submissions\/public/);
+    assert.match(arenaSrc, /\/cancel/);
+    assert.match(arenaSrc, /\/retry/);
+    assert.match(arenaSrc, /Idempotency-Key/);
+    assert.match(arenaSrc, /Unavailable/);
+    assert.match(arenaSrc, /Compare Attempts/);
     assert.match(arenaSrc, /\/bookmark/);
     assert.match(arenaSrc, /\/helpful/);
     assert.match(arenaSrc, /\/feedback/);
@@ -45,5 +50,7 @@ test('CodingArena implements 3-pane workspace, starter-only reset, async submiss
 
     assert.match(adminCodingSrc, /\/coding\/admin\/problems/);
     assert.match(adminCodingSrc, /\/coding\/workers\/health/);
+    assert.match(adminCodingSrc, /\/coding\/admin\/feedback/);
+    assert.match(adminCodingSrc, /durableJobs/);
     assert.match(adminPageSrc, /AdminCodingManager/);
 });

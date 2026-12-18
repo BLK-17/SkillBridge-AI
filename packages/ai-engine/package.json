@@ -1,6 +1,6 @@
 {
   "name": "@skillbridge/ai-engine",
-  "version": "3.0.0-rc.1",
+  "version": "6.0.0-rc.1",
   "description": "Multi-provider AI routing, circuit breaker, SSE parser, and exponential retry utilities.",
   "type": "module",
   "main": "./src/index.js",

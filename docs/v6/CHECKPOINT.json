@@ -1,0 +1,40 @@
+{
+  "version": "6.0.0-rc.1",
+  "updatedAt": "2026-12-18T14:25:00Z",
+  "phase": "V6-RELEASE-CANDIDATE-READY",
+  "baseMainCommit": "1c2f331",
+  "integrationBranch": "swarm/v6-production-completion",
+  "databaseMigrations": "schema.sql + 002..032 (032_coding_v6_durable_queue_private_eval.sql)",
+  "persistedCodingBank": {
+    "totalProblems": 100,
+    "difficultyBreakdown": { "easy": 40, "medium": 40, "hard": 20 },
+    "publicSampleCases": 300,
+    "privateEvaluationCases": 1344,
+    "totalCases": 1644,
+    "privateEvaluationRows": 100
+  },
+  "automatedVerification": {
+    "regressionExit": 0,
+    "apiTests": "222/222",
+    "webTests": "164/164",
+    "npmPackageTests": "5/5",
+    "pythonSdkPytest": "2/2",
+    "totalAutomatedPassed": 393,
+    "eslintWarnings": 0,
+    "apiSyntax": "138/138",
+    "contractTypecheckExit": 0,
+    "viteBuildExit": 0,
+    "tarballCleanInstallAndTscExit": 0
+  },
+  "liveAiProviders": "4/4 HTTP 200 (openrouter 2226ms, gemini 2842ms, groq 1019ms, nvidia 5558ms)",
+  "liveDurableQueueCheck": "HTTP 202 queued + idempotent replay 200 + api-worker completed 30/30 Accepted (memoryKb=3055, memoryMeasured=true)",
+  "browserQa": "PASS (http://localhost:5173, 100 problems 40/40/20, Run/Submit/Compare Verified, 360/768/1366/1440/1920 h1ShiftOnHorizWheel=0, 0 console/network errors)",
+  "blockedOrUnverified": [
+    "docker_service_stopped_low_ram_host",
+    "native_compilers_and_extended_runtimes_absent_on_windows_host",
+    "python_pep517_wheel_build_missing_build_setuptools",
+    "remote_npm_pypi_ghcr_publish_credentials",
+    "live_render_netlify_smtp_and_lighthouse_scores",
+    "local_services_ai_fastapi_dependencies"
+  ]
+}

@@ -1,4 +1,4 @@
-# SkillBridge AI (v5.0.0-rc.1)
+# SkillBridge AI (v6.0.0-rc.1)
 
 > **AI-powered platform bridging the gap between academic skills and industry demands** — connecting students, colleges, industry partners, and platform administrators across Maharashtra and India.
 
@@ -10,7 +10,7 @@
 
 SkillBridge AI provides four integrated workspaces plus a public credential verification portal and multi-language support (**English**, **తెలుగు**, **हिन्दी**, **मराठी**):
 
-- **Students** — Coding Arena Practice Hub & 42/58 Side-by-Side Workspace (stub-only starter code, invisible 294-case private evaluation suites, async SSE/polling judge progress, bookmarks, cloud drafts, feedback, public submission sharing, JavaScript/TypeScript/Python/SQL execution + 16-language runtime probes & modular Docker judge workers), personalized AI learning roadmaps, Learning Goals, Course & Project Recommendations, Digital Skill Passport, Resume & ATS Studio (live templates, version snapshots, PDF export), Mock Interviews (text, voice, and local video rehearsal + analytics PDF reports), Job & Internship Marketplace, GitHub Portfolio Analyzer, QR Digital Certificates, and XP/Streaks Gamification.
+- **Students** — Coding Arena Practice Hub (100 original problems: 40 Easy, 40 Medium, 20 Hard across 1,644 evaluation cases, `10/20/50` pagination) & 42/58 Side-by-Side Workspace (stub-only starter code, durable PostgreSQL `coding_judge_jobs` queue + `coding_private_evaluations` isolation, Idempotency-Key deduplication, Cancel/Retry/Compare Attempts, `Unavailable` honest unmeasured memory reporting, live JS/TS/Python 3.12/SQL execution + 16 runtime adapters & 15 modular worker Dockerfiles), personalized AI learning roadmaps, Learning Goals, Course & Project Recommendations, Digital Skill Passport, Resume & ATS Studio, Mock Interviews, Job & Internship Marketplace, GitHub Portfolio Analyzer, QR Digital Certificates, and XP/Streaks Gamification.
 - **Colleges** — Curriculum–industry alignment analytics, student enrollment & consent-gated verification, placement drives & company partner management, early-warning indicators, project review center, and Maharashtra district-level skill heatmaps.
 - **Industry** — Labor market intelligence (LMI), job postings & applicant recruiter pipeline, workforce shortage analytics, regional skill heatmaps, and consented talent discovery.
 - **Super Admin** — User management, college verification, Coding problem & worker health monitor, feedback queue, platform announcements, AI engine telemetry dashboard, and support ticket triage.
@@ -22,24 +22,24 @@ SkillBridge AI provides four integrated workspaces plus a public credential veri
 | Layer | Technology |
 |-------|-----------|
 | **Frontend** | React 19, Vite 8, Tailwind CSS, React Router, Chart.js, XY Flow, Lucide Icons, `qrcode.react` |
-| **Backend API** | Node.js 22+, Express 5, PostgreSQL 18 (migrations `schema` + `002`–`031`), OpenAPI 3.1 Coding Spec, MongoDB (optional) |
+| **Backend API** | Node.js 22+, Express 5, PostgreSQL 18 (migrations `schema` + `002`–`032`), OpenAPI 3.1 V6 Spec, MongoDB (optional) |
 | **AI Engine** | Multi-provider router, circuit breaker & SSE streaming (`Groq`, `NVIDIA NIM`, `OpenRouter`, `Google Gemini`), Python FastAPI microservice |
-| **Coding Judge** | Process-isolated worker subprocesses (`judgeWorker.js`, `py -3 -I`, `:memory:` SQLite), async queue, modular [`apps/judge/Dockerfile.{python,cpp,java}`](docker-compose.yml) |
-| **Packages & SDKs** | `@skillbridge/ui`, `@skillbridge/sdk`, `@skillbridge/ai-engine`, `@skillbridge/judge-client`, `skillbridge-ai-client` (`packages/*`) |
+| **Coding Judge** | Durable PG queue (`coding_judge_jobs`), `coding_private_evaluations` + `SKILLBRIDGE_PRIVATE_EVAL_DIR`, HTTP worker dispatch (`judgeHttpServer.js`), 15 modular `apps/judge/Dockerfile*` images |
+| **Packages & SDKs** | `@skillbridge/ui`, `@skillbridge/sdk`, `@skillbridge/ai-engine`, `@skillbridge/judge-client` (`6.0.0-rc.1`), `skillbridge-ai-client` (`6.0.0rc1`) |
 | **Exports & i18n** | Zero-dependency PDF 1.4, formula-safe CSV, OOXML `.xlsx`, localized `en-IN` / `te-IN` / `hi-IN` / `mr-IN` |
-| **Deployment** | Netlify (frontend), Render (backend), Docker Compose profiles |
+| **Deployment** | Netlify (frontend), Render (backend), Docker Compose modular judge profiles |
 
 ---
 
 ## Documentation Index
 
-- **[System Architecture](docs/ARCHITECTURE.md)** — Topology, security invariants, database migrations (`002`–`031`), and AI failover design
-- **[Coding Arena OpenAPI 3.1 Spec](docs/openapi.coding-v5.yaml)** & **[API Reference](docs/API_REFERENCE.md)** — Student coding hub, async SSE/polling judge & portal REST endpoints
-- **[16-Language Compiler Matrix](docs/final-excellence/COMPILER_MATRIX.md)** — Verified host runtimes (`JS`, `TS`, `Python 3.12`, `SQLite`) & container-gated compilers (`C`, `C++`, `Java`, extended)
-- **[V5.0 Quality Scorecard](docs/final-excellence/QUALITY_SCORECARD.md)** & **[Final Report](docs/final-excellence/FINAL_REPORT.md)** — Post-edit verification (`392/392` tests), browser QA & blockers
+- **[System Architecture](docs/ARCHITECTURE.md)** — Topology, security invariants, database migrations (`002`–`032`), and AI failover design
+- **[Coding Arena V6 OpenAPI 3.1 Spec](docs/openapi.v6.yaml)** & **[API Reference](docs/API_REFERENCE.md)** — Student coding hub (100 problems), idempotent submit, cancel/retry, and portal REST endpoints
+- **[16-Language Compiler Matrix](docs/v6/COMPILER_MATRIX.md)** — Live host runtimes (`JS`, `TS`, `Python 3.12`, `SQLite`) & container-gated adapters (`C`, `C++`, `Java`, `C#`, `Go`, `Rust`, `Kotlin`, `Ruby`, `PHP`, `Swift`, `R`, `Bash`)
+- **[V6.0 Quality Scorecard](docs/v6/QUALITY_SCORECARD.md)**, **[Release Readiness](docs/v6/RELEASE_READINESS.md)** & **[Final Report](docs/v6/FINAL_REPORT.md)** — Post-edit verification (`393/393` tests), live durable queue metrics, browser QA & host blockers
 - **[Installation & Local Setup](docs/INSTALLATION.md)** — Local PostgreSQL 18, environment setup, and test commands
 - **[Deployment Guide](docs/DEPLOYMENT.md)** — Netlify, Render, Docker Compose worker profiles, and production checklist
-- **[Release Notes](docs/RELEASE_NOTES.md)** & **[Changelog](CHANGELOG.md)** — `v5.0.0-rc.1` release candidate details
+- **[Release Notes](docs/RELEASE_NOTES.md)** & **[Changelog](CHANGELOG.md)** — `v6.0.0-rc.1` release candidate details
 
 ---
 

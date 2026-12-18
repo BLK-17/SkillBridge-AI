@@ -92,6 +92,17 @@ class SkillBridgeClient:
             body["customInput"] = custom_input
         return self.request("/coding/run", method="POST", payload=body)
 
-    def submit_solution(self, slug: str, language: str, code: str) -> dict[str, Any]:
-        result = self.request("/coding/submit", method="POST", payload={"slug": slug, "language": language, "code": code})
+    def submit_solution(self, slug: str, language: str, code: str, async_mode: bool = False) -> dict[str, Any]:
+        result = self.request(
+            "/coding/submit",
+            method="POST",
+            payload={"slug": slug, "language": language, "code": code, "async": bool(async_mode)},
+        )
+        return redact_hidden_tests(result)
+
+    def cancel_submission(self, submission_id: str) -> dict[str, Any]:
+        return self.request(f"/coding/submissions/{urllib_parse.quote(submission_id)}/cancel", method="POST", payload={})
+
+    def retry_submission(self, submission_id: str) -> dict[str, Any]:
+        result = self.request(f"/coding/submissions/{urllib_parse.quote(submission_id)}/retry", method="POST", payload={})
         return redact_hidden_tests(result)

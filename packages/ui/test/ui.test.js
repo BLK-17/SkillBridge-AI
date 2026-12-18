@@ -8,4 +8,5 @@ test('ui tokens, locales, and verdict formatters expose verified contract values
     assert.equal(getVerdictBadgeMeta('accepted').variant, 'teal');
     assert.equal(getVerdictBadgeMeta('infrastructure_unavailable').label, 'Compiler Unavailable');
     assert.equal(formatRuntimeMemory(14, 512), '14 ms · 512 KB');
+    assert.equal(formatRuntimeMemory(14, null), '14 ms · Unavailable');
 });

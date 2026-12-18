@@ -1,4 +1,6 @@
 export const SUPPORTED_LANGUAGES: readonly ['python', 'c', 'cpp', 'java', 'javascript', 'typescript', 'sql'];
+export const EXTENDED_LANGUAGES: readonly ['csharp', 'go', 'rust', 'kotlin', 'ruby', 'php', 'swift', 'r', 'bash'];
+export const ALL_LANGUAGES: readonly string[];
 export const JUDGE_VERDICTS: readonly string[];
 
 export interface JudgeTestCaseResult {
@@ -29,7 +31,10 @@ export interface JudgeSubmissionResult {
   hiddenPassed?: number;
   hiddenTotal?: number;
   runtimeMs?: number;
-  memoryKb?: number;
+  memoryKb?: number | null;
+  memoryMeasured?: boolean;
+  retryOf?: string | null;
+  idempotentReplay?: boolean;
   testResults?: JudgeTestCaseResult[];
   hiddenTestsConfidential?: boolean;
 }
@@ -47,7 +52,9 @@ export class SkillBridgeJudgeClient {
   shareSubmission(submissionId: string): Promise<{ id: string; is_shared: boolean }>;
   listPublicSubmissions(options?: { slug?: string; language?: string }): Promise<{ submissions: Array<Record<string, unknown>> }>;
   runSample(payload: { slug: string; language: string; code: string; customInput?: string }): Promise<JudgeSubmissionResult>;
-  submitSolution(payload: { slug: string; language: string; code: string; async?: boolean }): Promise<JudgeSubmissionResult>;
+  submitSolution(payload: { slug: string; language: string; code: string; async?: boolean; idempotencyKey?: string }): Promise<JudgeSubmissionResult>;
+  cancelSubmission(submissionId: string): Promise<{ submission: Record<string, unknown> }>;
+  retrySubmission(submissionId: string, options?: { idempotencyKey?: string }): Promise<JudgeSubmissionResult>;
   getSubmissionStatus(submissionId: string): Promise<JudgeSubmissionResult>;
   getWorkerHealth(): Promise<Record<string, unknown>>;
 }

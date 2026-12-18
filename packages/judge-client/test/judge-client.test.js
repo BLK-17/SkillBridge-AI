@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+    ALL_LANGUAGES,
     SUPPORTED_LANGUAGES,
     SkillBridgeJudgeClient,
     formatVerdictSummary,
@@ -9,6 +10,7 @@ import {
 
 test('judge-client enforces 7 languages, hidden redaction, and verdict formatting', () => {
     assert.equal(SUPPORTED_LANGUAGES.length, 7);
+    assert.equal(ALL_LANGUAGES.length, 16);
     const cleaned = redactHiddenTestCases({
         verdict: 'wrong_answer',
         passedCount: 3,
@@ -70,7 +72,11 @@ test('SkillBridgeJudgeClient supports async submit, status polling, and worker h
     await client.getDraft('two-sum-indices', 'javascript');
     await client.shareSubmission('sub-42');
     await client.listPublicSubmissions({ slug: 'two-sum-indices', language: 'javascript' });
+    await client.cancelSubmission('sub-42');
+    await client.retrySubmission('sub-42', { idempotencyKey: 'retry-k1' });
     assert.ok(calls.some((c) => c.url.endsWith('/problems?difficulty=easy')));
     assert.ok(calls.some((c) => c.url.endsWith('/problems/two-sum-indices/bookmark') && c.method === 'POST'));
     assert.ok(calls.some((c) => c.url.endsWith('/submissions/public?slug=two-sum-indices&language=javascript')));
+    assert.ok(calls.some((c) => c.url.endsWith('/submissions/sub-42/cancel') && c.method === 'POST'));
+    assert.ok(calls.some((c) => c.url.endsWith('/submissions/sub-42/retry') && c.method === 'POST' && c.body?.idempotencyKey === 'retry-k1'));
 });

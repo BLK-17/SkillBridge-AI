@@ -2,6 +2,14 @@
 
 All notable changes for the SkillBridge AI Multi-Agent Swarm releases are documented in this file.
 
+## [6.0.0-rc.1] — 2026-12-18 (Branch: `swarm/v6-production-completion`)
+
+### Added & Upgraded
+- **Durable PostgreSQL Judge Queue, Idempotency & Private Evaluation Separation (`032_coding_v6_durable_queue_private_eval.sql`):** Replaced volatile async queue reliance with PostgreSQL `coding_judge_jobs` (`FOR UPDATE SKIP LOCKED`, worker leases, heartbeats, automatic stale-lease recovery & dead-lettering), added `Idempotency-Key` duplicate submission replay (`200` replay), `/submissions/:id/cancel` and `/submissions/:id/retry`, separated confidential test data in `coding_private_evaluations` + optional external `SKILLBRIDGE_PRIVATE_EVAL_DIR`, and hooked automatic problem bank seeding into `initDb.js`.
+- **16 Runtime Adapters, Remote Dispatch & Honest Memory Telemetry (`codeExecutor.js`, `languageRegistry.js`, `judgeHttpServer.js`, `sqlSandbox.js`):** Implemented compile & execution adapters for all 16 languages, added GNU `/usr/bin/time` Linux RSS memory tracking (`memoryMeasured` + `null`/`Unavailable` when unmeasured), disabled Windows `System32\bash.exe`, and added HTTP worker server dispatch (`SKILLBRIDGE_JUDGE_DISPATCH_URL`) alongside 15 modular `apps/judge/Dockerfile*` images and `/var/tmp/sb:exec` Compose mounts.
+- **100 Validated Original Problems (`problemBankV6.js` + `problemSeed.js`):** Expanded cleanly to `40 Easy`, `40 Medium`, and `20 Hard` (`100` total, `300` public + `1,344` private = `1,644` DB cases across 28 topics/SQL) with verified stub-only starter code (`100/100` non-passing).
+- **Coding Arena V6 Controls, Admin Feedback Inbox & `6.0.0-rc.1` SDKs (`CodingArena.jsx`, `CodeEditorPane.jsx`, `AdminCodingManager.jsx`, `docs/openapi.v6.yaml`, `packages/*`):** Added live submission Cancel, Retry, side-by-side Compare Attempts modal, `10/20/50` pagination selector, Copilot FAB spacing clearance, Admin Student Feedback Inbox + durable queue metrics, V6 OpenAPI spec, and `@skillbridge/*@6.0.0-rc.1` npm/Python SDK updates.
+
 ## [5.0.0-rc.1] — 2026-12-18 (Branch: `swarm/v5-integration`)
 
 ### Added & Upgraded

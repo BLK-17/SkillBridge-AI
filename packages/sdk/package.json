@@ -1,6 +1,6 @@
 {
   "name": "@skillbridge/sdk",
-  "version": "3.0.0-rc.1",
+  "version": "6.0.0-rc.1",
   "description": "Official isomorphic TypeScript/JavaScript SDK for SkillBridge AI APIs.",
   "type": "module",
   "main": "./src/index.js",

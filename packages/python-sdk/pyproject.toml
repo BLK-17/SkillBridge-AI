@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "skillbridge-ai-client"
-version = "3.0.0rc1"
+version = "6.0.0rc1"
 description = "Reusable Python client and hidden-test redaction helpers for SkillBridge AI."
 readme = "README.md"
 requires-python = ">=3.10"
