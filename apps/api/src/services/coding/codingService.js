@@ -451,6 +451,11 @@ export async function runOrSubmitCode({
         });
 
         setImmediate(async () => {
+            let dbSyncChain = Promise.resolve();
+            const enqueueDbUpdate = (fn) => {
+                dbSyncChain = dbSyncChain.then(fn).catch(() => {});
+                return dbSyncChain;
+            };
             try {
                 const rawExec = await Promise.resolve(executor({
                     slug: ctx.slug,
@@ -476,10 +481,12 @@ export async function runOrSubmitCode({
                             language
                         };
                         broadcastSubmissionProgress(submissionId, stPayload);
-                        dbQuery(
-                            `UPDATE coding_submissions SET status = $1, verdict = $2, progress_pct = $3, updated_at = NOW() WHERE id = $4`,
+                        enqueueDbUpdate(() => dbQuery(
+                            `UPDATE coding_submissions
+                             SET status = $1, verdict = $2, progress_pct = $3, updated_at = NOW()
+                             WHERE id = $4 AND status IN ('queued', 'processing', 'compiling', 'running')`,
                             [stage, stage, stPayload.progressPct, submissionId]
-                        ).catch(() => {});
+                        ));
                     },
                     onProgress: (prog) => {
                         const pct = Math.min(99, Math.round((prog.executedCount / Math.max(1, totalCount)) * 100));
@@ -494,13 +501,16 @@ export async function runOrSubmitCode({
                             slug: ctx.slug,
                             language
                         });
-                        dbQuery(
-                            `UPDATE coding_submissions SET status = 'running', verdict = 'running', passed_count = $1, executed_count = $2, progress_pct = $3, updated_at = NOW() WHERE id = $4`,
+                        enqueueDbUpdate(() => dbQuery(
+                            `UPDATE coding_submissions
+                             SET status = 'running', verdict = 'running', passed_count = $1, executed_count = $2, progress_pct = $3, updated_at = NOW()
+                             WHERE id = $4 AND status IN ('queued', 'processing', 'compiling', 'running')`,
                             [prog.passedCount, prog.executedCount, pct, submissionId]
-                        ).catch(() => {});
+                        ));
                     }
                 }));
 
+                await dbSyncChain;
                 const execution = sanitizeResultForStudent(rawExec, { mode: 'submit' });
                 const earned = await computeEarnedPoints(userId, ctx.problemId, ctx.points, execution.status, dbQuery);
                 await dbQuery(

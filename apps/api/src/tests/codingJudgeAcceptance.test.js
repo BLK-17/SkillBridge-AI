@@ -376,14 +376,18 @@ test('async submission streams real backend testcase progress via SSE & status p
             subStore.set(id, row);
             return { rows: [row] };
         }
-        if (sql.startsWith('UPDATE coding_submissions SET status = $1, verdict = $2, progress_pct = $3')) {
+        if (sql.includes('SET status = $1, verdict = $2, progress_pct = $3')) {
             const row = subStore.get(params[3]);
-            if (row) Object.assign(row, { status: params[0], verdict: params[1], progress_pct: params[2] });
+            if (row && ['queued', 'processing', 'compiling', 'running'].includes(row.status)) {
+                Object.assign(row, { status: params[0], verdict: params[1], progress_pct: params[2] });
+            }
             return { rows: [] };
         }
-        if (sql.startsWith('UPDATE coding_submissions SET status = \'running\'')) {
+        if (sql.includes("SET status = 'running'")) {
             const row = subStore.get(params[3]);
-            if (row) Object.assign(row, { status: 'running', verdict: 'running', passed_count: params[0], executed_count: params[1], progress_pct: params[2] });
+            if (row && ['queued', 'processing', 'compiling', 'running'].includes(row.status)) {
+                Object.assign(row, { status: 'running', verdict: 'running', passed_count: params[0], executed_count: params[1], progress_pct: params[2] });
+            }
             return { rows: [] };
         }
         if (sql.includes('SET status = $1, verdict = $2, passed_count = $3, executed_count = $4')) {
