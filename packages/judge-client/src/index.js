@@ -1,0 +1,78 @@
+export const SUPPORTED_LANGUAGES = ['python', 'c', 'cpp', 'java', 'javascript', 'typescript', 'sql'];
+
+export const JUDGE_VERDICTS = [
+    'accepted',
+    'wrong_answer',
+    'compilation_error',
+    'runtime_error',
+    'time_limit_exceeded',
+    'memory_limit_exceeded',
+    'output_limit_exceeded',
+    'presentation_error',
+    'internal_judge_error',
+    'infrastructure_unavailable',
+    'queued',
+    'compiling',
+    'running',
+    'cancelled'
+];
+
+export function redactHiddenTestCases(result = {}) {
+    const tests = Array.isArray(result.testResults) ? result.testResults : [];
+    return {
+        ...result,
+        testResults: tests.map((tc) => (tc.hidden
+            ? {
+                index: tc.index,
+                testCaseId: tc.testCaseId || `hidden-${tc.index}`,
+                hidden: true,
+                category: tc.category || 'hidden',
+                passed: Boolean(tc.passed),
+                verdict: tc.verdict || (tc.passed ? 'accepted' : 'wrong_answer')
+            }
+            : tc)),
+        hiddenTestsConfidential: true
+    };
+}
+
+export function formatVerdictSummary(result = {}) {
+    const verdict = result.verdict || result.status || 'unknown';
+    const pub = `${result.publicPassed ?? result.passedCount ?? 0}/${result.publicTotal ?? result.totalCount ?? 0}`;
+    const hid = result.hiddenTotal ? ` · Hidden ${result.hiddenPassed ?? 0}/${result.hiddenTotal}` : '';
+    return `${verdict} · Public ${pub}${hid} · Total ${result.passedCount ?? 0}/${result.totalCount ?? 0}`;
+}
+
+export class SkillBridgeJudgeClient {
+    constructor({ baseUrl = 'http://localhost:4000/api/coding', token = null, fetchImpl = globalThis.fetch } = {}) {
+        this.baseUrl = String(baseUrl || '').replace(/\/+$/, '');
+        this.token = token;
+        this.fetchImpl = fetchImpl;
+    }
+
+    async _call(endpoint, method = 'GET', body = null) {
+        const res = await this.fetchImpl(`${this.baseUrl}${endpoint}`, {
+            method,
+            headers: {
+                ...(body ? { 'Content-Type': 'application/json' } : {}),
+                ...(this.token ? { Authorization: `Bearer ${this.token}` } : {})
+            },
+            ...(body ? { body: JSON.stringify(body) } : {})
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data?.error?.message || data?.error || `HTTP ${res.status}`);
+        return data;
+    }
+
+    getLanguages() {
+        return this._call('/languages');
+    }
+
+    runSample({ slug, language, code, customInput }) {
+        return this._call('/run', 'POST', { slug, language, code, customInput });
+    }
+
+    async submitSolution({ slug, language, code }) {
+        const res = await this._call('/submit', 'POST', { slug, language, code });
+        return redactHiddenTestCases(res);
+    }
+}

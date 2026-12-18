@@ -1,0 +1,40 @@
+{
+  "name": "@skillbridge/sdk",
+  "version": "3.0.0-rc.1",
+  "description": "Official isomorphic TypeScript/JavaScript SDK for SkillBridge AI APIs.",
+  "type": "module",
+  "main": "./src/index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./src/index.js"
+    }
+  },
+  "files": [
+    "src/",
+    "index.d.ts",
+    "examples/",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "keywords": [
+    "skillbridge",
+    "sdk",
+    "career-readiness",
+    "coding-judge",
+    "ai"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/BLK-17/SkillBridge-AI.git",
+    "directory": "packages/sdk"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
