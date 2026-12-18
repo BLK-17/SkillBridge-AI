@@ -1,3 +1,19 @@
+export {
+    GlassPanel,
+    Tabs,
+    Modal,
+    Drawer,
+    DataTable,
+    EmptyState,
+    SkeletonBlock,
+    LoadingSpinner,
+    ToastBanner,
+    FormField,
+    ActionButton,
+    MetricGrid,
+    ProgressRing
+} from './DesignSystem';
+
 export function Card({ children, className = '' }) {
     return (
         <section className={`card workspace-card p-5 sm:p-6 ${className}`}>
@@ -34,7 +50,8 @@ export function Header({ eyebrow, title, description, children }) {
 }
 
 export function Bar({ value, need = 100, className = '' }) {
-    const percentage = Math.min(100, Math.max(0, (value / need) * 100));
+    const safeNeed = need > 0 ? need : 100;
+    const percentage = Math.min(100, Math.max(0, (Number(value || 0) / safeNeed) * 100));
 
     return (
         <div
@@ -78,7 +95,7 @@ export function QuickAction({ Icon, label, description, onClick, className = '' 
             className={`quick-action ${className}`}
         >
             <span className="quick-action-icon" aria-hidden="true">
-                <Icon size={17} strokeWidth={2} />
+                {Icon && <Icon size={17} strokeWidth={2} />}
             </span>
             <span className="min-w-0 text-left">
                 <span className="quick-action-label">{label}</span>
@@ -93,8 +110,12 @@ export function QuickAction({ Icon, label, description, onClick, className = '' 
 export function Badge({ children, variant = 'default', className = '' }) {
     const variants = {
         default: 'bg-tealLight text-teal border-teal/20',
+        teal: 'bg-tealLight text-teal border-teal/20',
+        success: 'bg-tealLight text-tealDark border-teal/25',
         amber: 'bg-amberLight text-amber border-amber/20',
+        warning: 'bg-amberLight text-amber border-amber/25',
         coral: 'bg-coralLight text-coral border-coral/20',
+        error: 'bg-coralLight text-coral border-coral/25',
         slate: 'bg-slate-100 text-slate-700 border-slate-200'
     };
 

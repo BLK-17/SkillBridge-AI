@@ -1,0 +1,152 @@
+/* ==========================================================================
+   SKILLBRIDGE AI — DESIGN TOKENS
+   Warm Paper Editorial Light Theme + Glassmorphism Surface Tokens
+   ========================================================================== */
+
+:root {
+    color-scheme: light;
+
+    /* Font Families */
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-display: 'Fraunces', Georgia, serif;
+    --font-mono: 'IBM Plex Mono', SFMono-Regular, Consolas, monospace;
+
+    /* Type Scale */
+    --text-display-xl: clamp(1.875rem, 3.5vw, 2.625rem); /* 30px - 42px */
+    --text-display-lg: clamp(1.5rem, 2.5vw, 2.125rem);  /* 24px - 34px */
+    --text-display-md: clamp(1.2rem, 1.8vw, 1.45rem);   /* 19px - 23px */
+    --text-display-sm: 1.125rem;                        /* 18px */
+    --text-body: 0.875rem;                              /* 14px */
+    --text-body-sm: 0.8125rem;                          /* 13px */
+    --text-caption: 0.6875rem;                          /* 11px */
+
+    /* Line Heights */
+    --leading-none: 1.0;
+    --leading-tight: 1.15;
+    --leading-snug: 1.25;
+    --leading-normal: 1.45;
+    --leading-relaxed: 1.55;
+
+    /* Letter Spacing */
+    --tracking-tighter: -0.035em;
+    --tracking-tight: -0.02em;
+    --tracking-normal: 0em;
+    --tracking-wide: 0.04em;
+    --tracking-wider: 0.08em;
+    --tracking-widest: 0.12em;
+
+    /* Core Theme Palette (Warm Paper + Deep Ink + Botanical Teal) */
+    --sb-paper: #f5f6f3;
+    --sb-paper-elevated: #fbfcfa;
+    --sb-surface: #ffffff;
+    --sb-surface-subtle: #eff3ef;
+    --sb-ink: #16232e;
+    --sb-ink-soft: #243746;
+    --sb-muted: #6b776e;
+    --sb-muted-strong: #4f5c54;
+
+    /* Brand & Semantic Accents */
+    --sb-teal: #2f6f62;
+    --sb-teal-dark: #23554b;
+    --sb-teal-deeper: #173c35;
+    --sb-teal-light: #e4efec;
+    --sb-teal-tint: rgba(47, 111, 98, 0.08);
+
+    --sb-coral: #e2643c;
+    --sb-coral-dark: #bd4c28;
+    --sb-coral-light: #fbeae3;
+
+    --sb-amber: #c7861a;
+    --sb-amber-dark: #97620d;
+    --sb-amber-light: #fbf0dc;
+
+    /* Borders */
+    --sb-border: #dce6e2;
+    --sb-border-soft: #edf2f0;
+    --sb-border-strong: #c2d1cb;
+
+    /* Semantic Feedback Tokens */
+    --sb-success: #23554b;
+    --sb-success-bg: #e4efec;
+    --sb-success-border: rgba(47, 111, 98, 0.25);
+
+    --sb-warning: #97620d;
+    --sb-warning-bg: #fbf0dc;
+    --sb-warning-border: rgba(199, 134, 26, 0.28);
+
+    --sb-danger: #b94420;
+    --sb-danger-bg: #fbeae3;
+    --sb-danger-border: rgba(226, 100, 60, 0.28);
+
+    --sb-info: #243746;
+    --sb-info-bg: #eef3f5;
+    --sb-info-border: rgba(36, 55, 70, 0.18);
+
+    /* Glassmorphism Surface Tokens */
+    --sb-glass-bg: rgba(255, 255, 255, 0.78);
+    --sb-glass-bg-strong: rgba(255, 255, 255, 0.9);
+    --sb-glass-bg-subtle: rgba(245, 246, 243, 0.74);
+    --sb-glass-blur: blur(14px);
+    --sb-glass-blur-sm: blur(10px);
+    --sb-glass-border: rgba(220, 230, 226, 0.85);
+    --sb-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.78);
+
+    /* Elevation Shadows */
+    --sb-shadow-xs: 0 1px 2px rgba(22, 35, 46, 0.04);
+    --sb-shadow-sm: 0 4px 14px rgba(22, 35, 46, 0.05);
+    --sb-shadow-md: 0 10px 28px rgba(22, 35, 46, 0.075);
+    --sb-shadow-lg: 0 20px 48px rgba(22, 35, 46, 0.11);
+    --sb-shadow-glass: 0 8px 32px rgba(22, 35, 46, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+    --sb-shadow-teal: 0 6px 20px rgba(47, 111, 98, 0.22);
+
+    /* Radii */
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-xl: 22px;
+    --radius-pill: 9999px;
+
+    /* Spacing Scale */
+    --sb-space-1: 0.25rem;
+    --sb-space-2: 0.5rem;
+    --sb-space-3: 0.75rem;
+    --sb-space-4: 1rem;
+    --sb-space-5: 1.25rem;
+    --sb-space-6: 1.5rem;
+    --sb-space-8: 2rem;
+    --sb-space-10: 2.5rem;
+    --sb-space-12: 3rem;
+    --sb-space-16: 4rem;
+    --sb-container-max: 1280px;
+
+    /* Transitions & Motion */
+    --sb-ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+    --sb-transition-fast: 150ms cubic-bezier(0.22, 1, 0.36, 1);
+    --sb-transition-base: 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    --sb-transition-slow: 340ms cubic-bezier(0.22, 1, 0.36, 1);
+
+    /* Focus Ring */
+    --sb-focus-ring: 0 0 0 3px rgba(47, 111, 98, 0.22);
+
+    /* Z-Index Scale */
+    --z-sticky: 30;
+    --z-sidebar: 35;
+    --z-backdrop: 50;
+    --z-drawer: 60;
+    --z-modal: 70;
+    --z-toast: 80;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root {
+        --sb-transition-fast: 0ms;
+        --sb-transition-base: 0ms;
+        --sb-transition-slow: 0ms;
+    }
+
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+    }
+}
