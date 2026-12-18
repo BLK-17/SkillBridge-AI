@@ -35,7 +35,8 @@ const SQL_FILES = [
     '027_certificates_gamification.sql',
     '028_admin_notifications_support.sql',
     '029_coding_judge_and_test_suites.sql',
-    '030_coding_v4_async_suites.sql'
+    '030_coding_v4_async_suites.sql',
+    '031_coding_v5_hub_bookmarks_drafts.sql'
 ];
 
 export async function initDatabase(database = pool, environment = process.env.NODE_ENV) {

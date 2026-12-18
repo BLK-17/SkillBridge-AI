@@ -14,6 +14,10 @@ import {
 } from '../services/coding/codeExecutor.js';
 import { CANONICAL_PROBLEMS } from '../services/coding/problemSeed.js';
 import {
+    computeNormalizedAttemptScore,
+    getCodingHubCatalog
+} from '../services/coding/codingService.js';
+import {
     generateAiAdversarialTestCases,
     publishAdminProblem,
     validateReferenceSolution
@@ -540,4 +544,178 @@ test('codingAdminService enforces reference validation before publish and derive
     assert.equal(gen.stagedCount, 1);
     assert.deepEqual(gen.staged[0].expected_output, [1, 2]);
     assert.equal(gen.staged[0].published, false);
+});
+
+test('V5 hub overview tracks best vs latest independently, caps scores at maxPoints, and supports bookmarks/votes/feedback/drafts/sharing', async (t) => {
+    const probA = randomUUID();
+    const probB = randomUUID();
+    const userId = randomUUID();
+    const sub1 = randomUUID();
+    const bookmarks = new Set();
+    const votes = new Set();
+    const feedback = [];
+    const drafts = new Map();
+    const subs = [
+        // Older accepted submission (114/114 -> best 200/200)
+        {
+            id: randomUUID(), user_id: userId, problem_id: probA, slug: 'sliding-window-rate-limiter',
+            status: 'accepted', verdict: 'accepted', passed_count: 114, executed_count: 114, total_count: 114,
+            weighted_score: 200, points_earned: 200, problem_version: 1, runtime_ms: 42, memory_kb: 2400,
+            language: 'javascript', code: 'function isAllowed() { return true; }', is_shared: false,
+            created_at: new Date('2026-12-18T10:00:00Z').toISOString()
+        },
+        // Newer failed attempt must NOT overwrite best score or solved status!
+        {
+            id: sub1, user_id: userId, problem_id: probA, slug: 'sliding-window-rate-limiter',
+            status: 'wrong_answer', verdict: 'wrong_answer', passed_count: 12, executed_count: 114, total_count: 114,
+            weighted_score: 21, points_earned: 0, problem_version: 1, runtime_ms: 35, memory_kb: 2200,
+            language: 'javascript', code: 'function isAllowed() { return false; }', is_shared: false,
+            created_at: new Date('2026-12-18T11:00:00Z').toISOString()
+        }
+    ];
+    // Newest first per query ordering
+    subs.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+
+    // Score normalization strictly caps ordinary marks <= maxPoints (never 15/10 or 114/100)
+    assert.equal(computeNormalizedAttemptScore({ status: 'accepted', weightedScore: 150, weightedTotal: 100 }, 20), 20);
+    assert.equal(computeNormalizedAttemptScore({ status: 'wrong_answer', weightedScore: 99, weightedTotal: 100 }, 20), 19);
+
+    const mockDb = async (sql, params = []) => {
+        if (sql.includes('FROM coding_problems') && sql.includes('problem_order')) {
+            return {
+                rows: [
+                    { id: probA, slug: 'sliding-window-rate-limiter', title: 'Sliding Window Rate Limiter', difficulty: 'medium', category: 'System Design', points: 200, version: 1, topic_tags: ['sliding-window'], companies: ['SkillBridge'], languages: ['javascript'], time_limit_ms: 2500, memory_limit_mb: 64, problem_order: 4, is_recommended: true, helpful_count: votes.has(probA) ? 1 : 0 },
+                    { id: probB, slug: 'two-sum-indices', title: 'Two Sum Target Indices', difficulty: 'easy', category: 'Arrays & Hashing', points: 100, version: 1, topic_tags: ['arrays'], companies: [], languages: ['javascript'], time_limit_ms: 1500, memory_limit_mb: 64, problem_order: 1, is_recommended: false, helpful_count: 0 }
+                ]
+            };
+        }
+        if (sql.includes('FROM coding_problems WHERE slug = $1')) {
+            const id = params[0] === 'sliding-window-rate-limiter' ? probA : probB;
+            return { rows: [{ id, slug: params[0], helpful_count: votes.has(id) ? 1 : 0 }] };
+        }
+        if (sql.includes('FROM coding_problem_test_cases') && sql.includes('GROUP BY problem_id')) {
+            return { rows: [{ problem_id: probA, problem_version: 1, tc_count: 114 }, { problem_id: probB, problem_version: 1, tc_count: 30 }] };
+        }
+        if (sql.includes('FROM coding_submissions') && sql.includes('WHERE user_id = $1') && sql.includes('problem_id, status')) {
+            return { rows: subs };
+        }
+        if (sql.includes('SELECT status, created_at FROM coding_submissions WHERE user_id = $1')) {
+            return { rows: subs };
+        }
+        if (sql.includes('FROM coding_bookmarks WHERE user_id = $1')) {
+            return { rows: Array.from(bookmarks).map((id) => ({ problem_id: id })) };
+        }
+        if (sql.includes('DELETE FROM coding_bookmarks')) {
+            const existed = bookmarks.delete(params[1]);
+            return { rows: existed ? [{ problem_id: params[1] }] : [] };
+        }
+        if (sql.includes('INSERT INTO coding_bookmarks')) {
+            bookmarks.add(params[1]);
+            return { rows: [] };
+        }
+        if (sql.includes('FROM coding_problem_votes WHERE user_id = $1')) {
+            return { rows: Array.from(votes).map((id) => ({ problem_id: id })) };
+        }
+        if (sql.includes('DELETE FROM coding_problem_votes')) {
+            const existed = votes.delete(params[1]);
+            return { rows: existed ? [{ problem_id: params[1] }] : [] };
+        }
+        if (sql.includes('INSERT INTO coding_problem_votes')) {
+            votes.add(params[1]);
+            return { rows: [] };
+        }
+        if (sql.includes('UPDATE coding_problems') && sql.includes('helpful_count')) {
+            return { rows: [{ helpful_count: votes.has(params[0]) ? 1 : 0 }] };
+        }
+        if (sql.includes('INSERT INTO coding_problem_feedback')) {
+            const item = { id: randomUUID(), category: params[2], message: params[3], status: 'open', created_at: new Date().toISOString() };
+            feedback.push(item);
+            return { rows: [item] };
+        }
+        if (sql.includes('INSERT INTO coding_drafts')) {
+            const draft = { language: params[2], code: params[3], updated_at: new Date().toISOString() };
+            drafts.set(`${params[1]}:${params[2]}`, draft);
+            return { rows: [draft] };
+        }
+        if (sql.includes('FROM coding_drafts cd')) {
+            const id = params[1] === 'sliding-window-rate-limiter' ? probA : probB;
+            const d = drafts.get(`${id}:${params[2]}`);
+            return { rows: d ? [d] : [] };
+        }
+        if (sql.includes('SELECT id, status, COALESCE(is_shared, FALSE)')) {
+            const s = subs.find((x) => x.id === params[0]);
+            return { rows: s ? [s] : [] };
+        }
+        if (sql.includes('UPDATE coding_submissions SET is_shared')) {
+            const s = subs.find((x) => x.id === params[0]);
+            s.is_shared = !s.is_shared;
+            return { rows: [{ id: s.id, is_shared: s.is_shared }] };
+        }
+        if (sql.includes('author_alias')) {
+            return {
+                rows: subs.filter((s) => s.status === 'accepted' && s.is_shared).map((s) => ({
+                    id: s.id, slug: s.slug, title: 'Sliding Window Rate Limiter', language: s.language,
+                    status: s.status, passed_count: s.passed_count, total_count: s.total_count,
+                    runtime_ms: s.runtime_ms, memory_kb: s.memory_kb, code: s.code, author_alias: 'Student'
+                }))
+            };
+        }
+        return { rows: [] };
+    };
+
+    const app = express();
+    app.use(express.json());
+    app.use((req, _res, next) => {
+        req.user = jwt.verify(req.headers.authorization.slice(7), jwtSecret);
+        next();
+    });
+    app.use('/api/coding', createCodingRouter({ query: mockDb }));
+    app.use(errorHandler);
+
+    const server = app.listen(0, '127.0.0.1');
+    await new Promise((r) => server.once('listening', r));
+    t.after(() => new Promise((r) => server.close(r)));
+    const base = `http://127.0.0.1:${server.address().port}/api/coding`;
+    const auth = { 'Content-Type': 'application/json', Authorization: `Bearer ${signToken('student', userId)}` };
+
+    // Bookmark, helpful, feedback, draft
+    const bm = await fetch(`${base}/problems/sliding-window-rate-limiter/bookmark`, { method: 'POST', headers: auth }).then((r) => r.json());
+    assert.equal(bm.bookmarked, true);
+    const hv = await fetch(`${base}/problems/sliding-window-rate-limiter/helpful`, { method: 'POST', headers: auth }).then((r) => r.json());
+    assert.equal(hv.userVotedHelpful, true);
+    assert.equal(hv.helpfulCount, 1);
+    const fb = await fetch(`${base}/problems/sliding-window-rate-limiter/feedback`, {
+        method: 'POST', headers: auth,
+        body: JSON.stringify({ category: 'unclear_description', message: 'Clarify tie-breaking window border.' })
+    }).then((r) => r.json());
+    assert.equal(fb.feedback.category, 'unclear_description');
+    await fetch(`${base}/problems/sliding-window-rate-limiter/draft`, {
+        method: 'PUT', headers: auth,
+        body: JSON.stringify({ language: 'javascript', code: '// saved draft' })
+    });
+    const gd = await fetch(`${base}/problems/sliding-window-rate-limiter/draft?language=javascript`, { headers: auth }).then((r) => r.json());
+    assert.equal(gd.draft.code, '// saved draft');
+
+    // Unaccepted submission cannot be shared publicly; accepted can be shared without leaking email PII
+    const shareFail = await fetch(`${base}/submissions/${sub1}/share`, { method: 'POST', headers: auth });
+    assert.equal(shareFail.status, 400);
+    const acceptedId = subs.find((s) => s.status === 'accepted').id;
+    const shareOk = await fetch(`${base}/submissions/${acceptedId}/share`, { method: 'POST', headers: auth }).then((r) => r.json());
+    assert.equal(shareOk.is_shared, true);
+    const pubList = await fetch(`${base}/submissions/public?slug=sliding-window-rate-limiter`, { headers: auth }).then((r) => r.json());
+    assert.equal(pubList.submissions.length, 1);
+    assert.equal('email' in pubList.submissions[0], false);
+
+    // Independent best vs latest + student overview verification
+    const cat = await getCodingHubCatalog(userId, mockDb, {});
+    assert.equal(cat.overview.totalProblems, 2);
+    assert.equal(cat.overview.solvedCount, 1);
+    assert.equal(cat.overview.totalEarnedScore, 200);
+    const rl = cat.problems.find((p) => p.slug === 'sliding-window-rate-limiter');
+    assert.equal(rl.studentStatus, 'solved');
+    assert.equal(rl.bestPassed, 114);
+    assert.equal(rl.latestPassed, 12);
+    assert.equal(rl.bestScore, 200);
+    assert.equal(rl.latestScore, 21);
+    assert.equal(rl.bookmarked, true);
 });

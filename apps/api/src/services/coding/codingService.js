@@ -1,4 +1,5 @@
 import { EventEmitter } from 'node:events';
+import { AppError } from '../../middleware/errorHandler.js';
 import { query as defaultQuery } from '../db.js';
 import { generateAI as defaultGenerateAI } from '../ai/provider.js';
 import { getLanguageSpec } from './languageRegistry.js';
@@ -119,51 +120,167 @@ export function findCanonicalProblem(slug) {
     return CANONICAL_PROBLEMS.find((p) => p.slug === slug) || null;
 }
 
+const DIFFICULTY_RANK = { easy: 1, medium: 2, hard: 3 };
+const IN_PROGRESS_STATUSES = new Set(['queued', 'processing', 'compiling', 'running']);
+
+export function computeNormalizedAttemptScore(execution = {}, maxPoints = 100) {
+    const maxPts = Math.max(1, Number(maxPoints || 100));
+    if (execution.status === 'accepted') return maxPts;
+    const totalW = Number(execution.weightedTotal || execution.totalCount || 0);
+    const earnedW = Number(execution.weightedScore || execution.passedCount || 0);
+    if (totalW <= 0 || earnedW <= 0) return 0;
+    return Math.min(maxPts - 1, Math.max(0, Math.round((earnedW / totalW) * maxPts)));
+}
+
+function computeSubmissionRowScore(row, maxPoints = 100) {
+    const maxPts = Math.max(1, Number(maxPoints || 100));
+    if (row.status === 'accepted') return maxPts;
+    const stored = Number(row.weighted_score);
+    if (Number.isFinite(stored) && stored > 0 && stored <= maxPts) return stored;
+    const passed = Number(row.passed_count || 0);
+    const total = Number(row.total_count || 0);
+    if (total <= 0 || passed <= 0) return 0;
+    return Math.min(maxPts - 1, Math.max(0, Math.round((passed / total) * maxPts)));
+}
+
+function calculateStreakDays(isoTimestamps = []) {
+    const days = Array.from(new Set(
+        isoTimestamps
+            .filter(Boolean)
+            .map((ts) => new Date(ts).toISOString().slice(0, 10))
+    )).sort().reverse();
+    if (!days.length) return 0;
+    let streak = 1;
+    let cursor = new Date(`${days[0]}T00:00:00Z`).getTime();
+    for (let i = 1; i < days.length; i += 1) {
+        const prev = new Date(`${days[i]}T00:00:00Z`).getTime();
+        if (Math.round((cursor - prev) / 86400000) === 1) {
+            streak += 1;
+            cursor = prev;
+        } else {
+            break;
+        }
+    }
+    return streak;
+}
+
 export async function listProblems(userId, dbQuery = defaultQuery, filters = {}) {
     await ensureCodingSeeded(dbQuery).catch(() => {});
-    const [problemsRes, solvedRes, statsRes] = await Promise.all([
+    const [problemsRes, userSubsRes, statsRes, tcCountRes, bookmarkRes, voteRes] = await Promise.all([
         dbQuery(
-            `SELECT id, slug, title, difficulty, category, points, version, topic_tags, languages, time_limit_ms, memory_limit_mb, problem_order
+            `SELECT id, slug, title, difficulty, category, points, version, topic_tags, companies,
+                    languages, time_limit_ms, memory_limit_mb, problem_order,
+                    COALESCE(is_recommended, FALSE) AS is_recommended,
+                    COALESCE(helpful_count, 0)::int AS helpful_count
              FROM coding_problems
              WHERE COALESCE(published, TRUE) = TRUE
              ORDER BY COALESCE(problem_order, 100) ASC, points ASC, title ASC`
         ).catch(() => ({ rows: [] })),
-        dbQuery(
-            `SELECT DISTINCT problem_id FROM coding_submissions WHERE user_id = $1 AND status = 'accepted'`,
-            [userId]
-        ).catch(() => ({ rows: [] })),
+        userId
+            ? dbQuery(
+                `SELECT problem_id, status, verdict, passed_count, executed_count, total_count,
+                        weighted_score, points_earned, problem_version, created_at
+                 FROM coding_submissions
+                 WHERE user_id = $1
+                 ORDER BY created_at DESC`,
+                [userId]
+            ).catch(() => ({ rows: [] }))
+            : Promise.resolve({ rows: [] }),
         dbQuery(
             `SELECT problem_id,
                     COUNT(*)::int AS total_attempts,
                     COUNT(*) FILTER (WHERE status = 'accepted')::int AS accepted_attempts
              FROM coding_submissions
              GROUP BY problem_id`
-        ).catch(() => ({ rows: [] }))
+        ).catch(() => ({ rows: [] })),
+        dbQuery(
+            `SELECT problem_id, problem_version, COUNT(*)::int AS tc_count
+             FROM coding_problem_test_cases
+             WHERE published = TRUE AND is_mandatory = TRUE
+             GROUP BY problem_id, problem_version`
+        ).catch(() => ({ rows: [] })),
+        userId
+            ? dbQuery(`SELECT problem_id FROM coding_bookmarks WHERE user_id = $1`, [userId]).catch(() => ({ rows: [] }))
+            : Promise.resolve({ rows: [] }),
+        userId
+            ? dbQuery(`SELECT problem_id FROM coding_problem_votes WHERE user_id = $1`, [userId]).catch(() => ({ rows: [] }))
+            : Promise.resolve({ rows: [] })
     ]);
 
-    const solvedIds = new Set(solvedRes.rows.map((r) => r.problem_id));
     const statsByProb = new Map(statsRes.rows.map((r) => [r.problem_id, r]));
+    const tcCountMap = new Map(tcCountRes.rows.map((r) => [`${r.problem_id}:${r.problem_version}`, Number(r.tc_count || 0)]));
+    const bookmarkSet = new Set(bookmarkRes.rows.map((r) => r.problem_id));
+    const voteSet = new Set(voteRes.rows.map((r) => r.problem_id));
+
+    const userSubsByProb = new Map();
+    for (const sub of userSubsRes.rows) {
+        if (!userSubsByProb.has(sub.problem_id)) userSubsByProb.set(sub.problem_id, []);
+        userSubsByProb.get(sub.problem_id).push(sub);
+    }
 
     let rows = problemsRes.rows.length
         ? problemsRes.rows.map((row) => {
             const st = statsByProb.get(row.id);
             const totalAttempts = Number(st?.total_attempts || 0);
             const acceptedAttempts = Number(st?.accepted_attempts || 0);
+            const maxScore = Math.max(1, Number(row.points || 100));
+            const totalTests = tcCountMap.get(`${row.id}:${row.version || 1}`)
+                || (findCanonicalProblem(row.slug)?.testCases?.length || 15);
+            const userSubs = userSubsByProb.get(row.id) || [];
+            const latest = userSubs[0] || null;
+            const acceptedSub = userSubs.find((s) => s.status === 'accepted');
+            const isProcessing = latest && IN_PROGRESS_STATUSES.has(latest.status);
+            const solved = Boolean(acceptedSub);
+            const studentStatus = solved
+                ? 'solved'
+                : (isProcessing ? 'processing' : (userSubs.length > 0 ? 'attempted' : 'not_attempted'));
+
+            let bestPassed = 0;
+            let bestScore = 0;
+            for (const sub of userSubs) {
+                const subPassed = Math.min(totalTests, Math.max(0, Number(sub.passed_count || 0)));
+                if (subPassed > bestPassed) bestPassed = subPassed;
+                const sc = computeSubmissionRowScore(sub, maxScore);
+                if (sc > bestScore) bestScore = sc;
+            }
+            if (solved) {
+                bestPassed = totalTests;
+                bestScore = maxScore;
+            }
+            const latestPassed = latest ? Math.min(totalTests, Math.max(0, Number(latest.passed_count || 0))) : 0;
+            const latestTotal = latest ? Math.max(totalTests, Number(latest.total_count || totalTests)) : totalTests;
+            const latestScore = latest ? computeSubmissionRowScore(latest, maxScore) : 0;
+
             return {
                 id: row.id,
                 slug: row.slug,
                 title: row.title,
                 difficulty: row.difficulty,
                 category: row.category,
-                points: row.points,
+                points: maxScore,
+                maxScore,
                 version: row.version || 1,
-                topicTags: row.topic_tags || [],
+                topicTags: Array.isArray(row.topic_tags) ? row.topic_tags : [],
+                companies: Array.isArray(row.companies) ? row.companies : [],
                 languages: row.languages || ['javascript', 'python'],
                 timeLimitMs: row.time_limit_ms || 1500,
                 memoryLimitMb: row.memory_limit_mb || 64,
                 totalAttempts,
                 acceptanceRate: totalAttempts > 0 ? Math.round((acceptedAttempts / totalAttempts) * 100) : null,
-                solved: solvedIds.has(row.id)
+                solved,
+                studentStatus,
+                totalTests,
+                bestPassed,
+                latestPassed,
+                latestTotal,
+                bestScore,
+                latestScore,
+                bookmarked: bookmarkSet.has(row.id),
+                helpfulCount: Number(row.helpful_count || 0),
+                userVotedHelpful: voteSet.has(row.id),
+                recommended: Boolean(row.is_recommended),
+                lastSubmittedAt: latest?.created_at || null,
+                problemOrder: Number(row.problem_order || 100)
             };
         })
         : CANONICAL_PROBLEMS.map((p) => ({
@@ -173,29 +290,161 @@ export async function listProblems(userId, dbQuery = defaultQuery, filters = {})
             difficulty: p.difficulty,
             category: p.category,
             points: p.points,
+            maxScore: p.points,
             version: 1,
             topicTags: p.topicTags || [],
+            companies: p.companies || [],
             languages: p.languages,
             timeLimitMs: p.timeLimitMs || 1500,
             memoryLimitMb: p.memoryLimitMb || 64,
             totalAttempts: 0,
             acceptanceRate: null,
-            solved: false
+            solved: false,
+            studentStatus: 'not_attempted',
+            totalTests: (p.testCases || []).length,
+            bestPassed: 0,
+            latestPassed: 0,
+            latestTotal: (p.testCases || []).length,
+            bestScore: 0,
+            latestScore: 0,
+            bookmarked: false,
+            helpfulCount: 0,
+            userVotedHelpful: false,
+            recommended: false,
+            lastSubmittedAt: null,
+            problemOrder: p.order || 100
         }));
 
-    if (filters.difficulty) {
+    if (filters.difficulty && filters.difficulty !== 'all') {
         const diff = String(filters.difficulty).toLowerCase();
         rows = rows.filter((p) => String(p.difficulty).toLowerCase() === diff);
     }
-    if (filters.language) {
+    if (filters.language && filters.language !== 'all') {
         const lang = String(filters.language).toLowerCase();
         rows = rows.filter((p) => Array.isArray(p.languages) && p.languages.includes(lang));
     }
+    if (filters.topic && filters.topic !== 'all') {
+        const tq = String(filters.topic).toLowerCase();
+        rows = rows.filter((p) =>
+            String(p.category || '').toLowerCase() === tq
+            || (p.topicTags || []).some((t) => String(t).toLowerCase() === tq)
+        );
+    }
+    if (filters.status && filters.status !== 'all') {
+        const stFilter = String(filters.status).toLowerCase();
+        rows = rows.filter((p) => p.studentStatus === stFilter);
+    }
+    if (filters.company && filters.company !== 'all') {
+        const cq = String(filters.company).toLowerCase();
+        rows = rows.filter((p) => (p.companies || []).some((c) => String(c).toLowerCase() === cq));
+    }
+    if (filters.bookmarked === true || filters.bookmarked === 'true') {
+        rows = rows.filter((p) => p.bookmarked);
+    }
+    if (filters.recommended === true || filters.recommended === 'true') {
+        rows = rows.filter((p) => p.recommended || (!p.solved && p.studentStatus === 'not_attempted'));
+    }
     if (filters.search) {
         const q = String(filters.search).toLowerCase();
-        rows = rows.filter((p) => p.title.toLowerCase().includes(q) || p.category.toLowerCase().includes(q));
+        rows = rows.filter((p) =>
+            p.title.toLowerCase().includes(q)
+            || String(p.category || '').toLowerCase().includes(q)
+            || (p.topicTags || []).some((t) => String(t).toLowerCase().includes(q))
+        );
     }
+
+    const sortKey = String(filters.sort || 'order').toLowerCase();
+    if (sortKey === 'difficulty') {
+        rows.sort((a, b) => (DIFFICULTY_RANK[a.difficulty] || 9) - (DIFFICULTY_RANK[b.difficulty] || 9) || a.problemOrder - b.problemOrder);
+    } else if (sortKey === 'score') {
+        rows.sort((a, b) => (b.bestScore - a.bestScore) || (b.maxScore - a.maxScore) || a.problemOrder - b.problemOrder);
+    } else if (sortKey === 'recent') {
+        rows.sort((a, b) => new Date(b.lastSubmittedAt || 0).getTime() - new Date(a.lastSubmittedAt || 0).getTime() || a.problemOrder - b.problemOrder);
+    } else if (sortKey === 'completion') {
+        rows.sort((a, b) => (b.bestPassed / Math.max(1, b.totalTests)) - (a.bestPassed / Math.max(1, a.totalTests)) || a.problemOrder - b.problemOrder);
+    } else {
+        rows.sort((a, b) => a.problemOrder - b.problemOrder || a.title.localeCompare(b.title));
+    }
+
     return rows;
+}
+
+export async function getCodingHubCatalog(userId, dbQuery = defaultQuery, filters = {}) {
+    const allProblems = await listProblems(userId, dbQuery, {});
+    const filteredProblems = await listProblems(userId, dbQuery, filters);
+
+    const totalProblems = allProblems.length;
+    let solvedCount = 0;
+    let attemptedCount = 0;
+    let notAttemptedCount = 0;
+    let totalEarnedScore = 0;
+    let maxAvailableScore = 0;
+    const difficultyStats = {
+        easy: { total: 0, solved: 0 },
+        medium: { total: 0, solved: 0 },
+        hard: { total: 0, solved: 0 }
+    };
+    const topicSet = new Set();
+    const companySet = new Set();
+
+    for (const p of allProblems) {
+        maxAvailableScore += p.maxScore;
+        totalEarnedScore += Math.min(p.maxScore, p.bestScore || 0);
+        if (p.studentStatus === 'solved') solvedCount += 1;
+        else if (p.studentStatus === 'attempted' || p.studentStatus === 'processing') attemptedCount += 1;
+        else notAttemptedCount += 1;
+        const dk = String(p.difficulty || 'easy').toLowerCase();
+        if (difficultyStats[dk]) {
+            difficultyStats[dk].total += 1;
+            if (p.solved) difficultyStats[dk].solved += 1;
+        }
+        for (const t of p.topicTags || []) topicSet.add(t);
+        for (const c of p.companies || []) companySet.add(c);
+    }
+
+    let totalStudentSubs = 0;
+    let acceptedStudentSubs = 0;
+    let streakDays = 0;
+    if (userId) {
+        const subAgg = await dbQuery(
+            `SELECT status, created_at FROM coding_submissions WHERE user_id = $1 ORDER BY created_at DESC LIMIT 200`,
+            [userId]
+        ).catch(() => ({ rows: [] }));
+        totalStudentSubs = subAgg.rows.length;
+        acceptedStudentSubs = subAgg.rows.filter((r) => r.status === 'accepted').length;
+        streakDays = calculateStreakDays(subAgg.rows.map((r) => r.created_at));
+    }
+
+    const page = Math.max(1, Number.parseInt(String(filters.page || '1'), 10) || 1);
+    const limit = Math.min(100, Math.max(1, Number.parseInt(String(filters.limit || '20'), 10) || 20));
+    const totalFiltered = filteredProblems.length;
+    const totalPages = Math.max(1, Math.ceil(totalFiltered / limit));
+    const safePage = Math.min(page, totalPages);
+    const pagedProblems = filteredProblems.slice((safePage - 1) * limit, safePage * limit);
+
+    return {
+        problems: pagedProblems,
+        overview: {
+            totalProblems,
+            solvedCount,
+            attemptedCount,
+            notAttemptedCount,
+            completionPct: totalProblems > 0 ? Math.round((solvedCount / totalProblems) * 100) : 0,
+            totalEarnedScore,
+            maxAvailableScore,
+            acceptanceRate: totalStudentSubs > 0 ? Math.round((acceptedStudentSubs / totalStudentSubs) * 100) : 0,
+            streakDays,
+            difficultyStats,
+            availableTopics: Array.from(topicSet).sort(),
+            availableCompanies: Array.from(companySet).sort()
+        },
+        pagination: {
+            page: safePage,
+            limit,
+            total: totalFiltered,
+            totalPages
+        }
+    };
 }
 
 export async function getProblemDetail(slug, dbQuery = defaultQuery, userId = null) {
@@ -216,8 +465,15 @@ export async function getProblemDetail(slug, dbQuery = defaultQuery, userId = nu
     let sampleTests = [];
     let totalTestCount = 0;
     let solved = false;
+    let bookmarked = false;
+    let userVotedHelpful = false;
+    let bestPassed = 0;
+    let latestPassed = 0;
+    let bestScore = 0;
+    let latestScore = 0;
+    const maxScore = Number(row?.points || canonical?.points || 100);
     if (row?.id) {
-        const [tcRes, solvedCheck] = await Promise.all([
+        const [tcRes, userSubsRes, bmRes, voteRes] = await Promise.all([
             dbQuery(
                 `SELECT case_index, is_hidden, input_data, expected_output, sql_setup
                  FROM coding_problem_test_cases
@@ -227,13 +483,24 @@ export async function getProblemDetail(slug, dbQuery = defaultQuery, userId = nu
             ).catch(() => ({ rows: [] })),
             userId
                 ? dbQuery(
-                    `SELECT 1 FROM coding_submissions WHERE problem_id = $1 AND user_id = $2 AND status = 'accepted' LIMIT 1`,
+                    `SELECT status, passed_count, total_count, weighted_score
+                     FROM coding_submissions
+                     WHERE problem_id = $1 AND user_id = $2
+                     ORDER BY created_at DESC`,
                     [row.id, userId]
                 ).catch(() => ({ rows: [] }))
+                : Promise.resolve({ rows: [] }),
+            userId
+                ? dbQuery(`SELECT 1 FROM coding_bookmarks WHERE problem_id = $1 AND user_id = $2 LIMIT 1`, [row.id, userId]).catch(() => ({ rows: [] }))
+                : Promise.resolve({ rows: [] }),
+            userId
+                ? dbQuery(`SELECT 1 FROM coding_problem_votes WHERE problem_id = $1 AND user_id = $2 LIMIT 1`, [row.id, userId]).catch(() => ({ rows: [] }))
                 : Promise.resolve({ rows: [] })
         ]);
 
-        solved = solvedCheck.rows.length > 0;
+        bookmarked = bmRes.rows.length > 0;
+        userVotedHelpful = voteRes.rows.length > 0;
+        solved = userSubsRes.rows.some((s) => s.status === 'accepted');
         if (tcRes.rows.length) {
             totalTestCount = tcRes.rows.length;
             sampleTests = tcRes.rows
@@ -244,6 +511,21 @@ export async function getProblemDetail(slug, dbQuery = defaultQuery, userId = nu
                     expected: t.expected_output,
                     sqlSetup: t.sql_setup || undefined
                 }));
+        }
+        const totalForRatio = totalTestCount || (canonical?.testCases?.length || 15);
+        for (const sub of userSubsRes.rows) {
+            const pCount = Math.min(totalForRatio, Math.max(0, Number(sub.passed_count || 0)));
+            if (pCount > bestPassed) bestPassed = pCount;
+            const sc = computeSubmissionRowScore(sub, maxScore);
+            if (sc > bestScore) bestScore = sc;
+        }
+        if (solved) {
+            bestPassed = totalForRatio;
+            bestScore = maxScore;
+        }
+        if (userSubsRes.rows[0]) {
+            latestPassed = Math.min(totalForRatio, Math.max(0, Number(userSubsRes.rows[0].passed_count || 0)));
+            latestScore = computeSubmissionRowScore(userSubsRes.rows[0], maxScore);
         }
     }
 
@@ -259,6 +541,7 @@ export async function getProblemDetail(slug, dbQuery = defaultQuery, userId = nu
 
     // Never return referenceSolution, private test counts, or hidden flags to students.
     const rawEditorial = row?.editorial && Object.keys(row.editorial).length ? row.editorial : (canonical?.editorial || {});
+    const totalEval = totalTestCount || sampleTests.length;
     return {
         id: row?.id || canonical.slug,
         slug: row?.slug || canonical.slug,
@@ -275,15 +558,23 @@ export async function getProblemDetail(slug, dbQuery = defaultQuery, userId = nu
         hints: Array.isArray(row?.hints) && row.hints.length ? row.hints : (canonical?.hints || []),
         editorial: solved ? rawEditorial : { locked: true, message: 'Complete an Accepted submission to unlock editorial complexity & walkthrough.' },
         solved,
+        bookmarked,
+        helpfulCount: Number(row?.helpful_count || 0),
+        userVotedHelpful,
+        bestPassed,
+        latestPassed,
+        bestScore,
+        latestScore,
+        maxScore,
         languages: row?.languages || canonical.languages,
         starterCode: row?.starter_code || canonical.starterCode,
-        points: row?.points || canonical.points,
+        points: maxScore,
         version: row?.version || 1,
         timeLimitMs: row?.time_limit_ms || canonical?.timeLimitMs || 1500,
         memoryLimitMb: row?.memory_limit_mb || canonical?.memoryLimitMb || 64,
         checkerMode: row?.checker_mode || canonical?.checkerMode || 'exact',
         entryFunction: row?.entry_function || canonical?.entryFunction || 'solution',
-        totalEvaluationCases: totalTestCount || sampleTests.length,
+        totalEvaluationCases: totalEval,
         sampleTests
     };
 }
@@ -512,6 +803,8 @@ export async function runOrSubmitCode({
 
                 await dbSyncChain;
                 const execution = sanitizeResultForStudent(rawExec, { mode: 'submit' });
+                const normalizedScore = computeNormalizedAttemptScore(execution, ctx.points);
+                execution.weightedScore = normalizedScore;
                 const earned = await computeEarnedPoints(userId, ctx.problemId, ctx.points, execution.status, dbQuery);
                 await dbQuery(
                     `UPDATE coding_submissions
@@ -527,7 +820,7 @@ export async function runOrSubmitCode({
                         execution.totalCount,
                         execution.runtimeMs || 0,
                         execution.memoryKb || 0,
-                        execution.weightedScore || 0,
+                        normalizedScore,
                         execution.error || null,
                         earned,
                         submissionId
@@ -590,6 +883,8 @@ export async function runOrSubmitCode({
     }));
 
     const execution = sanitizeResultForStudent(rawExec, { mode: 'submit' });
+    const normalizedScore = computeNormalizedAttemptScore(execution, ctx.points);
+    execution.weightedScore = normalizedScore;
     const pointsEarned = await computeEarnedPoints(userId, ctx.problemId, ctx.points, execution.status, dbQuery);
 
     let submission = {
@@ -603,7 +898,7 @@ export async function runOrSubmitCode({
         progress_pct: 100,
         runtime_ms: execution.runtimeMs,
         memory_kb: execution.memoryKb || 0,
-        weighted_score: execution.weightedScore || 0,
+        weighted_score: normalizedScore,
         problem_version: ctx.version,
         runtime_version: execution.runtimeVersion || langSpec?.version || null,
         queue_wait_ms: execution.queueWaitMs || 0,
@@ -740,24 +1035,180 @@ export async function generateCodingHint({ slug, language, code = '', uiLanguage
     }
 }
 
+export async function toggleProblemBookmark(userId, slug, dbQuery = defaultQuery) {
+    const probRes = await dbQuery(`SELECT id FROM coding_problems WHERE slug = $1 LIMIT 1`, [slug]);
+    const probId = probRes.rows?.[0]?.id;
+    if (!probId) throw new AppError('Coding problem not found.', 404, 'NOT_FOUND');
+    const del = await dbQuery(
+        `DELETE FROM coding_bookmarks WHERE user_id = $1 AND problem_id = $2 RETURNING problem_id`,
+        [userId, probId]
+    );
+    if (del.rows.length > 0) return { slug, bookmarked: false };
+    await dbQuery(
+        `INSERT INTO coding_bookmarks (user_id, problem_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
+        [userId, probId]
+    );
+    return { slug, bookmarked: true };
+}
+
+export async function toggleProblemHelpful(userId, slug, dbQuery = defaultQuery) {
+    const probRes = await dbQuery(`SELECT id, COALESCE(helpful_count, 0)::int AS helpful_count FROM coding_problems WHERE slug = $1 LIMIT 1`, [slug]);
+    const prob = probRes.rows?.[0];
+    if (!prob?.id) throw new AppError('Coding problem not found.', 404, 'NOT_FOUND');
+    const existing = await dbQuery(
+        `DELETE FROM coding_problem_votes WHERE user_id = $1 AND problem_id = $2 RETURNING problem_id`,
+        [userId, prob.id]
+    );
+    let userVotedHelpful = false;
+    if (existing.rows.length === 0) {
+        await dbQuery(
+            `INSERT INTO coding_problem_votes (user_id, problem_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
+            [userId, prob.id]
+        );
+        userVotedHelpful = true;
+    }
+    const cntRes = await dbQuery(
+        `UPDATE coding_problems
+         SET helpful_count = (SELECT COUNT(*)::int FROM coding_problem_votes WHERE problem_id = $1)
+         WHERE id = $1
+         RETURNING helpful_count`,
+        [prob.id]
+    );
+    return {
+        slug,
+        userVotedHelpful,
+        helpfulCount: Number(cntRes.rows?.[0]?.helpful_count || 0)
+    };
+}
+
+const FEEDBACK_CATEGORIES = new Set(['incorrect_example', 'incorrect_constraint', 'unclear_description', 'starter_template', 'judge_issue', 'other']);
+
+export async function submitProblemFeedback({ userId, slug, category = 'other', message = '' }, dbQuery = defaultQuery) {
+    const probRes = await dbQuery(`SELECT id FROM coding_problems WHERE slug = $1 LIMIT 1`, [slug]);
+    const probId = probRes.rows?.[0]?.id;
+    if (!probId) throw new AppError('Coding problem not found.', 404, 'NOT_FOUND');
+    const cleanMsg = String(message || '').trim();
+    if (!cleanMsg || cleanMsg.length > 2000) {
+        throw new AppError('Feedback message between 1 and 2000 characters is required.', 400, 'VALIDATION_ERROR');
+    }
+    const cleanCat = FEEDBACK_CATEGORIES.has(String(category).toLowerCase()) ? String(category).toLowerCase() : 'other';
+    const saved = await dbQuery(
+        `INSERT INTO coding_problem_feedback (problem_id, user_id, category, message)
+         VALUES ($1, $2, $3, $4)
+         RETURNING id, category, message, status, created_at`,
+        [probId, userId, cleanCat, cleanMsg]
+    );
+    return { feedback: saved.rows[0] };
+}
+
+export async function listProblemFeedbackAdmin(dbQuery = defaultQuery) {
+    const res = await dbQuery(
+        `SELECT f.id, cp.slug, cp.title, f.category, f.message, f.status, f.created_at
+         FROM coding_problem_feedback f
+         INNER JOIN coding_problems cp ON cp.id = f.problem_id
+         ORDER BY f.created_at DESC
+         LIMIT 100`
+    ).catch(() => ({ rows: [] }));
+    return res.rows;
+}
+
+export async function getCodingDraft({ userId, slug, language }, dbQuery = defaultQuery) {
+    const res = await dbQuery(
+        `SELECT cd.code, cd.language, cd.updated_at
+         FROM coding_drafts cd
+         INNER JOIN coding_problems cp ON cp.id = cd.problem_id
+         WHERE cd.user_id = $1 AND cp.slug = $2 AND cd.language = $3
+         LIMIT 1`,
+        [userId, slug, language]
+    ).catch(() => ({ rows: [] }));
+    return res.rows[0] || null;
+}
+
+export async function saveCodingDraft({ userId, slug, language, code }, dbQuery = defaultQuery) {
+    const probRes = await dbQuery(`SELECT id FROM coding_problems WHERE slug = $1 LIMIT 1`, [slug]);
+    const probId = probRes.rows?.[0]?.id;
+    if (!probId) throw new AppError('Coding problem not found.', 404, 'NOT_FOUND');
+    const saved = await dbQuery(
+        `INSERT INTO coding_drafts (user_id, problem_id, language, code, updated_at)
+         VALUES ($1, $2, $3, $4, NOW())
+         ON CONFLICT (user_id, problem_id, language) DO UPDATE
+           SET code = EXCLUDED.code, updated_at = NOW()
+         RETURNING language, code, updated_at`,
+        [userId, probId, language, String(code || '')]
+    );
+    return saved.rows[0];
+}
+
+export async function toggleSubmissionShare(submissionId, userId, dbQuery = defaultQuery) {
+    const existing = await dbQuery(
+        `SELECT id, status, COALESCE(is_shared, FALSE) AS is_shared
+         FROM coding_submissions
+         WHERE id = $1 AND user_id = $2
+         LIMIT 1`,
+        [submissionId, userId]
+    );
+    const sub = existing.rows[0];
+    if (!sub) throw new AppError('Coding submission not found.', 404, 'NOT_FOUND');
+    if (sub.status !== 'accepted') {
+        throw new AppError('Only accepted submissions can be shared publicly.', 400, 'VALIDATION_ERROR');
+    }
+    const updated = await dbQuery(
+        `UPDATE coding_submissions SET is_shared = NOT COALESCE(is_shared, FALSE) WHERE id = $1 RETURNING id, is_shared`,
+        [submissionId]
+    );
+    return updated.rows[0];
+}
+
+export async function listPublicSubmissions({ slug = null, language = null } = {}, dbQuery = defaultQuery) {
+    const params = [];
+    const where = [`cs.status = 'accepted'`, `COALESCE(cs.is_shared, FALSE) = TRUE`];
+    if (slug) {
+        params.push(String(slug).trim());
+        where.push(`cp.slug = $${params.length}`);
+    }
+    if (language && language !== 'all') {
+        params.push(String(language).toLowerCase());
+        where.push(`cs.language = $${params.length}`);
+    }
+    const res = await dbQuery(
+        `SELECT cs.id, cp.slug, cp.title, cs.language, cs.runtime_version,
+                cs.status, cs.verdict, cs.passed_count, cs.total_count,
+                cs.runtime_ms, cs.memory_kb, cs.code, cs.created_at,
+                SPLIT_PART(u.name, ' ', 1) AS author_alias
+         FROM coding_submissions cs
+         INNER JOIN coding_problems cp ON cp.id = cs.problem_id
+         INNER JOIN users u ON u.id = cs.user_id
+         WHERE ${where.join(' AND ')}
+         ORDER BY cs.created_at DESC
+         LIMIT 40`,
+        params
+    ).catch(() => ({ rows: [] }));
+    return res.rows;
+}
+
 export async function getCodingLeaderboard(dbQuery = defaultQuery) {
     const res = await dbQuery(
-        `SELECT u.id AS user_id,
+        `WITH best_per_problem AS (
+             SELECT user_id, problem_id, MAX(points_earned)::int AS best_points
+             FROM coding_submissions
+             GROUP BY user_id, problem_id
+         ),
+         user_points AS (
+             SELECT user_id, COALESCE(SUM(best_points), 0)::int AS total_points
+             FROM best_per_problem
+             GROUP BY user_id
+         )
+         SELECT u.id AS user_id,
                 u.name,
                 COUNT(DISTINCT CASE WHEN cs.status = 'accepted' THEN cs.problem_id END)::int AS solved_count,
                 COUNT(cs.id)::int AS total_submissions,
-                COALESCE(SUM(DISTINCT_BEST.best_points), 0)::int AS total_points,
+                COALESCE(up.total_points, 0)::int AS total_points,
                 COALESCE(ROUND(AVG(NULLIF(cs.runtime_ms, 0)))::int, 0) AS avg_runtime_ms
          FROM users u
          INNER JOIN coding_submissions cs ON cs.user_id = u.id
-         LEFT JOIN LATERAL (
-             SELECT problem_id, MAX(points_earned) AS best_points
-             FROM coding_submissions sub
-             WHERE sub.user_id = u.id
-             GROUP BY problem_id
-         ) DISTINCT_BEST ON TRUE
+         LEFT JOIN user_points up ON up.user_id = u.id
          WHERE u.role = 'student'
-         GROUP BY u.id, u.name
+         GROUP BY u.id, u.name, up.total_points
          ORDER BY total_points DESC, solved_count DESC, avg_runtime_ms ASC
          LIMIT 25`
     ).catch(() => ({ rows: [] }));
