@@ -1,0 +1,20 @@
+{
+  "version": "3.0.0-rc.1",
+  "updatedAt": "2026-12-18T11:12:00Z",
+  "completedModules": [
+    "v3-foundation",
+    "v3-ai-reliability",
+    "v3-coding-judge",
+    "v3-hidden-tests",
+    "v3-coding-ui",
+    "v3-browser-qa"
+  ],
+  "blockedOrUnverifiedItems": [
+    "C/C++/Java host compilers (gcc/g++/javac absent locally -> infrastructure_unavailable)",
+    "Live Render/Netlify production deployment URLs",
+    "Live SMTP email delivery",
+    "Numeric Lighthouse CLS/LCP/INP audit scores",
+    "Local Python fastapi test execution (passes in GitHub CI)"
+  ],
+  "strictlyUntouched": "verified empty diff on excluded security & dependency manifests"
+}

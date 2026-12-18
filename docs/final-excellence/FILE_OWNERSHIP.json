@@ -1,0 +1,78 @@
+{
+  "version": "3.0.0",
+  "baseCommit": "e51d34d",
+  "executionMode": "Credit-Aware Master Orchestrator + Isolated Git Worktrees (free RAM ~938 MB; previous Wave 1 subagent quota hit 429)",
+  "branches": {
+    "v3-ai": {
+      "branch": "swarm/v3-ai",
+      "worktree": "../SkillBridge-AI-wt/v3-ai",
+      "agents": ["AGENT-01"],
+      "ownedFiles": [
+        "apps/api/src/services/ai/provider.js",
+        "apps/api/src/services/ai/modelRouter.js",
+        "apps/api/src/routes/aiEngine.js",
+        "apps/api/src/tests/aiEngine.test.js",
+        "render.yaml",
+        "docker-compose.yml"
+      ]
+    },
+    "v3-judge": {
+      "branch": "swarm/v3-judge",
+      "worktree": "../SkillBridge-AI-wt/v3-judge",
+      "agents": ["AGENT-03", "AGENT-04"],
+      "ownedFiles": [
+        "apps/api/src/migrations/029_coding_judge_and_test_suites.sql",
+        "apps/api/src/initDb.js",
+        "apps/api/src/services/coding/languageRegistry.js",
+        "apps/api/src/services/coding/sqlSandbox.js",
+        "apps/api/src/services/coding/judgeWorker.js",
+        "apps/api/src/services/coding/executionQueue.js",
+        "apps/api/src/services/coding/codeExecutor.js",
+        "apps/api/src/services/coding/problemSeed.js",
+        "apps/api/src/services/coding/codingService.js",
+        "apps/api/src/services/coding/codingAdminService.js",
+        "apps/api/src/routes/coding.js",
+        "apps/api/src/tests/codingPlatform.test.js",
+        "apps/api/src/tests/codingJudgeAcceptance.test.js"
+      ]
+    },
+    "v3-ui": {
+      "branch": "swarm/v3-ui",
+      "worktree": "../SkillBridge-AI-wt/v3-ui",
+      "agents": ["AGENT-02", "AGENT-05", "AGENT-12", "AGENT-13"],
+      "ownedFiles": [
+        "apps/web/src/components/student/CodeEditorPane.jsx",
+        "apps/web/src/components/student/CodingArena.jsx",
+        "apps/web/src/components/admin/AdminCodingManager.jsx",
+        "apps/web/src/pages/Admin.jsx",
+        "apps/web/src/i18n/translations.js",
+        "apps/web/src/tests/coding-arena.test.js"
+      ]
+    },
+    "v3-integration": {
+      "branch": "swarm/v3-integration",
+      "worktree": "../SkillBridge-AI-wt/v3-integration",
+      "agents": ["AGENT-00", "AGENT-14", "AGENT-15", "AGENT-16", "AGENT-17"],
+      "ownedFiles": [
+        "docs/final-excellence/*",
+        "CHANGELOG.md",
+        "docs/RELEASE_NOTES.md",
+        "docs/ARCHITECTURE.md",
+        "docs/API_REFERENCE.md",
+        "README.md"
+      ]
+    }
+  },
+  "strictlyUntouched": [
+    ".github/workflows/ci.yml",
+    "package.json",
+    "package-lock.json",
+    "apps/api/package.json",
+    "apps/api/package-lock.json",
+    "apps/web/package.json",
+    "apps/web/package-lock.json",
+    "apps/api/src/middleware/rateLimiter.js",
+    "apps/api/src/services/sessionSecurity.js",
+    "apps/api/src/services/sharedSecurityStore.js"
+  ]
+}

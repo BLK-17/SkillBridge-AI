@@ -1,0 +1,11 @@
+{
+  "nodes": [
+    { "id": "V3-FOUNDATION", "deps": [], "status": "completed" },
+    { "id": "V3-AI-RELIABILITY", "deps": ["V3-FOUNDATION"], "branch": "swarm/v3-ai", "commit": "ce1629f", "status": "verified" },
+    { "id": "V3-CODING-JUDGE", "deps": ["V3-FOUNDATION"], "branch": "swarm/v3-judge", "commit": "f15be62", "status": "verified" },
+    { "id": "V3-HIDDEN-TESTS", "deps": ["V3-FOUNDATION"], "branch": "swarm/v3-judge", "commit": "f15be62", "status": "verified" },
+    { "id": "V3-CODING-UI", "deps": ["V3-FOUNDATION"], "branch": "swarm/v3-ui", "commit": "c0f322b", "status": "verified" },
+    { "id": "V3-INTEGRATION", "deps": ["V3-AI-RELIABILITY", "V3-CODING-JUDGE", "V3-HIDDEN-TESTS", "V3-CODING-UI"], "branch": "swarm/v3-integration", "commit": "7f3d240", "status": "verified" },
+    { "id": "V3-QA-RELEASE", "deps": ["V3-INTEGRATION"], "branch": "swarm/v3-integration", "status": "completed" }
+  ]
+}

@@ -1,8 +1,15 @@
 # Changelog
 
-All notable changes for the SkillBridge AI Multi-Agent Swarm Release Candidate are documented in this file.
+All notable changes for the SkillBridge AI Multi-Agent Swarm releases are documented in this file.
 
-## [2.1.0-rc.1] — 2026-12-18 (Branch: `swarm/integration`)
+## [3.0.0-rc.1] — 2026-12-18 (Branch: `swarm/v3-integration`)
+
+### Added & Upgraded
+- **AI Reliability (`swarm/v3-ai`):** Updated defaults & fallback chains to verified live models (`gemini-3.5-flash-lite`, `openrouter/free`), added explicit `closed`/`open`/`half_open` circuit-breaker states in telemetry/health, extended bounded exponential jitter retry for transient `429`/`5xx`/timeouts, added `coding_hint`/`coding_explain`/`test_generation` routes plus `POST /api/ai/engine/coding-explain`, and aligned `render.yaml` & `docker-compose.yml`.
+- **Process-Isolated 7-Language Judge (`swarm/v3-judge`):** Moved execution out of the primary Express process into spawned child-process workers (`judgeWorker.js`) managed by `CodingExecutionQueue`, added isolated `:memory:` SQLite SQL sandbox (`sqlSandbox.js`), live 7-language capability probing (`languageRegistry.js` covering Python, JS, TS, SQL, C, C++, Java with honest `infrastructure_unavailable` reporting when native compilers are absent), and strict runtime/memory/output/compile verdicts.
+- **Hidden Test Case Engine & Admin Manager (`swarm/v3-judge` + `swarm/v3-ui`):** Added migration `029_coding_judge_and_test_suites.sql` separating private `coding_problem_test_cases` from public samples, expanded library to 8 problems x 15 validated test cases (`120` total), enforced `run` vs `submit` confidentiality (`Public X/Y` + `Hidden A/B` + `Confidential test` pills), built `AdminCodingManager` with pre-publish reference validation & oracle-verified AI test synthesis, added line-numbered Find/Replace/Theme/Fullscreen/Custom-Input editor tools, fixed `360px` header overflow (`workspace-shell.css`), and fixed direct self-contained route rendering (`Student.jsx`).
+
+## [2.1.0-rc.1] — 2026-12-18 (Branch: `swarm/integration`, Merged PR #1)
 
 ### Added
 - **Multi-Provider AI Engine (`AGENT-01`):**
