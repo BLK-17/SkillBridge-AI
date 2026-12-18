@@ -247,13 +247,26 @@ export async function validateReferenceSolution(slug, overrideLanguage = null, o
         passedCount: exec.passedCount,
         totalCount: mappedCases.length,
         runtimeMs: exec.runtimeMs,
-        memoryKb: exec.memoryKb || 0,
+        memoryKb: exec.memoryMeasured ? exec.memoryKb : null,
+        memoryMeasured: Boolean(exec.memoryMeasured),
         error: exec.error || null
     };
 }
 
 export async function publishAdminProblem(slug, published = true, dbQuery = defaultQuery) {
     if (published) {
+        const { problem, testCases } = await getAdminProblemTestCases(slug, dbQuery);
+        if ('description' in (problem || {}) && !String(problem.description || '').trim()) {
+            const err = new Error(`Cannot publish "${slug}" without a problem description.`);
+            err.statusCode = 400;
+            throw err;
+        }
+        const publicCount = testCases.filter((tc) => !tc.is_hidden && tc.published !== false).length;
+        if (publicCount < 1) {
+            const err = new Error(`Cannot publish "${slug}" without at least 1 public sample test case.`);
+            err.statusCode = 400;
+            throw err;
+        }
         const validation = await validateReferenceSolution(slug, null, null, dbQuery);
         if (!validation.valid) {
             const err = new Error(`Cannot publish "${slug}" until reference solution passes all mandatory tests (${validation.passedCount}/${validation.totalCount}). ${validation.reason || validation.error || ''}`.trim());

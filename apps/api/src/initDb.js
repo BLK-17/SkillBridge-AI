@@ -36,7 +36,8 @@ const SQL_FILES = [
     '028_admin_notifications_support.sql',
     '029_coding_judge_and_test_suites.sql',
     '030_coding_v4_async_suites.sql',
-    '031_coding_v5_hub_bookmarks_drafts.sql'
+    '031_coding_v5_hub_bookmarks_drafts.sql',
+    '032_coding_v6_durable_queue_private_eval.sql'
 ];
 
 export async function initDatabase(database = pool, environment = process.env.NODE_ENV) {

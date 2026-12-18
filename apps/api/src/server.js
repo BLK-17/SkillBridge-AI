@@ -47,6 +47,8 @@ import { closeDatabase, getPoolStats, pool } from './services/db.js';
 import { readinessHandler, serverLifecycle } from './services/serverLifecycle.js';
 import { initDatabase } from './initDb.js';
 import { getProviderHealthSnapshot } from './services/ai/provider.js';
+import { startJudgeDispatcher, stopJudgeDispatcher } from './services/coding/codingQueueService.js';
+import { executeDurableSubmissionJob } from './services/coding/codingService.js';
 
 /* ── Cross-project governance (QuizHub → SkillBridge transfer) ── */
 import { requestId, errorHandler } from './middleware/errorHandler.js';
@@ -740,9 +742,21 @@ if (process.env.AUTO_INIT_DB === 'true' || (process.env.NODE_ENV !== 'production
 const server = app.listen(port, () => {
     console.log(`SkillBridge API running on port ${port}`);
 });
+if (process.env.NODE_ENV !== 'test') {
+    startJudgeDispatcher({
+        executeJobFn: (job, workerId) => executeDurableSubmissionJob(job, workerId)
+    });
+}
 const securityCleanup = setInterval(() => cleanupSecurityState().catch(error => console.error('Security retention cleanup failed:', error.code || error.name)), 60000);
 securityCleanup.unref();
 
-lifecycle = serverLifecycle({ server, closeDatabase, onShutdown: () => clearInterval(securityCleanup) });
+lifecycle = serverLifecycle({
+    server,
+    closeDatabase,
+    onShutdown: () => {
+        clearInterval(securityCleanup);
+        stopJudgeDispatcher();
+    }
+});
 process.on('SIGTERM', () => lifecycle.shutdown('SIGTERM'));
 process.on('SIGINT', () => lifecycle.shutdown('SIGINT'));

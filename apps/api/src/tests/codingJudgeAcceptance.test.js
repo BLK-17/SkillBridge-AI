@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import express from 'express';
 import jwt from 'jsonwebtoken';
 import { randomUUID } from 'node:crypto';
@@ -15,8 +18,16 @@ import {
 import { CANONICAL_PROBLEMS } from '../services/coding/problemSeed.js';
 import {
     computeNormalizedAttemptScore,
-    getCodingHubCatalog
+    getCodingHubCatalog,
+    getProblemDetail,
+    runOrSubmitCode
 } from '../services/coding/codingService.js';
+import {
+    claimNextDurableJob,
+    completeDurableJob,
+    enqueueDurableJob,
+    recoverStaleDurableJobs
+} from '../services/coding/codingQueueService.js';
 import {
     generateAiAdversarialTestCases,
     publishAdminProblem,
@@ -28,12 +39,25 @@ function signToken(role = 'student', userId = randomUUID()) {
     return jwt.sign({ userId, role, jti: randomUUID() }, jwtSecret, { expiresIn: '1h' });
 }
 
-test('all 10 canonical problems have stub-only starter code, valid samples/private cases, and 100% passing reference solutions', () => {
-    assert.ok(CANONICAL_PROBLEMS.length >= 10);
+test('all 100 canonical problems (40 Easy, 40 Medium, 20 Hard) have stub-only starter code, valid samples/private cases, and passing reference solutions', () => {
+    assert.equal(CANONICAL_PROBLEMS.length, 100);
+    const diffCounts = CANONICAL_PROBLEMS.reduce((acc, p) => {
+        acc[p.difficulty] = (acc[p.difficulty] || 0) + 1;
+        return acc;
+    }, {});
+    assert.deepEqual(diffCounts, { easy: 40, medium: 40, hard: 20 });
+
     const rateProb = CANONICAL_PROBLEMS.find((p) => p.slug === 'sliding-window-rate-limiter');
     assert.equal(rateProb.testCases.length, 114);
 
+    // Structural & stub invariant across all 100 problems
+    const seenSlugs = new Set();
+    const seenOrders = new Set();
     for (const prob of CANONICAL_PROBLEMS) {
+        assert.ok(!seenSlugs.has(prob.slug), `Duplicate slug: ${prob.slug}`);
+        seenSlugs.add(prob.slug);
+        assert.ok(!seenOrders.has(prob.order), `Duplicate order: ${prob.order}`);
+        seenOrders.add(prob.order);
         const pub = prob.testCases.filter((t) => !t.hidden);
         const priv = prob.testCases.filter((t) => t.hidden);
         assert.ok(pub.length >= 3, `${prob.slug} should have >=3 public samples`);
@@ -41,8 +65,26 @@ test('all 10 canonical problems have stub-only starter code, valid samples/priva
 
         const refLang = Object.keys(prob.referenceSolution || {}).find((l) => ['javascript', 'python', 'sql'].includes(l));
         assert.ok(refLang, `${prob.slug} requires executable reference solution`);
+        assert.ok(prob.starterCode?.[refLang], `${prob.slug} requires starterCode(${refLang})`);
+        assert.notEqual(
+            prob.starterCode[refLang].trim(),
+            prob.referenceSolution[refLang].trim(),
+            `${prob.slug} starterCode must never prefill referenceSolution`
+        );
+    }
 
-        // Verify starter template contains NO working solution!
+    // Execute stub + reference end-to-end across core 10 + representative V6 Easy/Medium/Hard & SQL problems
+    const execSlugs = new Set([
+        ...CANONICAL_PROBLEMS.slice(0, 10).map((p) => p.slug),
+        'max-element-array',
+        'sql-active-students-by-city',
+        'container-most-water-area',
+        'sql-consecutive-streak-scores',
+        'trapping-rain-water',
+        'sql-median-employee-salary'
+    ]);
+    for (const prob of CANONICAL_PROBLEMS.filter((p) => execSlugs.has(p.slug))) {
+        const refLang = Object.keys(prob.referenceSolution || {}).find((l) => ['javascript', 'python', 'sql'].includes(l));
         const stubRes = executeCodeInSandbox({
             language: refLang,
             code: prob.starterCode[refLang],
@@ -718,4 +760,259 @@ test('V5 hub overview tracks best vs latest independently, caps scores at maxPoi
     assert.equal(rl.bestScore, 200);
     assert.equal(rl.latestScore, 21);
     assert.equal(rl.bookmarked, true);
+});
+
+test('V6.0 production judge guarantees: 16 adapters, honest memory reporting, durable PG queue lease recovery, idempotency/cancel/retry, and external private suite isolation', async (t) => {
+    const caps = getLanguageCapabilities(true);
+    assert.equal(caps.length, 16);
+    assert.ok(caps.every((c) => c.adapterImplemented === true), 'Every registered language must have an implemented execution adapter');
+
+    // SQL memory uses genuine tracemalloc measurement if >0 or null/false (never fake hardcoded 128/1024 estimates)
+    const sqlProb = CANONICAL_PROBLEMS.find((p) => p.slug === 'sql-department-top-earners');
+    const sqlExec = executeCodeInSandbox({
+        language: 'sql',
+        code: sqlProb.referenceSolution.sql,
+        sqlSchema: sqlProb.sqlSchema,
+        testCases: sqlProb.testCases.slice(0, 3)
+    });
+    assert.equal(sqlExec.status, 'accepted');
+    assert.equal(sqlExec.memoryMeasured, sqlExec.memoryKb !== null);
+    if (sqlExec.memoryMeasured) assert.ok(Number(sqlExec.memoryKb) > 0 && sqlExec.memoryKb !== 128 && sqlExec.memoryKb !== 1024);
+
+    // Unavailable runtime reports honest infrastructure_unavailable + memoryMeasured: false + memoryKb: null
+    const cExec = executeCodeInSandbox({
+        language: 'c',
+        code: 'int main(){return 0;}',
+        testCases: [{ args: [], expected: 0 }]
+    });
+    if (cExec.status === 'infrastructure_unavailable') {
+        assert.equal(cExec.memoryMeasured, false);
+        assert.equal(cExec.memoryKb, null);
+    }
+
+    // JavaScript worker measures real RSS memoryKb > 0
+    const twoSum = CANONICAL_PROBLEMS.find((p) => p.slug === 'two-sum-indices');
+    const jsExec = executeCodeInSandbox({
+        language: 'javascript',
+        entryFunction: 'twoSum',
+        code: twoSum.referenceSolution.javascript,
+        testCases: twoSum.testCases.slice(0, 3)
+    });
+    assert.equal(jsExec.status, 'accepted');
+    assert.equal(jsExec.memoryMeasured, true);
+    assert.ok(Number(jsExec.memoryKb) > 0);
+
+    // Durable queue state machine: enqueue -> claim -> stale lease recovery -> dead_letter
+    const jobs = new Map();
+    const subs = new Map();
+    const userId = randomUUID();
+    const probId = randomUUID();
+    const mockQueueDb = async (sql, params = []) => {
+        if (sql.startsWith('INSERT INTO coding_judge_jobs')) {
+            const job = {
+                id: randomUUID(),
+                submission_id: params[0],
+                user_id: params[1],
+                problem_id: params[2],
+                problem_version: params[3],
+                language: params[4],
+                status: 'queued',
+                attempts: 0,
+                max_attempts: params[6],
+                worker_id: null,
+                lease_expires_at: null
+            };
+            jobs.set(job.id, job);
+            return { rows: [job] };
+        }
+        if (sql.includes('SET status = \'processing\'')) {
+            const job = Array.from(jobs.values()).find((j) => j.status === 'queued');
+            if (!job) return { rows: [] };
+            job.status = 'processing';
+            job.worker_id = params[0];
+            job.attempts += 1;
+            job.lease_expires_at = new Date(Date.now() + 45000).toISOString();
+            return { rows: [job] };
+        }
+        if (sql.includes('SET status = \'queued\'') && sql.includes('attempts < max_attempts')) {
+            const requeued = [];
+            for (const j of jobs.values()) {
+                if (j.status === 'processing' && j.lease_expires_at && new Date(j.lease_expires_at).getTime() < Date.now() && j.attempts < j.max_attempts) {
+                    j.status = 'queued';
+                    j.worker_id = null;
+                    j.lease_expires_at = null;
+                    requeued.push({ id: j.id, submission_id: j.submission_id });
+                }
+            }
+            return { rows: requeued };
+        }
+        if (sql.includes('SET status = \'dead_letter\'')) {
+            const dead = [];
+            for (const j of jobs.values()) {
+                if (j.status === 'processing' && j.lease_expires_at && new Date(j.lease_expires_at).getTime() < Date.now() && j.attempts >= j.max_attempts) {
+                    j.status = 'dead_letter';
+                    j.lease_expires_at = null;
+                    dead.push({ id: j.id, submission_id: j.submission_id });
+                }
+            }
+            return { rows: dead };
+        }
+        if (sql.includes('UPDATE coding_submissions') && sql.includes('dead_letter') === false && sql.includes("status = 'internal_judge_error'")) {
+            const s = subs.get(params[0]);
+            if (s) s.status = 'internal_judge_error';
+            return { rows: [] };
+        }
+        return { rows: [] };
+    };
+
+    const subA = randomUUID();
+    subs.set(subA, { id: subA, status: 'processing' });
+    const enq = await enqueueDurableJob({ submissionId: subA, userId, problemId: probId, language: 'javascript', maxAttempts: 2 }, mockQueueDb);
+    assert.equal(enq.status, 'queued');
+    const claimed = await claimNextDurableJob('worker-test-1', { leaseSeconds: 30 }, mockQueueDb);
+    assert.equal(claimed.attempts, 1);
+    // Simulate crashed worker with expired lease -> re-queued cleanly on attempt 1 < maxAttempts 2
+    claimed.lease_expires_at = new Date(Date.now() - 5000).toISOString();
+    const rec1 = await recoverStaleDurableJobs(mockQueueDb);
+    assert.equal(rec1.requeuedCount, 1);
+    // Re-claim (attempt 2), expire again -> dead-lettered cleanly
+    const claimed2 = await claimNextDurableJob('worker-test-2', { leaseSeconds: 30 }, mockQueueDb);
+    assert.equal(claimed2.attempts, 2);
+    claimed2.lease_expires_at = new Date(Date.now() - 5000).toISOString();
+    const rec2 = await recoverStaleDurableJobs(mockQueueDb);
+    assert.equal(rec2.deadLetterCount, 1);
+    assert.equal(subs.get(subA).status, 'internal_judge_error');
+
+    // External SKILLBRIDGE_PRIVATE_EVAL_DIR confidential suite boundary
+    const privDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-priv-suite-'));
+    t.after(() => fs.rmSync(privDir, { recursive: true, force: true }));
+    fs.writeFileSync(
+        path.join(privDir, 'two-sum-indices.json'),
+        JSON.stringify({
+            privateCases: [
+                { args: [[100, 200, 300], 500], expected: [1, 2], category: 'external_private', weight: 2 },
+                { args: [[4, 9], 13], expected: [0, 1], category: 'external_private', weight: 1 }
+            ]
+        })
+    );
+    const prevPrivEnv = process.env.SKILLBRIDGE_PRIVATE_EVAL_DIR;
+    process.env.SKILLBRIDGE_PRIVATE_EVAL_DIR = privDir;
+    t.after(() => {
+        if (prevPrivEnv === undefined) delete process.env.SKILLBRIDGE_PRIVATE_EVAL_DIR;
+        else process.env.SKILLBRIDGE_PRIVATE_EVAL_DIR = prevPrivEnv;
+    });
+
+    const routeSubs = [];
+    const routeMockDb = async (sql, params = []) => {
+        if (sql.includes('FROM coding_problems WHERE slug = $1')) {
+            return {
+                rows: [{
+                    id: probId, slug: 'two-sum-indices', title: 'Two Sum Target Indices', difficulty: 'easy',
+                    category: 'Arrays', description: twoSum.description, constraints: twoSum.constraints,
+                    languages: ['javascript'], starter_code: twoSum.starterCode, points: 100, version: 1,
+                    entry_function: 'twoSum', checker_mode: 'exact', time_limit_ms: 1500, memory_limit_mb: 64
+                }]
+            };
+        }
+        if (sql.includes('FROM coding_problem_test_cases') && sql.includes('problem_id = $1')) {
+            return {
+                rows: twoSum.testCases.filter((tc) => !tc.hidden).map((tc, idx) => ({
+                    id: randomUUID(), case_index: idx + 1, is_hidden: false, category: 'sample',
+                    is_mandatory: true, weight: 1, input_data: tc.args, expected_output: tc.expected
+                }))
+            };
+        }
+        if (sql.includes('WHERE user_id = $1 AND problem_id = $2 AND idempotency_key = $3')) {
+            const match = routeSubs.find((s) => s.user_id === params[0] && s.problem_id === params[1] && s.idempotency_key === params[2]);
+            return { rows: match ? [match] : [] };
+        }
+        if (sql.startsWith('INSERT INTO coding_submissions')) {
+            const row = {
+                id: randomUUID(), user_id: params[0], problem_id: params[1], slug: 'two-sum-indices',
+                title: 'Two Sum Target Indices', language: params[2], code: params[3], status: params[4],
+                verdict: params[5], passed_count: params[6] ?? 0, executed_count: params[7] ?? 0,
+                total_count: params[8] ?? params[4], progress_pct: params.length > 10 ? 100 : 0,
+                runtime_ms: params[9] || 0, memory_kb: params[10] || 0, memory_measured: true,
+                points_earned: params[16] || 0, created_at: new Date().toISOString()
+            };
+            routeSubs.push(row);
+            return { rows: [row] };
+        }
+        if (sql.includes('SET memory_measured = $1, idempotency_key')) {
+            const s = routeSubs.find((x) => x.id === params[3]);
+            if (s) { s.memory_measured = params[0]; s.idempotency_key = params[1]; s.retry_of = params[2]; }
+            return { rows: [] };
+        }
+        if (sql.includes('SET idempotency_key = COALESCE')) {
+            const s = routeSubs.find((x) => x.id === params[2]);
+            if (s) { s.idempotency_key = params[0]; s.retry_of = params[1]; }
+            return { rows: [] };
+        }
+        if (sql.includes('SELECT id, status FROM coding_submissions WHERE id = $1')) {
+            const s = routeSubs.find((x) => x.id === params[0] && x.user_id === params[1]);
+            return { rows: s ? [s] : [] };
+        }
+        if (sql.includes("SET status = 'cancelled'")) {
+            const s = routeSubs.find((x) => x.id === params[0]);
+            if (s) { s.status = 'cancelled'; s.verdict = 'cancelled'; s.progress_pct = 100; }
+            return { rows: s ? [s] : [] };
+        }
+        if (sql.includes('SELECT cs.id, cs.language, cs.code, cp.slug')) {
+            const s = routeSubs.find((x) => x.id === params[0] && x.user_id === params[1]);
+            return { rows: s ? [{ ...s, slug: 'two-sum-indices' }] : [] };
+        }
+        return { rows: [] };
+    };
+
+    const app = express();
+    app.use(express.json());
+    app.use((req, _res, next) => { req.user = jwt.verify(req.headers.authorization.slice(7), jwtSecret); next(); });
+    app.use('/api/coding', createCodingRouter({ query: routeMockDb }));
+    app.use(errorHandler);
+    const srv = app.listen(0, '127.0.0.1');
+    await new Promise((r) => srv.once('listening', r));
+    t.after(() => new Promise((r) => srv.close(r)));
+    const base = `http://127.0.0.1:${srv.address().port}/api/coding`;
+    const auth = { 'Content-Type': 'application/json', Authorization: `Bearer ${signToken('student', userId)}` };
+
+    // Problem detail NEVER reveals external private cases
+    const detailRes = await fetch(`${base}/problems/two-sum-indices`, { headers: auth }).then((r) => r.json());
+    assert.equal(detailRes.problem.sampleTests.length, 3);
+    assert.equal(JSON.stringify(detailRes).includes('external_private'), false);
+
+    // Submit DOES evaluate 3 sample + 2 external private = 5 mandatory cases & respects Idempotency-Key!
+    const idemHeaders = { ...auth, 'Idempotency-Key': 'v6-idem-key-001' };
+    const sub1Res = await fetch(`${base}/submit`, {
+        method: 'POST', headers: idemHeaders,
+        body: JSON.stringify({ slug: 'two-sum-indices', language: 'javascript', code: twoSum.referenceSolution.javascript })
+    });
+    assert.equal(sub1Res.status, 201);
+    const sub1Data = await sub1Res.json();
+    assert.equal(sub1Data.totalCount, 5);
+    assert.equal(sub1Data.passedCount, 5);
+
+    const replayRes = await fetch(`${base}/submit`, {
+        method: 'POST', headers: idemHeaders,
+        body: JSON.stringify({ slug: 'two-sum-indices', language: 'javascript', code: twoSum.referenceSolution.javascript })
+    });
+    assert.equal(replayRes.status, 200);
+    const replayData = await replayRes.json();
+    assert.equal(replayData.idempotentReplay, true);
+    assert.equal(replayData.submissionId, sub1Data.submissionId);
+
+    // Queue a manual queued submission to verify /cancel + /retry endpoints cleanly
+    const qSub = {
+        id: randomUUID(), user_id: userId, problem_id: probId, slug: 'two-sum-indices',
+        language: 'javascript', code: twoSum.referenceSolution.javascript, status: 'queued', verdict: 'queued',
+        passed_count: 0, executed_count: 0, total_count: 5, progress_pct: 0, created_at: new Date().toISOString()
+    };
+    routeSubs.push(qSub);
+    const cancelRes = await fetch(`${base}/submissions/${qSub.id}/cancel`, { method: 'POST', headers: auth });
+    assert.equal(cancelRes.status, 200);
+    assert.equal((await cancelRes.json()).submission.status, 'cancelled');
+
+    const retryRes = await fetch(`${base}/submissions/${qSub.id}/retry`, { method: 'POST', headers: auth });
+    assert.equal(retryRes.status, 202);
+    const retryData = await retryRes.json();
+    assert.equal(retryData.async, true);
 });

@@ -11,7 +11,7 @@ const WORKER_SCRIPT = fileURLToPath(new URL('./judgeWorker.js', import.meta.url)
 const FORBIDDEN_PY_PATTERNS = /\b(import\s+os|import\s+sys|import\s+subprocess|import\s+socket|import\s+ctypes|__import__|open\s*\(|exec\s*\(|eval\s*\()\b/;
 const MAX_OUTPUT_BYTES = 32768;
 
-// Strictly strips ALL private/hidden test classifications, labels, and details from student responses.
+// Strictly strips ALL private/hidden test classifications, labels, raw traces, and details from student responses.
 export function sanitizeResultForStudent(result, { mode = 'run', includeAdminDetails = false } = {}) {
     if (!result || typeof result !== 'object') return result;
     if (includeAdminDetails) return result;
@@ -36,7 +36,10 @@ export function sanitizeResultForStudent(result, { mode = 'run', includeAdminDet
             }))
         : [];
 
-    const cleaned = {
+    const hasMeasuredMemory = result.memoryMeasured === true || (Number.isFinite(Number(result.memoryKb)) && Number(result.memoryKb) > 0 && result.memoryMeasured !== false);
+    const rawMemKb = hasMeasuredMemory ? Number(result.memoryKb) : null;
+
+    return {
         status: result.status,
         verdict: result.verdict || result.status,
         passedCount,
@@ -44,16 +47,16 @@ export function sanitizeResultForStudent(result, { mode = 'run', includeAdminDet
         totalCount,
         progressPct: Number(result.progressPct ?? (totalCount > 0 ? Math.round((executedCount / totalCount) * 100) : 100)),
         runtimeMs: Number(result.runtimeMs || 0),
-        memoryKb: Number(result.memoryKb || 0),
+        memoryKb: Number.isFinite(rawMemKb) && rawMemKb > 0 ? rawMemKb : null,
+        memoryMeasured: Boolean(Number.isFinite(rawMemKb) && rawMemKb > 0),
         weightedScore: Number(result.weightedScore || 0),
         weightedTotal: Number(result.weightedTotal || totalCount),
         runtimeVersion: result.runtimeVersion || null,
         error: result.error || null,
         ...(result.customResult ? { customResult: result.customResult } : {}),
-        ...(result.stdout ? { stdout: result.stdout } : {}),
+        ...(result.stdout && mode === 'run' ? { stdout: result.stdout } : {}),
         ...(mode === 'run' ? { testResults: visibleResults } : {})
     };
-    return cleaned;
 }
 
 function minimalWorkerEnv() {
@@ -77,6 +80,9 @@ function stitchDriverCode(language, studentCode, driverCodeMap = {}) {
         if (/\bpublic\s+class\s+Main\b/.test(studentCode)) return studentCode;
         return customDriver.replace('{{STUDENT_CODE}}', studentCode);
     }
+    if (['go', 'rust', 'csharp', 'kotlin', 'swift'].includes(language) && customDriver.includes('{{STUDENT_CODE}}')) {
+        return customDriver.replace('{{STUDENT_CODE}}', studentCode);
+    }
     return studentCode;
 }
 
@@ -87,7 +93,7 @@ function parseProgressMarkers(stderrChunk, onProgress) {
         if (line.startsWith('__SB_PROGRESS__:')) {
             try {
                 onProgress(JSON.parse(line.slice('__SB_PROGRESS__:'.length)));
-            } catch { /* ignore malformed progress marker */ }
+            } catch { /* ignore malformed marker */ }
         } else if (line) {
             keepLines.push(line);
         }
@@ -95,9 +101,56 @@ function parseProgressMarkers(stderrChunk, onProgress) {
     return keepLines.join('\n');
 }
 
+function hasGnuTimeBinary() {
+    return process.platform !== 'win32' && fs.existsSync('/usr/bin/time');
+}
+
+function runMeasuredProcess(cmd, args, { cwd, input, timeout }) {
+    const useTime = hasGnuTimeBinary();
+    const finalCmd = useTime ? '/usr/bin/time' : cmd;
+    const finalArgs = useTime ? ['-f', '__SB_MEM_KB__:%M', cmd, ...args] : args;
+    const run = spawnSync(finalCmd, finalArgs, {
+        cwd,
+        input,
+        encoding: 'utf8',
+        timeout,
+        maxBuffer: MAX_OUTPUT_BYTES,
+        windowsHide: true,
+        env: minimalWorkerEnv()
+    });
+    let memoryKb = null;
+    let cleanStderr = String(run.stderr || '');
+    if (useTime) {
+        const match = cleanStderr.match(/__SB_MEM_KB__:(\d+)/);
+        if (match) {
+            memoryKb = Number(match[1]) || null;
+            cleanStderr = cleanStderr.replace(/__SB_MEM_KB__:\d+\s*/g, '').trim();
+        }
+    }
+    return { ...run, stderr: cleanStderr, memoryKb };
+}
+
 function executeWorkerSubprocessSync({ language, code, entryFunction, testCases, timeLimitMs, memoryLimitMb, checkerMode, customInput }) {
     const totalCount = testCases.length;
     const spec = getLanguageSpec(language);
+    if (!spec || !spec.runtimeAvailable) {
+        return {
+            status: 'infrastructure_unavailable',
+            verdict: 'infrastructure_unavailable',
+            passedCount: 0,
+            executedCount: 0,
+            totalCount,
+            progressPct: 100,
+            runtimeMs: 0,
+            memoryKb: null,
+            memoryMeasured: false,
+            weightedScore: 0,
+            runtimeVersion: spec?.version || 'Unavailable',
+            testResults: [],
+            error: spec?.blockerReason || `${language} runtime is unavailable.`
+        };
+    }
+
     const maxHeap = Math.max(32, Math.min(256, Number(memoryLimitMb) || 64));
     const timeout = Math.max(1500, Math.min(10000, (Number(timeLimitMs) || 1500) + 1500));
 
@@ -125,7 +178,8 @@ function executeWorkerSubprocessSync({ language, code, entryFunction, testCases,
             totalCount,
             progressPct: 100,
             runtimeMs: timeout,
-            memoryKb: 0,
+            memoryKb: null,
+            memoryMeasured: false,
             weightedScore: 0,
             runtimeVersion: spec?.version || null,
             testResults: [],
@@ -135,7 +189,13 @@ function executeWorkerSubprocessSync({ language, code, entryFunction, testCases,
 
     try {
         const parsed = JSON.parse(String(run.stdout || '').trim() || '{}');
-        return { ...parsed, runtimeVersion: spec?.version || null };
+        const memVal = Number(parsed.memoryKb);
+        return {
+            ...parsed,
+            memoryKb: Number.isFinite(memVal) && memVal > 0 ? memVal : null,
+            memoryMeasured: Number.isFinite(memVal) && memVal > 0,
+            runtimeVersion: spec?.version || null
+        };
     } catch {
         return {
             status: 'internal_judge_error',
@@ -145,7 +205,8 @@ function executeWorkerSubprocessSync({ language, code, entryFunction, testCases,
             totalCount,
             progressPct: 100,
             runtimeMs: 0,
-            memoryKb: 0,
+            memoryKb: null,
+            memoryMeasured: false,
             weightedScore: 0,
             runtimeVersion: spec?.version || null,
             testResults: [],
@@ -157,6 +218,24 @@ function executeWorkerSubprocessSync({ language, code, entryFunction, testCases,
 function executeWorkerSubprocessAsync({ language, code, entryFunction, testCases, timeLimitMs, memoryLimitMb, checkerMode, customInput, onProgress }) {
     const totalCount = testCases.length;
     const spec = getLanguageSpec(language);
+    if (!spec || !spec.runtimeAvailable) {
+        return Promise.resolve({
+            status: 'infrastructure_unavailable',
+            verdict: 'infrastructure_unavailable',
+            passedCount: 0,
+            executedCount: 0,
+            totalCount,
+            progressPct: 100,
+            runtimeMs: 0,
+            memoryKb: null,
+            memoryMeasured: false,
+            weightedScore: 0,
+            runtimeVersion: spec?.version || 'Unavailable',
+            testResults: [],
+            error: spec?.blockerReason || `${language} runtime is unavailable.`
+        });
+    }
+
     const maxHeap = Math.max(32, Math.min(256, Number(memoryLimitMb) || 64));
     const timeout = Math.max(1500, Math.min(10000, (Number(timeLimitMs) || 1500) + 1500));
 
@@ -174,7 +253,13 @@ function executeWorkerSubprocessAsync({ language, code, entryFunction, testCases
             if (settled) return;
             settled = true;
             clearTimeout(timer);
-            resolve({ ...res, runtimeVersion: spec?.version || null });
+            const memVal = Number(res.memoryKb);
+            resolve({
+                ...res,
+                memoryKb: Number.isFinite(memVal) && memVal > 0 ? memVal : null,
+                memoryMeasured: Number.isFinite(memVal) && memVal > 0,
+                runtimeVersion: spec?.version || null
+            });
         };
 
         const timer = setTimeout(() => {
@@ -187,7 +272,7 @@ function executeWorkerSubprocessAsync({ language, code, entryFunction, testCases
                 totalCount,
                 progressPct: 100,
                 runtimeMs: timeout,
-                memoryKb: 0,
+                memoryKb: null,
                 weightedScore: 0,
                 testResults: [],
                 error: 'Worker process exceeded time limit.'
@@ -206,7 +291,7 @@ function executeWorkerSubprocessAsync({ language, code, entryFunction, testCases
                     totalCount,
                     progressPct: 100,
                     runtimeMs: 0,
-                    memoryKb: 0,
+                    memoryKb: null,
                     weightedScore: 0,
                     testResults: [],
                     error: 'Worker output limit exceeded.'
@@ -228,7 +313,7 @@ function executeWorkerSubprocessAsync({ language, code, entryFunction, testCases
                 totalCount,
                 progressPct: 100,
                 runtimeMs: 0,
-                memoryKb: 0,
+                memoryKb: null,
                 weightedScore: 0,
                 testResults: [],
                 error: err.message
@@ -247,7 +332,7 @@ function executeWorkerSubprocessAsync({ language, code, entryFunction, testCases
                     totalCount,
                     progressPct: 100,
                     runtimeMs: 0,
-                    memoryKb: 0,
+                    memoryKb: null,
                     weightedScore: 0,
                     testResults: [],
                     error: stderr.slice(0, 300) || 'Malformed worker JSON'
@@ -265,15 +350,15 @@ function executePythonIsolated({ code, entryFunction, testCases, timeLimitMs = 2
     const spec = getLanguageSpec('python');
 
     if (typeof code !== 'string' || !code.trim() || code.length > 32000) {
-        return { status: 'compilation_error', verdict: 'compilation_error', passedCount: 0, executedCount: 0, totalCount, progressPct: 100, runtimeMs: 0, memoryKb: 0, weightedScore: 0, runtimeVersion: spec?.version || null, testResults: [], error: 'Code is empty or exceeds size limit.' };
+        return { status: 'compilation_error', verdict: 'compilation_error', passedCount: 0, executedCount: 0, totalCount, progressPct: 100, runtimeMs: 0, memoryKb: null, memoryMeasured: false, weightedScore: 0, runtimeVersion: spec?.version || null, testResults: [], error: 'Code is empty or exceeds size limit.' };
     }
     if (FORBIDDEN_PY_PATTERNS.test(code)) {
-        return { status: 'runtime_error', verdict: 'runtime_error', passedCount: 0, executedCount: 0, totalCount, progressPct: 100, runtimeMs: 0, memoryKb: 0, weightedScore: 0, runtimeVersion: spec?.version || null, testResults: [], error: 'Disallowed system import or file/network call in sandboxed Python.' };
+        return { status: 'runtime_error', verdict: 'runtime_error', passedCount: 0, executedCount: 0, totalCount, progressPct: 100, runtimeMs: 0, memoryKb: null, memoryMeasured: false, weightedScore: 0, runtimeVersion: spec?.version || null, testResults: [], error: 'Disallowed system import or file/network call in sandboxed Python.' };
     }
 
     const pyInv = resolvePythonInvocation();
     if (!pyInv) {
-        return { status: 'infrastructure_unavailable', verdict: 'infrastructure_unavailable', passedCount: 0, executedCount: 0, totalCount, progressPct: 100, runtimeMs: 0, memoryKb: 0, weightedScore: 0, runtimeVersion: 'Unavailable', testResults: [], error: 'Python 3 isolated runtime unavailable on host.' };
+        return { status: 'infrastructure_unavailable', verdict: 'infrastructure_unavailable', passedCount: 0, executedCount: 0, totalCount, progressPct: 100, runtimeMs: 0, memoryKb: null, memoryMeasured: false, weightedScore: 0, runtimeVersion: 'Unavailable', testResults: [], error: 'Python 3 isolated runtime unavailable on host.' };
     }
 
     const casesPayload = testCases.map((tc, idx) => ({
@@ -389,29 +474,30 @@ function executePythonIsolated({ code, entryFunction, testCases, timeLimitMs = 2
 
     if (run.error) {
         if (run.error.code === 'ETIMEDOUT') {
-            return { status: 'time_limit_exceeded', verdict: 'time_limit_exceeded', passedCount: 0, executedCount: 0, totalCount, progressPct: 100, runtimeMs: timeout, memoryKb: 0, weightedScore: 0, runtimeVersion: spec?.version || null, testResults: [], error: 'Python execution timed out.' };
+            return { status: 'time_limit_exceeded', verdict: 'time_limit_exceeded', passedCount: 0, executedCount: 0, totalCount, progressPct: 100, runtimeMs: timeout, memoryKb: null, memoryMeasured: false, weightedScore: 0, runtimeVersion: spec?.version || null, testResults: [], error: 'Python execution timed out.' };
         }
-        return { status: 'infrastructure_unavailable', verdict: 'infrastructure_unavailable', passedCount: 0, executedCount: 0, totalCount, progressPct: 100, runtimeMs: Date.now() - startMs, memoryKb: 0, weightedScore: 0, runtimeVersion: spec?.version || null, testResults: [], error: `Python sandbox unavailable: ${run.error.message}` };
+        return { status: 'infrastructure_unavailable', verdict: 'infrastructure_unavailable', passedCount: 0, executedCount: 0, totalCount, progressPct: 100, runtimeMs: Date.now() - startMs, memoryKb: null, memoryMeasured: false, weightedScore: 0, runtimeVersion: spec?.version || null, testResults: [], error: `Python sandbox unavailable: ${run.error.message}` };
     }
 
     if (run.status !== 0 && !String(run.stdout || '').trim()) {
-        return { status: 'runtime_error', verdict: 'runtime_error', passedCount: 0, executedCount: 0, totalCount, progressPct: 100, runtimeMs: Date.now() - startMs, memoryKb: 0, weightedScore: 0, runtimeVersion: spec?.version || null, testResults: [], error: String(run.stderr || 'Python runtime error').slice(0, 300) };
+        return { status: 'runtime_error', verdict: 'runtime_error', passedCount: 0, executedCount: 0, totalCount, progressPct: 100, runtimeMs: Date.now() - startMs, memoryKb: null, memoryMeasured: false, weightedScore: 0, runtimeVersion: spec?.version || null, testResults: [], error: String(run.stderr || 'Python runtime error').slice(0, 300) };
     }
 
     try {
         const parsed = JSON.parse(String(run.stdout || '').trim().split(/\r?\n/).pop() || '{}');
         if (parsed.compileError) {
-            return { status: 'compilation_error', verdict: 'compilation_error', passedCount: 0, executedCount: 0, totalCount, progressPct: 100, runtimeMs: Math.max(1, Date.now() - startMs), memoryKb: 0, weightedScore: 0, runtimeVersion: spec?.version || null, testResults: [], error: parsed.compileError };
+            return { status: 'compilation_error', verdict: 'compilation_error', passedCount: 0, executedCount: 0, totalCount, progressPct: 100, runtimeMs: Math.max(1, Date.now() - startMs), memoryKb: null, memoryMeasured: false, weightedScore: 0, runtimeVersion: spec?.version || null, testResults: [], error: parsed.compileError };
         }
         if (parsed.ole) {
-            return { status: 'output_limit_exceeded', verdict: 'output_limit_exceeded', passedCount: parsed.passedCount || 0, executedCount: parsed.executedCount || 0, totalCount, progressPct: 100, runtimeMs: Math.max(1, Date.now() - startMs), memoryKb: 0, weightedScore: parsed.weightedScore || 0, runtimeVersion: spec?.version || null, testResults: parsed.testResults || [], error: 'Output limit exceeded (32 KB).' };
+            return { status: 'output_limit_exceeded', verdict: 'output_limit_exceeded', passedCount: parsed.passedCount || 0, executedCount: parsed.executedCount || 0, totalCount, progressPct: 100, runtimeMs: Math.max(1, Date.now() - startMs), memoryKb: null, memoryMeasured: false, weightedScore: parsed.weightedScore || 0, runtimeVersion: spec?.version || null, testResults: parsed.testResults || [], error: 'Output limit exceeded (32 KB).' };
         }
         if (parsed.error) {
-            return { status: 'runtime_error', verdict: 'runtime_error', passedCount: 0, executedCount: 0, totalCount, progressPct: 100, runtimeMs: Math.max(1, Date.now() - startMs), memoryKb: 0, weightedScore: 0, runtimeVersion: spec?.version || null, testResults: [], error: parsed.error };
+            return { status: 'runtime_error', verdict: 'runtime_error', passedCount: 0, executedCount: 0, totalCount, progressPct: 100, runtimeMs: Math.max(1, Date.now() - startMs), memoryKb: null, memoryMeasured: false, weightedScore: 0, runtimeVersion: spec?.version || null, testResults: [], error: parsed.error };
         }
         const passedCount = Number(parsed.passedCount || 0);
         const executedCount = Number(parsed.executedCount || totalCount);
         const verdict = passedCount === totalCount ? 'accepted' : (parsed.firstError ? 'runtime_error' : 'wrong_answer');
+        const memVal = Number(parsed.memoryKb);
         return {
             status: verdict,
             verdict,
@@ -422,7 +508,8 @@ function executePythonIsolated({ code, entryFunction, testCases, timeLimitMs = 2
             weightedScore: Number(parsed.weightedScore || 0),
             weightedTotal: Number(parsed.weightedTotal || 0),
             runtimeMs: Math.max(1, Date.now() - startMs),
-            memoryKb: Number(parsed.memoryKb || 256),
+            memoryKb: Number.isFinite(memVal) && memVal > 0 ? memVal : null,
+            memoryMeasured: Number.isFinite(memVal) && memVal > 0,
             runtimeVersion: spec?.version || null,
             testResults: Array.isArray(parsed.testResults) ? parsed.testResults : [],
             customResult: parsed.customResult || null,
@@ -430,11 +517,262 @@ function executePythonIsolated({ code, entryFunction, testCases, timeLimitMs = 2
             error: parsed.firstError || null
         };
     } catch {
-        return { status: 'internal_judge_error', verdict: 'internal_judge_error', passedCount: 0, executedCount: 0, totalCount, progressPct: 100, runtimeMs: Date.now() - startMs, memoryKb: 0, weightedScore: 0, runtimeVersion: spec?.version || null, testResults: [], error: 'Malformed Python runner output.' };
+        return { status: 'internal_judge_error', verdict: 'internal_judge_error', passedCount: 0, executedCount: 0, totalCount, progressPct: 100, runtimeMs: Date.now() - startMs, memoryKb: null, memoryMeasured: false, weightedScore: 0, runtimeVersion: spec?.version || null, testResults: [], error: 'Malformed Python runner output.' };
     }
 }
 
-function executeCompiledNativeOrJvm({ language, code, testCases = [], customInput = null, timeLimitMs = 1500, driverCode = {}, onStage = null, onProgress = null }) {
+function runCompiledOrInterpretedCases({ workDir, runCmd, runArgs, testCases, customInput, timeout, spec, startMs, onProgress, onStage }) {
+    if (typeof onStage === 'function') onStage('running');
+    const totalCount = testCases.length;
+    const testResults = [];
+    let passedCount = 0;
+    let executedCount = 0;
+    let weightedScore = 0;
+    let weightedTotal = 0;
+    let maxMeasuredMemKb = 0;
+    let hadRuntimeError = false;
+    let firstError = null;
+
+    for (let i = 0; i < totalCount; i += 1) {
+        const tc = testCases[i];
+        const isHidden = Boolean(tc.hidden ?? tc.is_hidden);
+        const weight = Number(tc.weight || 1);
+        weightedTotal += weight;
+        const stdinPayload = JSON.stringify(tc.args ?? tc.input_data ?? []);
+        const run = runMeasuredProcess(runCmd, runArgs, { cwd: workDir, input: `${stdinPayload}\n`, timeout });
+        executedCount += 1;
+
+        if (run.memoryKb && run.memoryKb > maxMeasuredMemKb) maxMeasuredMemKb = run.memoryKb;
+
+        if (run.error) {
+            const isTimeout = run.error.code === 'ETIMEDOUT';
+            const isOle = run.error.code === 'ENOBUFS';
+            const earlyVerdict = isTimeout ? 'time_limit_exceeded' : (isOle ? 'output_limit_exceeded' : 'runtime_error');
+            return {
+                status: earlyVerdict,
+                verdict: earlyVerdict,
+                passedCount,
+                executedCount,
+                totalCount,
+                progressPct: Math.round((executedCount / Math.max(1, totalCount)) * 100),
+                weightedScore,
+                weightedTotal,
+                runtimeMs: Math.max(1, Date.now() - startMs),
+                memoryKb: maxMeasuredMemKb > 0 ? maxMeasuredMemKb : null,
+                memoryMeasured: maxMeasuredMemKb > 0,
+                runtimeVersion: spec.version,
+                testResults,
+                error: isTimeout ? 'Time limit exceeded' : (isOle ? 'Output limit exceeded' : String(run.error.message).slice(0, 240))
+            };
+        }
+
+        if (run.signal || (run.status !== null && run.status !== 0)) {
+            hadRuntimeError = true;
+            const errMsg = run.signal === 'SIGKILL'
+                ? 'Memory or resource limit exceeded'
+                : String(run.stderr || `Exited with status ${run.status ?? run.signal}`).slice(0, 240);
+            if (!firstError && !isHidden) firstError = errMsg;
+            testResults.push({
+                index: i + 1,
+                testCaseId: tc.id || `tc-${i + 1}`,
+                hidden: isHidden,
+                passed: false,
+                verdict: run.signal === 'SIGKILL' ? 'memory_limit_exceeded' : 'runtime_error',
+                weight,
+                ...(isHidden ? {} : { error: errMsg })
+            });
+            continue;
+        }
+
+        const actualRaw = String(run.stdout || '').trim();
+        let actual = actualRaw;
+        try { actual = JSON.parse(actualRaw); } catch { /* compare string */ }
+        const expected = tc.expected !== undefined ? tc.expected : tc.expected_output;
+        const passed = JSON.stringify(actual) === JSON.stringify(expected);
+        if (passed) {
+            passedCount += 1;
+            weightedScore += weight;
+        }
+        testResults.push({
+            index: i + 1,
+            testCaseId: tc.id || `tc-${i + 1}`,
+            hidden: isHidden,
+            passed,
+            verdict: passed ? 'accepted' : 'wrong_answer',
+            weight,
+            ...(isHidden ? {} : { input: tc.args ?? tc.input_data, expected, actual })
+        });
+        if (typeof onProgress === 'function' && (executedCount % 5 === 0 || executedCount === totalCount)) {
+            onProgress({ executedCount, passedCount, totalCount });
+        }
+    }
+
+    let customResult = null;
+    if (typeof customInput === 'string' && customInput.trim()) {
+        const cRun = runMeasuredProcess(runCmd, runArgs, { cwd: workDir, input: customInput, timeout });
+        customResult = cRun.status === 0
+            ? { ok: true, output: String(cRun.stdout || '').trim() }
+            : { ok: false, error: String(cRun.stderr || 'Runtime failure').slice(0, 200) };
+    }
+
+    const finalVerdict = passedCount === totalCount
+        ? 'accepted'
+        : (hadRuntimeError ? 'runtime_error' : 'wrong_answer');
+
+    return {
+        status: finalVerdict,
+        verdict: finalVerdict,
+        passedCount,
+        executedCount,
+        totalCount,
+        progressPct: 100,
+        weightedScore,
+        weightedTotal,
+        runtimeMs: Math.max(1, Date.now() - startMs),
+        memoryKb: maxMeasuredMemKb > 0 ? maxMeasuredMemKb : null,
+        memoryMeasured: maxMeasuredMemKb > 0,
+        runtimeVersion: spec.version,
+        testResults,
+        customResult,
+        error: firstError
+    };
+}
+
+function failCompile({ startMs, totalCount, spec, error }) {
+    return {
+        status: 'compilation_error',
+        verdict: 'compilation_error',
+        passedCount: 0,
+        executedCount: 0,
+        totalCount,
+        progressPct: 100,
+        runtimeMs: Math.max(1, Date.now() - startMs),
+        memoryKb: null,
+        memoryMeasured: false,
+        weightedScore: 0,
+        runtimeVersion: spec?.version || null,
+        testResults: [],
+        error: String(error || 'Compilation failed').slice(0, 400)
+    };
+}
+
+function prepareToolchainCommand({ language, workDir, combinedCode, startMs, totalCount, spec }) {
+    const extExe = process.platform === 'win32' ? '.exe' : '';
+    const binPath = path.join(workDir, `solution${extExe}`);
+
+    if (language === 'c' || language === 'cpp') {
+        const isCpp = language === 'cpp';
+        const src = path.join(workDir, isCpp ? 'Solution.cpp' : 'solution.c');
+        fs.writeFileSync(src, combinedCode, 'utf8');
+        const comp = spawnSync(isCpp ? 'g++' : 'gcc', ['-O2', isCpp ? '-std=c++20' : '-std=c17', '-Wall', src, '-o', binPath], {
+            cwd: workDir, encoding: 'utf8', timeout: 10000, windowsHide: true, env: minimalWorkerEnv()
+        });
+        if (comp.error || comp.status !== 0) {
+            return { error: failCompile({ startMs, totalCount, spec, error: comp.stderr || comp.error?.message }) };
+        }
+        return { runCmd: binPath, runArgs: [] };
+    }
+
+    if (language === 'java') {
+        const src = path.join(workDir, 'Main.java');
+        fs.writeFileSync(src, combinedCode, 'utf8');
+        const comp = spawnSync('javac', ['-encoding', 'UTF-8', src], {
+            cwd: workDir, encoding: 'utf8', timeout: 10000, windowsHide: true, env: minimalWorkerEnv()
+        });
+        if (comp.error || comp.status !== 0) {
+            return { error: failCompile({ startMs, totalCount, spec, error: comp.stderr || comp.error?.message }) };
+        }
+        return { runCmd: 'java', runArgs: ['-Xmx128m', '-cp', workDir, 'Main'] };
+    }
+
+    if (language === 'go') {
+        const src = path.join(workDir, 'main.go');
+        fs.writeFileSync(src, combinedCode, 'utf8');
+        const comp = spawnSync('go', ['build', '-o', binPath, src], {
+            cwd: workDir, encoding: 'utf8', timeout: 15000, windowsHide: true, env: minimalWorkerEnv()
+        });
+        if (comp.error || comp.status !== 0) {
+            return { error: failCompile({ startMs, totalCount, spec, error: comp.stderr || comp.error?.message }) };
+        }
+        return { runCmd: binPath, runArgs: [] };
+    }
+
+    if (language === 'rust') {
+        const src = path.join(workDir, 'main.rs');
+        fs.writeFileSync(src, combinedCode, 'utf8');
+        const comp = spawnSync('rustc', ['-O', src, '-o', binPath], {
+            cwd: workDir, encoding: 'utf8', timeout: 15000, windowsHide: true, env: minimalWorkerEnv()
+        });
+        if (comp.error || comp.status !== 0) {
+            return { error: failCompile({ startMs, totalCount, spec, error: comp.stderr || comp.error?.message }) };
+        }
+        return { runCmd: binPath, runArgs: [] };
+    }
+
+    if (language === 'csharp') {
+        const proj = `<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings></PropertyGroup></Project>`;
+        fs.writeFileSync(path.join(workDir, 'Solution.csproj'), proj, 'utf8');
+        fs.writeFileSync(path.join(workDir, 'Program.cs'), combinedCode, 'utf8');
+        const outDir = path.join(workDir, 'out');
+        const comp = spawnSync('dotnet', ['build', '--nologo', '-c', 'Release', '-o', outDir], {
+            cwd: workDir, encoding: 'utf8', timeout: 20000, windowsHide: true, env: minimalWorkerEnv()
+        });
+        if (comp.error || comp.status !== 0) {
+            return { error: failCompile({ startMs, totalCount, spec, error: comp.stderr || comp.stdout || comp.error?.message }) };
+        }
+        return { runCmd: 'dotnet', runArgs: [path.join(outDir, 'Solution.dll')] };
+    }
+
+    if (language === 'kotlin') {
+        const src = path.join(workDir, 'Main.kt');
+        const jar = path.join(workDir, 'solution.jar');
+        fs.writeFileSync(src, combinedCode, 'utf8');
+        const comp = spawnSync('kotlinc', [src, '-include-runtime', '-d', jar], {
+            cwd: workDir, encoding: 'utf8', timeout: 20000, windowsHide: true, env: minimalWorkerEnv()
+        });
+        if (comp.error || comp.status !== 0) {
+            return { error: failCompile({ startMs, totalCount, spec, error: comp.stderr || comp.error?.message }) };
+        }
+        return { runCmd: 'java', runArgs: ['-Xmx128m', '-jar', jar] };
+    }
+
+    if (language === 'swift') {
+        const src = path.join(workDir, 'main.swift');
+        fs.writeFileSync(src, combinedCode, 'utf8');
+        const comp = spawnSync('swiftc', ['-O', src, '-o', binPath], {
+            cwd: workDir, encoding: 'utf8', timeout: 15000, windowsHide: true, env: minimalWorkerEnv()
+        });
+        if (comp.error || comp.status !== 0) {
+            return { error: failCompile({ startMs, totalCount, spec, error: comp.stderr || comp.error?.message }) };
+        }
+        return { runCmd: binPath, runArgs: [] };
+    }
+
+    if (language === 'ruby') {
+        const src = path.join(workDir, 'solution.rb');
+        fs.writeFileSync(src, combinedCode, 'utf8');
+        return { runCmd: 'ruby', runArgs: [src] };
+    }
+    if (language === 'php') {
+        const src = path.join(workDir, 'solution.php');
+        fs.writeFileSync(src, combinedCode, 'utf8');
+        return { runCmd: 'php', runArgs: ['-f', src] };
+    }
+    if (language === 'r') {
+        const src = path.join(workDir, 'solution.R');
+        fs.writeFileSync(src, combinedCode, 'utf8');
+        return { runCmd: 'Rscript', runArgs: ['--vanilla', src] };
+    }
+    if (language === 'bash') {
+        const src = path.join(workDir, 'solution.sh');
+        fs.writeFileSync(src, combinedCode, 'utf8');
+        return { runCmd: 'bash', runArgs: ['--restricted', src] };
+    }
+
+    return { error: failCompile({ startMs, totalCount, spec, error: `Unsupported runtime "${language}".` }) };
+}
+
+function executeProcessRuntimeAdapter({ language, code, testCases = [], customInput = null, timeLimitMs = 1500, driverCode = {}, onStage = null, onProgress = null }) {
     const startMs = Date.now();
     const totalCount = testCases.length;
     const spec = getLanguageSpec(language);
@@ -448,140 +786,102 @@ function executeCompiledNativeOrJvm({ language, code, testCases = [], customInpu
             totalCount,
             progressPct: 100,
             runtimeMs: 0,
-            memoryKb: 0,
+            memoryKb: null,
+            memoryMeasured: false,
             weightedScore: 0,
             runtimeVersion: spec?.version || 'Unavailable',
             testResults: [],
-            error: spec?.blockerReason || `Compiler toolchain for "${language}" is unavailable on this judge host.`
+            error: spec?.blockerReason || `Runtime toolchain for "${language}" is unavailable on this judge host.`
         };
     }
 
     const combinedCode = stitchDriverCode(language, code, driverCode);
     const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-judge-'));
     try {
-        if (typeof onStage === 'function') onStage('compiling');
-        const timeout = Math.max(1000, Math.min(8000, Number(timeLimitMs) || 1500));
-        let runCmd;
-        let runArgs;
+        if (spec.compileRequired && typeof onStage === 'function') onStage('compiling');
+        const prepared = prepareToolchainCommand({ language, workDir, combinedCode, startMs, totalCount, spec });
+        if (prepared.error) return prepared.error;
 
-        if (language === 'c' || language === 'cpp') {
-            const isCpp = language === 'cpp';
-            const srcFile = path.join(workDir, isCpp ? 'Solution.cpp' : 'solution.c');
-            const outBin = path.join(workDir, process.platform === 'win32' ? 'solution.exe' : 'solution');
-            fs.writeFileSync(srcFile, combinedCode, 'utf8');
-            const compiler = isCpp ? 'g++' : 'gcc';
-            const stdFlag = isCpp ? '-std=c++20' : '-std=c17';
-            const comp = spawnSync(compiler, ['-O2', stdFlag, '-Wall', srcFile, '-o', outBin], {
-                cwd: workDir, encoding: 'utf8', timeout: 8000, windowsHide: true, env: minimalWorkerEnv()
-            });
-            if (comp.error || comp.status !== 0) {
-                return {
-                    status: 'compilation_error',
-                    verdict: 'compilation_error',
-                    passedCount: 0,
-                    executedCount: 0,
-                    totalCount,
-                    progressPct: 100,
-                    runtimeMs: Math.max(1, Date.now() - startMs),
-                    memoryKb: 0,
-                    weightedScore: 0,
-                    runtimeVersion: spec.version,
-                    testResults: [],
-                    error: String(comp.stderr || comp.error?.message || 'Compilation failed').slice(0, 400)
-                };
-            }
-            runCmd = outBin;
-            runArgs = [];
-        } else {
-            const javaSrc = path.join(workDir, 'Main.java');
-            fs.writeFileSync(javaSrc, combinedCode, 'utf8');
-            const comp = spawnSync('javac', ['-encoding', 'UTF-8', javaSrc], {
-                cwd: workDir, encoding: 'utf8', timeout: 8000, windowsHide: true, env: minimalWorkerEnv()
-            });
-            if (comp.error || comp.status !== 0) {
-                return {
-                    status: 'compilation_error',
-                    verdict: 'compilation_error',
-                    passedCount: 0,
-                    executedCount: 0,
-                    totalCount,
-                    progressPct: 100,
-                    runtimeMs: Math.max(1, Date.now() - startMs),
-                    memoryKb: 0,
-                    weightedScore: 0,
-                    runtimeVersion: spec.version,
-                    testResults: [],
-                    error: String(comp.stderr || comp.error?.message || 'Java compilation failed').slice(0, 400)
-                };
-            }
-            runCmd = 'java';
-            runArgs = ['-Xmx128m', '-cp', workDir, 'Main'];
-        }
-
-        if (typeof onStage === 'function') onStage('running');
-        const testResults = [];
-        let passedCount = 0;
-        let executedCount = 0;
-        let weightedScore = 0;
-
-        for (let i = 0; i < totalCount; i += 1) {
-            const tc = testCases[i];
-            const isHidden = Boolean(tc.hidden ?? tc.is_hidden);
-            const weight = Number(tc.weight || 1);
-            const stdinPayload = JSON.stringify(tc.args ?? tc.input_data ?? []);
-            const run = spawnSync(runCmd, runArgs, {
-                cwd: workDir, input: `${stdinPayload}\n`, encoding: 'utf8', timeout, maxBuffer: MAX_OUTPUT_BYTES, windowsHide: true, env: minimalWorkerEnv()
-            });
-            executedCount += 1;
-            if (run.error?.code === 'ETIMEDOUT') {
-                return { status: 'time_limit_exceeded', verdict: 'time_limit_exceeded', passedCount, executedCount, totalCount, progressPct: 100, weightedScore, runtimeMs: timeout, memoryKb: 0, runtimeVersion: spec.version, testResults, error: 'Time limit exceeded' };
-            }
-            const actualRaw = String(run.stdout || '').trim();
-            let actual = actualRaw;
-            try { actual = JSON.parse(actualRaw); } catch { /* compare string */ }
-            const expected = tc.expected !== undefined ? tc.expected : tc.expected_output;
-            const passed = JSON.stringify(actual) === JSON.stringify(expected);
-            if (passed) { passedCount += 1; weightedScore += weight; }
-            testResults.push({
-                index: i + 1,
-                testCaseId: tc.id || `tc-${i + 1}`,
-                hidden: isHidden,
-                passed,
-                verdict: passed ? 'accepted' : 'wrong_answer',
-                weight,
-                ...(isHidden ? {} : { input: tc.args ?? tc.input_data, expected, actual })
-            });
-            if (typeof onProgress === 'function' && (executedCount % 5 === 0 || executedCount === totalCount)) {
-                onProgress({ executedCount, passedCount, totalCount });
-            }
-        }
-
-        let customResult = null;
-        if (typeof customInput === 'string' && customInput.trim()) {
-            const cRun = spawnSync(runCmd, runArgs, { cwd: workDir, input: customInput, encoding: 'utf8', timeout, windowsHide: true, env: minimalWorkerEnv() });
-            customResult = cRun.status === 0
-                ? { ok: true, output: String(cRun.stdout || '').trim() }
-                : { ok: false, error: String(cRun.stderr || 'Runtime failure').slice(0, 200) };
-        }
-
-        const verdict = passedCount === totalCount ? 'accepted' : 'wrong_answer';
-        return {
-            status: verdict,
-            verdict,
-            passedCount,
-            executedCount,
-            totalCount,
-            progressPct: 100,
-            weightedScore,
-            runtimeMs: Math.max(1, Date.now() - startMs),
-            memoryKb: 1024,
-            runtimeVersion: spec.version,
-            testResults,
-            customResult,
-            error: null
-        };
+        const timeout = Math.max(1000, Math.min(10000, Number(timeLimitMs) || spec.defaultTimeLimitMs || 2000));
+        return runCompiledOrInterpretedCases({
+            workDir,
+            runCmd: prepared.runCmd,
+            runArgs: prepared.runArgs,
+            testCases,
+            customInput,
+            timeout,
+            spec,
+            startMs,
+            onProgress,
+            onStage
+        });
     } finally {
         try { fs.rmSync(workDir, { recursive: true, force: true }); } catch { /* ignore cleanup */ }
+    }
+}
+
+async function dispatchToRemoteWorker(options) {
+    const dispatchBase = String(process.env.SKILLBRIDGE_JUDGE_DISPATCH_URL || '').replace(/\/+$/, '');
+    if (!dispatchBase) return null;
+    const token = process.env.SKILLBRIDGE_JUDGE_DISPATCH_TOKEN || '';
+    const timeoutMs = Math.max(4000, Math.min(20000, (Number(options.timeLimitMs) || 2000) + 5000));
+    try {
+        const res = await fetch(`${dispatchBase}/execute`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                ...(token ? { Authorization: `Bearer ${token}` } : {})
+            },
+            body: JSON.stringify({
+                slug: options.slug,
+                language: options.language,
+                code: options.code,
+                entryFunction: options.entryFunction,
+                testCases: options.testCases,
+                timeLimitMs: options.timeLimitMs,
+                memoryLimitMb: options.memoryLimitMb,
+                checkerMode: options.checkerMode,
+                sqlSchema: options.sqlSchema,
+                driverCode: options.driverCode,
+                customInput: options.customInput
+            }),
+            signal: AbortSignal.timeout(timeoutMs)
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data) {
+            return {
+                status: 'infrastructure_unavailable',
+                verdict: 'infrastructure_unavailable',
+                passedCount: 0,
+                executedCount: 0,
+                totalCount: (options.testCases || []).length,
+                progressPct: 100,
+                runtimeMs: 0,
+                memoryKb: null,
+                memoryMeasured: false,
+                weightedScore: 0,
+                runtimeVersion: 'Remote Worker Unavailable',
+                testResults: [],
+                error: data?.error || `Isolated worker dispatch returned HTTP ${res.status}`
+            };
+        }
+        return data;
+    } catch (err) {
+        return {
+            status: 'infrastructure_unavailable',
+            verdict: 'infrastructure_unavailable',
+            passedCount: 0,
+            executedCount: 0,
+            totalCount: (options.testCases || []).length,
+            progressPct: 100,
+            runtimeMs: 0,
+            memoryKb: null,
+            memoryMeasured: false,
+            weightedScore: 0,
+            runtimeVersion: 'Remote Worker Unavailable',
+            testResults: [],
+            error: `Remote worker unreachable: ${err?.message || 'timeout'}`
+        };
     }
 }
 
@@ -610,7 +910,8 @@ export function executeCodeInSandbox({
             totalCount: testCases.length,
             progressPct: 100,
             runtimeMs: 0,
-            memoryKb: 0,
+            memoryKb: null,
+            memoryMeasured: false,
             weightedScore: 0,
             runtimeVersion: null,
             testResults: [],
@@ -636,31 +937,19 @@ export function executeCodeInSandbox({
             runtimeVersion: spec.version
         };
     }
-    if (lang === 'c' || lang === 'cpp' || lang === 'java') {
-        return executeCompiledNativeOrJvm({ language: lang, code, testCases, customInput, timeLimitMs, driverCode, onStage, onProgress });
-    }
-
-    return {
-        status: 'infrastructure_unavailable',
-        verdict: 'infrastructure_unavailable',
-        passedCount: 0,
-        executedCount: 0,
-        totalCount: testCases.length,
-        progressPct: 100,
-        runtimeMs: 0,
-        memoryKb: 0,
-        weightedScore: 0,
-        runtimeVersion: spec.version,
-        testResults: [],
-        error: spec.blockerReason || `${spec.label} execution requires an isolated container worker.`
-    };
+    return executeProcessRuntimeAdapter({ language: lang, code, testCases, customInput, timeLimitMs, driverCode, onStage, onProgress });
 }
 
 export async function executeCodeInSandboxAsync(options = {}, queue = defaultExecutionQueue) {
     const lang = String(options.language || 'javascript').trim().toLowerCase();
     return queue.enqueue(async () => {
         if (typeof options.onStage === 'function') {
-            options.onStage(lang === 'typescript' || lang === 'c' || lang === 'cpp' || lang === 'java' ? 'compiling' : 'running');
+            const spec = getLanguageSpec(lang);
+            options.onStage(spec?.compileRequired ? 'compiling' : 'running');
+        }
+        if (process.env.SKILLBRIDGE_JUDGE_DISPATCH_URL && process.env.SKILLBRIDGE_ISOLATED_CONTAINER !== 'true') {
+            const remote = await dispatchToRemoteWorker(options);
+            if (remote) return remote;
         }
         if (lang === 'javascript' || lang === 'typescript') {
             return executeWorkerSubprocessAsync({

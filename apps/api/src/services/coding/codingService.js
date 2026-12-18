@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { EventEmitter } from 'node:events';
 import { AppError } from '../../middleware/errorHandler.js';
 import { query as defaultQuery } from '../db.js';
@@ -5,14 +7,47 @@ import { generateAI as defaultGenerateAI } from '../ai/provider.js';
 import { getLanguageSpec } from './languageRegistry.js';
 import { CANONICAL_CONTESTS, CANONICAL_PROBLEMS } from './problemSeed.js';
 import { executeCodeInSandboxAsync, sanitizeResultForStudent } from './codeExecutor.js';
+import {
+    cancelDurableSubmissionJob,
+    completeDurableJob,
+    enqueueDurableJob,
+    isJudgeDispatcherRunning
+} from './codingQueueService.js';
 
 export const submissionEvents = new EventEmitter();
 submissionEvents.setMaxListeners(100);
 const activeProgressMap = new Map();
 
+function loadExternalPrivateSuite(slug) {
+    const dir = String(process.env.SKILLBRIDGE_PRIVATE_EVAL_DIR || '').trim();
+    if (!dir) return null;
+    try {
+        const filePath = path.join(dir, `${slug}.json`);
+        if (!fs.existsSync(filePath)) return null;
+        const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+        return parsed && typeof parsed === 'object' ? parsed : null;
+    } catch {
+        return null;
+    }
+}
+
 export async function ensureCodingSeeded(dbQuery = defaultQuery) {
+    const fastCheck = await dbQuery(
+        `SELECT (SELECT COUNT(*)::int FROM coding_problems) AS p_cnt,
+                (SELECT COUNT(*)::int FROM coding_private_evaluations) AS priv_cnt,
+                (SELECT COUNT(*)::int FROM coding_contests) AS c_cnt`
+    ).catch(() => ({ rows: [] }));
+    const counts = fastCheck.rows?.[0];
+    if (counts
+        && Number(counts.p_cnt || 0) >= CANONICAL_PROBLEMS.length
+        && Number(counts.priv_cnt || 0) >= CANONICAL_PROBLEMS.length
+        && Number(counts.c_cnt || 0) >= CANONICAL_CONTESTS.length) {
+        return;
+    }
+
     for (const p of CANONICAL_PROBLEMS) {
         const publicCases = (p.testCases || []).filter((t) => !t.hidden);
+        const privateCases = (p.testCases || []).filter((t) => t.hidden);
         const inserted = await dbQuery(
             `INSERT INTO coding_problems
              (slug, title, difficulty, category, description, constraints, languages, starter_code, test_cases, points,
@@ -21,6 +56,11 @@ export async function ensureCodingSeeded(dbQuery = defaultQuery) {
              VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb, $9::jsonb, $10,
                      1, $11::jsonb, $12, $13, $14, $15, $16, $17, $18, $19::jsonb, TRUE, $20, $21::jsonb, $22::jsonb, $23::jsonb, $24::jsonb, $25)
              ON CONFLICT (slug) DO UPDATE SET
+               title = EXCLUDED.title,
+               difficulty = EXCLUDED.difficulty,
+               category = EXCLUDED.category,
+               description = EXCLUDED.description,
+               constraints = EXCLUDED.constraints,
                languages = EXCLUDED.languages,
                starter_code = EXCLUDED.starter_code,
                test_cases = EXCLUDED.test_cases,
@@ -72,37 +112,56 @@ export async function ensureCodingSeeded(dbQuery = defaultQuery) {
         const probId = inserted?.rows?.[0]?.id;
         const probVersion = inserted?.rows?.[0]?.version || 1;
         if (probId) {
-            for (let idx = 0; idx < p.testCases.length; idx += 1) {
-                const tc = p.testCases[idx];
-                await dbQuery(
-                    `INSERT INTO coding_problem_test_cases
-                     (problem_id, problem_version, case_index, is_hidden, category, is_mandatory, weight, seed, input_data, expected_output, sql_setup, published)
-                     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10::jsonb, $11, TRUE)
-                     ON CONFLICT (problem_id, problem_version, case_index) DO UPDATE SET
-                       is_hidden = EXCLUDED.is_hidden,
-                       category = EXCLUDED.category,
-                       is_mandatory = EXCLUDED.is_mandatory,
-                       weight = EXCLUDED.weight,
-                       seed = EXCLUDED.seed,
-                       input_data = EXCLUDED.input_data,
-                       expected_output = EXCLUDED.expected_output,
-                       sql_setup = EXCLUDED.sql_setup,
-                       published = TRUE`,
-                    [
-                        probId,
-                        probVersion,
-                        idx + 1,
-                        Boolean(tc.hidden),
-                        tc.category || (tc.hidden ? 'private' : 'sample'),
-                        tc.mandatory !== false,
-                        Number(tc.weight || 1),
-                        tc.seed ?? null,
-                        JSON.stringify(tc.args || []),
-                        JSON.stringify(tc.expected !== undefined ? tc.expected : null),
-                        tc.sqlSetup || null
-                    ]
-                ).catch(() => {});
-            }
+            const caseRecords = (p.testCases || []).map((tc, idx) => ({
+                case_index: idx + 1,
+                is_hidden: Boolean(tc.hidden),
+                category: tc.category || (tc.hidden ? 'private' : 'sample'),
+                is_mandatory: tc.mandatory !== false,
+                weight: Number(tc.weight || 1),
+                seed: tc.seed ?? null,
+                input_data: tc.args || [],
+                expected_output: tc.expected !== undefined ? tc.expected : null,
+                sql_setup: tc.sqlSetup || null
+            }));
+
+            await dbQuery(
+                `INSERT INTO coding_problem_test_cases
+                 (problem_id, problem_version, case_index, is_hidden, category, is_mandatory, weight, seed, input_data, expected_output, sql_setup, published)
+                 SELECT $1, $2, x.case_index, x.is_hidden, x.category, x.is_mandatory, x.weight, x.seed, x.input_data, x.expected_output, x.sql_setup, TRUE
+                 FROM jsonb_to_recordset($3::jsonb) AS x(
+                     case_index INTEGER,
+                     is_hidden BOOLEAN,
+                     category TEXT,
+                     is_mandatory BOOLEAN,
+                     weight INTEGER,
+                     seed INTEGER,
+                     input_data JSONB,
+                     expected_output JSONB,
+                     sql_setup TEXT
+                 )
+                 ON CONFLICT (problem_id, problem_version, case_index) DO UPDATE SET
+                   is_hidden = EXCLUDED.is_hidden,
+                   category = EXCLUDED.category,
+                   is_mandatory = EXCLUDED.is_mandatory,
+                   weight = EXCLUDED.weight,
+                   seed = EXCLUDED.seed,
+                   input_data = EXCLUDED.input_data,
+                   expected_output = EXCLUDED.expected_output,
+                   sql_setup = EXCLUDED.sql_setup,
+                   published = TRUE`,
+                [probId, probVersion, JSON.stringify(caseRecords)]
+            ).catch(() => {});
+
+            await dbQuery(
+                `INSERT INTO coding_private_evaluations
+                 (problem_id, problem_version, reference_solutions, private_cases, storage_source, updated_at)
+                 VALUES ($1, $2, $3::jsonb, $4::jsonb, 'pg_private', NOW())
+                 ON CONFLICT (problem_id, problem_version) DO UPDATE SET
+                   reference_solutions = EXCLUDED.reference_solutions,
+                   private_cases = EXCLUDED.private_cases,
+                   updated_at = NOW()`,
+                [probId, probVersion, JSON.stringify(p.referenceSolution || {}), JSON.stringify(privateCases)]
+            ).catch(() => {});
         }
     }
 
@@ -587,25 +646,71 @@ async function resolveExecutionProblemContext(slug, dbQuery) {
 
     let allCases = [];
     if (row?.id) {
-        const tcRes = await dbQuery(
-            `SELECT id, case_index, is_hidden, category, is_mandatory, weight, input_data, expected_output, sql_setup
-             FROM coding_problem_test_cases
-             WHERE problem_id = $1 AND problem_version = $2 AND published = TRUE
-             ORDER BY case_index ASC`,
-            [row.id, row.version || 1]
-        ).catch(() => ({ rows: [] }));
-        if (tcRes.rows.length) {
-            allCases = tcRes.rows.map((tc) => ({
-                id: tc.id,
-                index: tc.case_index,
-                hidden: Boolean(tc.is_hidden),
-                category: tc.category || 'edge',
-                mandatory: tc.is_mandatory !== false,
-                weight: Number(tc.weight || 1),
-                args: tc.input_data || [],
-                expected: tc.expected_output,
-                sqlSetup: tc.sql_setup || null
-            }));
+        const [tcRes, privRes] = await Promise.all([
+            dbQuery(
+                `SELECT id, case_index, is_hidden, category, is_mandatory, weight, input_data, expected_output, sql_setup
+                 FROM coding_problem_test_cases
+                 WHERE problem_id = $1 AND problem_version = $2 AND published = TRUE
+                 ORDER BY case_index ASC`,
+                [row.id, row.version || 1]
+            ).catch(() => ({ rows: [] })),
+            dbQuery(
+                `SELECT private_cases FROM coding_private_evaluations WHERE problem_id = $1 AND problem_version = $2 LIMIT 1`,
+                [row.id, row.version || 1]
+            ).catch(() => ({ rows: [] }))
+        ]);
+
+        const mappedDbCases = tcRes.rows.map((tc) => ({
+            id: tc.id,
+            index: tc.case_index,
+            hidden: Boolean(tc.is_hidden),
+            category: tc.category || 'edge',
+            mandatory: tc.is_mandatory !== false,
+            weight: Number(tc.weight || 1),
+            args: tc.input_data || [],
+            expected: tc.expected_output,
+            sqlSetup: tc.sql_setup || null
+        }));
+
+        const externalSuite = loadExternalPrivateSuite(row.slug || slug);
+        const publicCases = mappedDbCases.filter((tc) => !tc.hidden);
+        const dbHiddenCases = mappedDbCases.filter((tc) => tc.hidden);
+        const pgPrivateCases = Array.isArray(privRes.rows?.[0]?.private_cases) ? privRes.rows[0].private_cases : [];
+
+        if (externalSuite && Array.isArray(externalSuite.privateCases) && externalSuite.privateCases.length) {
+            allCases = [
+                ...publicCases,
+                ...externalSuite.privateCases.map((tc, i) => ({
+                    id: `${row.slug}-ext-${i + 1}`,
+                    index: publicCases.length + i + 1,
+                    hidden: true,
+                    category: tc.category || 'private',
+                    mandatory: tc.mandatory !== false,
+                    weight: Number(tc.weight || 1),
+                    args: tc.args || [],
+                    expected: tc.expected,
+                    sqlSetup: tc.sqlSetup || null
+                }))
+            ];
+        } else if (dbHiddenCases.length > 0) {
+            allCases = mappedDbCases;
+        } else if (pgPrivateCases.length > 0) {
+            allCases = [
+                ...publicCases,
+                ...pgPrivateCases.map((tc, i) => ({
+                    id: `${row.slug}-priv-${i + 1}`,
+                    index: publicCases.length + i + 1,
+                    hidden: true,
+                    category: tc.category || 'private',
+                    mandatory: tc.mandatory !== false,
+                    weight: Number(tc.weight || 1),
+                    args: tc.args || [],
+                    expected: tc.expected,
+                    sqlSetup: tc.sqlSetup || null
+                }))
+            ];
+        } else {
+            allCases = mappedDbCases;
         }
     }
 
@@ -659,6 +764,176 @@ async function computeEarnedPoints(userId, problemId, defaultPoints, status, dbQ
     return Math.max(0, Number(defaultPoints) - prevMax);
 }
 
+async function executeAndPersistSubmission({
+    submissionId,
+    userId,
+    ctx,
+    language,
+    code,
+    workerId = null,
+    dbQuery = defaultQuery,
+    executor = (opts) => executeCodeInSandboxAsync(opts)
+}) {
+    const langSpec = getLanguageSpec(language);
+    const activeCases = ctx.allCases.filter((tc) => tc.mandatory !== false);
+    const totalCount = activeCases.length;
+    let dbSyncChain = Promise.resolve();
+    const enqueueDbUpdate = (fn) => {
+        dbSyncChain = dbSyncChain.then(fn).catch(() => {});
+        return dbSyncChain;
+    };
+
+    try {
+        const curState = await dbQuery(`SELECT status FROM coding_submissions WHERE id = $1 LIMIT 1`, [submissionId]).catch(() => ({ rows: [] }));
+        if (curState.rows?.[0]?.status === 'cancelled') return;
+
+        const rawExec = await Promise.resolve(executor({
+            slug: ctx.slug,
+            language,
+            code,
+            entryFunction: ctx.entryFunction,
+            testCases: activeCases,
+            timeLimitMs: ctx.timeLimitMs,
+            memoryLimitMb: ctx.memoryLimitMb,
+            checkerMode: ctx.checkerMode,
+            sqlSchema: ctx.sqlSchema,
+            driverCode: ctx.driverCode,
+            onStage: (stage) => {
+                const stPayload = {
+                    status: stage,
+                    verdict: stage,
+                    passedCount: 0,
+                    executedCount: 0,
+                    totalCount,
+                    progressPct: stage === 'compiling' ? 5 : 10,
+                    runtimeVersion: langSpec?.version || null,
+                    slug: ctx.slug,
+                    language
+                };
+                broadcastSubmissionProgress(submissionId, stPayload);
+                enqueueDbUpdate(() => dbQuery(
+                    `UPDATE coding_submissions
+                     SET status = $1, verdict = $2, progress_pct = $3, updated_at = NOW()
+                     WHERE id = $4 AND status IN ('queued', 'processing', 'compiling', 'running')`,
+                    [stage, stage, stPayload.progressPct, submissionId]
+                ));
+            },
+            onProgress: (prog) => {
+                const pct = Math.min(99, Math.round((prog.executedCount / Math.max(1, totalCount)) * 100));
+                broadcastSubmissionProgress(submissionId, {
+                    status: 'running',
+                    verdict: 'running',
+                    passedCount: prog.passedCount,
+                    executedCount: prog.executedCount,
+                    totalCount,
+                    progressPct: pct,
+                    runtimeVersion: langSpec?.version || null,
+                    slug: ctx.slug,
+                    language
+                });
+                enqueueDbUpdate(() => dbQuery(
+                    `UPDATE coding_submissions
+                     SET status = 'running', verdict = 'running', passed_count = $1, executed_count = $2, progress_pct = $3, updated_at = NOW()
+                     WHERE id = $4 AND status IN ('queued', 'processing', 'compiling', 'running')`,
+                    [prog.passedCount, prog.executedCount, pct, submissionId]
+                ));
+            }
+        }));
+
+        await dbSyncChain;
+        const afterCheck = await dbQuery(`SELECT status FROM coding_submissions WHERE id = $1 LIMIT 1`, [submissionId]).catch(() => ({ rows: [] }));
+        if (afterCheck.rows?.[0]?.status === 'cancelled') return;
+
+        const execution = sanitizeResultForStudent(rawExec, { mode: 'submit' });
+        const normalizedScore = computeNormalizedAttemptScore(execution, ctx.points);
+        execution.weightedScore = normalizedScore;
+        const earned = await computeEarnedPoints(userId, ctx.problemId, ctx.points, execution.status, dbQuery);
+        const persistedMemKb = execution.memoryMeasured ? Number(execution.memoryKb || 0) : 0;
+
+        await dbQuery(
+            `UPDATE coding_submissions
+             SET status = $1, verdict = $2, passed_count = $3, executed_count = $4, total_count = $5,
+                 progress_pct = 100, runtime_ms = $6, memory_kb = $7, weighted_score = $8,
+                 compile_output = $9, points_earned = $10, updated_at = NOW()
+             WHERE id = $11`,
+            [
+                execution.status,
+                execution.verdict,
+                execution.passedCount,
+                execution.executedCount,
+                execution.totalCount,
+                execution.runtimeMs || 0,
+                persistedMemKb,
+                normalizedScore,
+                execution.error || null,
+                earned,
+                submissionId
+            ]
+        );
+        await dbQuery(
+            `UPDATE coding_submissions SET memory_measured = $1, worker_id = COALESCE($2, worker_id) WHERE id = $3`,
+            [Boolean(execution.memoryMeasured), workerId || null, submissionId]
+        ).catch(() => {});
+
+        broadcastSubmissionProgress(submissionId, {
+            ...execution,
+            memoryKb: execution.memoryMeasured ? execution.memoryKb : null,
+            memoryMeasured: Boolean(execution.memoryMeasured),
+            pointsEarned: earned,
+            progressPct: 100,
+            slug: ctx.slug,
+            language,
+            terminal: true
+        });
+        setTimeout(() => activeProgressMap.delete(submissionId), 120000).unref?.();
+    } catch (err) {
+        await dbQuery(
+            `UPDATE coding_submissions SET status = 'internal_judge_error', verdict = 'internal_judge_error', progress_pct = 100, compile_output = $1, updated_at = NOW() WHERE id = $2 AND status <> 'cancelled'`,
+            [String(err?.message || 'Judge failure').slice(0, 300), submissionId]
+        ).catch(() => {});
+        broadcastSubmissionProgress(submissionId, {
+            status: 'internal_judge_error',
+            verdict: 'internal_judge_error',
+            passedCount: 0,
+            executedCount: 0,
+            totalCount,
+            progressPct: 100,
+            error: 'Internal judge error',
+            terminal: true
+        });
+        throw err;
+    }
+}
+
+export async function executeDurableSubmissionJob(job, workerId = null, dbQuery = defaultQuery, deps = {}) {
+    const subRes = await dbQuery(
+        `SELECT cs.id, cs.user_id, cs.language, cs.code, cs.status, cp.slug
+         FROM coding_submissions cs
+         INNER JOIN coding_problems cp ON cp.id = cs.problem_id
+         WHERE cs.id = $1
+         LIMIT 1`,
+        [job.submission_id]
+    );
+    const sub = subRes.rows[0];
+    if (!sub || sub.status === 'cancelled') return null;
+
+    const ctx = await resolveExecutionProblemContext(sub.slug, dbQuery);
+    if (!ctx) throw new Error(`Problem "${sub.slug}" missing during durable job execution.`);
+    const executor = deps.executeCodeInSandbox || ((opts) => executeCodeInSandboxAsync(opts));
+
+    await executeAndPersistSubmission({
+        submissionId: sub.id,
+        userId: sub.user_id,
+        ctx,
+        language: sub.language,
+        code: sub.code,
+        workerId,
+        dbQuery,
+        executor
+    });
+    return sub.id;
+}
+
 export async function runOrSubmitCode({
     userId,
     slug,
@@ -667,6 +942,8 @@ export async function runOrSubmitCode({
     submit = false,
     asyncMode = false,
     customInput = null,
+    idempotencyKey = null,
+    retryOf = null,
     deps = {}
 }) {
     const dbQuery = deps.query || defaultQuery;
@@ -706,11 +983,47 @@ export async function runOrSubmitCode({
             language,
             runtimeVersion: rawExec.runtimeVersion || langSpec?.version || null,
             problemVersion: ctx.version,
-            ...execution
+            ...execution,
+            memoryKb: execution.memoryMeasured ? execution.memoryKb : null,
+            memoryMeasured: Boolean(execution.memoryMeasured)
         };
     }
 
-    // Async background submission creation: immediately persist real queued row & process asynchronously.
+    const normKey = idempotencyKey ? String(idempotencyKey).trim().slice(0, 128) : null;
+    if (normKey && ctx.problemId) {
+        const existingRes = await dbQuery(
+            `SELECT id, status, verdict, passed_count, executed_count, total_count, progress_pct,
+                    runtime_ms, memory_kb, COALESCE(memory_measured, memory_kb > 0) AS memory_measured,
+                    weighted_score, problem_version, runtime_version, points_earned, created_at
+             FROM coding_submissions
+             WHERE user_id = $1 AND problem_id = $2 AND idempotency_key = $3
+             LIMIT 1`,
+            [userId, ctx.problemId, normKey]
+        ).catch(() => ({ rows: [] }));
+        const prev = existingRes.rows[0];
+        if (prev) {
+            return {
+                mode: 'submit',
+                async: Boolean(asyncMode),
+                idempotentReplay: true,
+                submissionId: prev.id,
+                submission: { ...prev, slug: ctx.slug, language },
+                status: prev.status,
+                verdict: prev.verdict,
+                passedCount: prev.passed_count,
+                executedCount: prev.executed_count,
+                totalCount: prev.total_count,
+                progressPct: prev.progress_pct,
+                runtimeMs: prev.runtime_ms,
+                memoryKb: prev.memory_measured && prev.memory_kb > 0 ? prev.memory_kb : null,
+                memoryMeasured: Boolean(prev.memory_measured),
+                pointsEarned: prev.points_earned,
+                runtimeVersion: prev.runtime_version
+            };
+        }
+    }
+
+    // Async background submission creation: persist queued submission + durable PostgreSQL judge job.
     if (asyncMode) {
         if (!ctx.problemId) {
             const err = new Error('Problem persistence record required for asynchronous queue submission.');
@@ -727,6 +1040,20 @@ export async function runOrSubmitCode({
         );
         const subRow = queuedRes.rows[0];
         const submissionId = subRow.id;
+        if (normKey || retryOf) {
+            await dbQuery(
+                `UPDATE coding_submissions SET idempotency_key = COALESCE($1, idempotency_key), retry_of = COALESCE($2, retry_of) WHERE id = $3`,
+                [normKey, retryOf || null, submissionId]
+            ).catch(() => {});
+        }
+        const durableJob = await enqueueDurableJob({
+            submissionId,
+            userId,
+            problemId: ctx.problemId,
+            problemVersion: ctx.version,
+            language
+        }, dbQuery).catch(() => null);
+
         broadcastSubmissionProgress(submissionId, {
             status: 'queued',
             verdict: 'queued',
@@ -735,135 +1062,53 @@ export async function runOrSubmitCode({
             totalCount,
             progressPct: 0,
             runtimeMs: 0,
-            memoryKb: 0,
+            memoryKb: null,
+            memoryMeasured: false,
             runtimeVersion: langSpec?.version || null,
             slug: ctx.slug,
             language
         });
 
-        setImmediate(async () => {
-            let dbSyncChain = Promise.resolve();
-            const enqueueDbUpdate = (fn) => {
-                dbSyncChain = dbSyncChain.then(fn).catch(() => {});
-                return dbSyncChain;
-            };
-            try {
-                const rawExec = await Promise.resolve(executor({
-                    slug: ctx.slug,
-                    language,
-                    code,
-                    entryFunction: ctx.entryFunction,
-                    testCases: activeCases,
-                    timeLimitMs: ctx.timeLimitMs,
-                    memoryLimitMb: ctx.memoryLimitMb,
-                    checkerMode: ctx.checkerMode,
-                    sqlSchema: ctx.sqlSchema,
-                    driverCode: ctx.driverCode,
-                    onStage: (stage) => {
-                        const stPayload = {
-                            status: stage,
-                            verdict: stage,
-                            passedCount: 0,
-                            executedCount: 0,
-                            totalCount,
-                            progressPct: stage === 'compiling' ? 5 : 10,
-                            runtimeVersion: langSpec?.version || null,
-                            slug: ctx.slug,
-                            language
-                        };
-                        broadcastSubmissionProgress(submissionId, stPayload);
-                        enqueueDbUpdate(() => dbQuery(
-                            `UPDATE coding_submissions
-                             SET status = $1, verdict = $2, progress_pct = $3, updated_at = NOW()
-                             WHERE id = $4 AND status IN ('queued', 'processing', 'compiling', 'running')`,
-                            [stage, stage, stPayload.progressPct, submissionId]
-                        ));
-                    },
-                    onProgress: (prog) => {
-                        const pct = Math.min(99, Math.round((prog.executedCount / Math.max(1, totalCount)) * 100));
-                        broadcastSubmissionProgress(submissionId, {
-                            status: 'running',
-                            verdict: 'running',
-                            passedCount: prog.passedCount,
-                            executedCount: prog.executedCount,
-                            totalCount,
-                            progressPct: pct,
-                            runtimeVersion: langSpec?.version || null,
-                            slug: ctx.slug,
-                            language
-                        });
-                        enqueueDbUpdate(() => dbQuery(
-                            `UPDATE coding_submissions
-                             SET status = 'running', verdict = 'running', passed_count = $1, executed_count = $2, progress_pct = $3, updated_at = NOW()
-                             WHERE id = $4 AND status IN ('queued', 'processing', 'compiling', 'running')`,
-                            [prog.passedCount, prog.executedCount, pct, submissionId]
-                        ));
+        // If durable dispatcher daemon is active, it claims from PostgreSQL cleanly.
+        // Otherwise (isolated router/mock tests or durableWorkerOnly=false fallback), execute inline without stalling.
+        if (!deps.durableWorkerOnly && (!durableJob?.id || !isJudgeDispatcherRunning())) {
+            setImmediate(async () => {
+                try {
+                    await executeAndPersistSubmission({
+                        submissionId,
+                        userId,
+                        ctx,
+                        language,
+                        code,
+                        workerId: durableJob?.id ? 'inline-fallback-worker' : 'mock-inline-worker',
+                        dbQuery,
+                        executor
+                    });
+                    if (durableJob?.id) {
+                        await completeDurableJob(durableJob.id, { failed: false }, dbQuery).catch(() => {});
                     }
-                }));
-
-                await dbSyncChain;
-                const execution = sanitizeResultForStudent(rawExec, { mode: 'submit' });
-                const normalizedScore = computeNormalizedAttemptScore(execution, ctx.points);
-                execution.weightedScore = normalizedScore;
-                const earned = await computeEarnedPoints(userId, ctx.problemId, ctx.points, execution.status, dbQuery);
-                await dbQuery(
-                    `UPDATE coding_submissions
-                     SET status = $1, verdict = $2, passed_count = $3, executed_count = $4, total_count = $5,
-                         progress_pct = 100, runtime_ms = $6, memory_kb = $7, weighted_score = $8,
-                         compile_output = $9, points_earned = $10, updated_at = NOW()
-                     WHERE id = $11`,
-                    [
-                        execution.status,
-                        execution.verdict,
-                        execution.passedCount,
-                        execution.executedCount,
-                        execution.totalCount,
-                        execution.runtimeMs || 0,
-                        execution.memoryKb || 0,
-                        normalizedScore,
-                        execution.error || null,
-                        earned,
-                        submissionId
-                    ]
-                );
-                broadcastSubmissionProgress(submissionId, {
-                    ...execution,
-                    pointsEarned: earned,
-                    progressPct: 100,
-                    slug: ctx.slug,
-                    language,
-                    terminal: true
-                });
-                setTimeout(() => activeProgressMap.delete(submissionId), 120000).unref?.();
-            } catch (err) {
-                await dbQuery(
-                    `UPDATE coding_submissions SET status = 'internal_judge_error', verdict = 'internal_judge_error', progress_pct = 100, compile_output = $1, updated_at = NOW() WHERE id = $2`,
-                    [String(err?.message || 'Judge failure').slice(0, 300), submissionId]
-                ).catch(() => {});
-                broadcastSubmissionProgress(submissionId, {
-                    status: 'internal_judge_error',
-                    verdict: 'internal_judge_error',
-                    passedCount: 0,
-                    executedCount: 0,
-                    totalCount,
-                    progressPct: 100,
-                    error: 'Internal judge error',
-                    terminal: true
-                });
-            }
-        });
+                } catch (err) {
+                    if (durableJob?.id) {
+                        await completeDurableJob(durableJob.id, { failed: true, error: err?.message }, dbQuery).catch(() => {});
+                    }
+                }
+            });
+        }
 
         return {
             mode: 'submit',
             async: true,
+            jobId: durableJob?.id || null,
             submissionId,
-            submission: { ...subRow, slug: ctx.slug, language },
+            submission: { ...subRow, memory_kb: null, memory_measured: false, slug: ctx.slug, language },
             status: 'queued',
             verdict: 'queued',
             passedCount: 0,
             executedCount: 0,
             totalCount,
             progressPct: 0,
+            memoryKb: null,
+            memoryMeasured: false,
             runtimeVersion: langSpec?.version || null
         };
     }
@@ -886,6 +1131,7 @@ export async function runOrSubmitCode({
     const normalizedScore = computeNormalizedAttemptScore(execution, ctx.points);
     execution.weightedScore = normalizedScore;
     const pointsEarned = await computeEarnedPoints(userId, ctx.problemId, ctx.points, execution.status, dbQuery);
+    const persistedMemKb = execution.memoryMeasured ? Number(execution.memoryKb || 0) : 0;
 
     let submission = {
         slug: ctx.slug,
@@ -897,7 +1143,8 @@ export async function runOrSubmitCode({
         total_count: execution.totalCount,
         progress_pct: 100,
         runtime_ms: execution.runtimeMs,
-        memory_kb: execution.memoryKb || 0,
+        memory_kb: execution.memoryMeasured ? execution.memoryKb : null,
+        memory_measured: Boolean(execution.memoryMeasured),
         weighted_score: normalizedScore,
         problem_version: ctx.version,
         runtime_version: execution.runtimeVersion || langSpec?.version || null,
@@ -925,7 +1172,7 @@ export async function runOrSubmitCode({
                 execution.executedCount,
                 execution.totalCount,
                 execution.runtimeMs || 0,
-                execution.memoryKb || 0,
+                persistedMemKb,
                 execution.weightedScore || 0,
                 ctx.version,
                 execution.queueWaitMs || 0,
@@ -934,7 +1181,19 @@ export async function runOrSubmitCode({
                 pointsEarned
             ]
         );
-        submission = { ...submission, ...saved.rows[0] };
+        const savedRow = saved.rows[0];
+        if (savedRow?.id) {
+            await dbQuery(
+                `UPDATE coding_submissions SET memory_measured = $1, idempotency_key = COALESCE($2, idempotency_key), retry_of = COALESCE($3, retry_of) WHERE id = $4`,
+                [Boolean(execution.memoryMeasured), normKey, retryOf || null, savedRow.id]
+            ).catch(() => {});
+        }
+        submission = {
+            ...submission,
+            ...savedRow,
+            memory_kb: execution.memoryMeasured ? execution.memoryKb : null,
+            memory_measured: Boolean(execution.memoryMeasured)
+        };
     }
 
     return {
@@ -943,12 +1202,62 @@ export async function runOrSubmitCode({
         submission,
         problemVersion: ctx.version,
         pointsEarned,
-        ...execution
+        ...execution,
+        memoryKb: execution.memoryMeasured ? execution.memoryKb : null,
+        memoryMeasured: Boolean(execution.memoryMeasured)
     };
+}
+
+export async function cancelSubmissionForUser(submissionId, userId, dbQuery = defaultQuery) {
+    const cancelled = await cancelDurableSubmissionJob(submissionId, userId, dbQuery);
+    broadcastSubmissionProgress(submissionId, {
+        status: 'cancelled',
+        verdict: 'cancelled',
+        progressPct: 100,
+        error: 'Cancelled by student',
+        terminal: true
+    });
+    return cancelled;
+}
+
+export async function retryCodingSubmission({ submissionId, userId, idempotencyKey = null, deps = {} }) {
+    const dbQuery = deps.query || defaultQuery;
+    const prevRes = await dbQuery(
+        `SELECT cs.id, cs.language, cs.code, cp.slug
+         FROM coding_submissions cs
+         INNER JOIN coding_problems cp ON cp.id = cs.problem_id
+         WHERE cs.id = $1 AND cs.user_id = $2
+         LIMIT 1`,
+        [submissionId, userId]
+    );
+    const prev = prevRes.rows[0];
+    if (!prev) throw new AppError('Coding submission not found.', 404, 'NOT_FOUND');
+    return runOrSubmitCode({
+        userId,
+        slug: prev.slug,
+        language: prev.language,
+        code: prev.code,
+        submit: true,
+        asyncMode: true,
+        idempotencyKey,
+        retryOf: submissionId,
+        deps
+    });
 }
 
 export async function getSubmissionStatusForUser(submissionId, userId, dbQuery = defaultQuery) {
     const res = await dbQuery(
+        `SELECT cs.id, cs.user_id, cp.slug, cp.title, cs.language, cs.code, cs.status, cs.verdict,
+                cs.passed_count, cs.executed_count, cs.total_count, cs.progress_pct, cs.runtime_ms,
+                cs.memory_kb, COALESCE(cs.memory_measured, cs.memory_kb > 0) AS memory_measured,
+                cs.weighted_score, cs.problem_version, cs.runtime_version,
+                cs.compile_output AS error, cs.points_earned, cs.retry_of, cs.worker_id, cs.created_at, cs.updated_at
+         FROM coding_submissions cs
+         INNER JOIN coding_problems cp ON cp.id = cs.problem_id
+         WHERE cs.id = $1 AND cs.user_id = $2
+         LIMIT 1`,
+        [submissionId, userId]
+    ).catch(async () => dbQuery(
         `SELECT cs.id, cs.user_id, cp.slug, cp.title, cs.language, cs.code, cs.status, cs.verdict,
                 cs.passed_count, cs.executed_count, cs.total_count, cs.progress_pct, cs.runtime_ms,
                 cs.memory_kb, cs.weighted_score, cs.problem_version, cs.runtime_version,
@@ -958,13 +1267,17 @@ export async function getSubmissionStatusForUser(submissionId, userId, dbQuery =
          WHERE cs.id = $1 AND cs.user_id = $2
          LIMIT 1`,
         [submissionId, userId]
-    );
+    ));
     const row = res.rows[0];
     if (!row) return null;
 
     const mem = getSubmissionSnapshot(submissionId);
     const dbTerminal = ['accepted', 'wrong_answer', 'compilation_error', 'runtime_error', 'time_limit_exceeded', 'memory_limit_exceeded', 'output_limit_exceeded', 'presentation_error', 'internal_judge_error', 'infrastructure_unavailable', 'cancelled'].includes(row.status);
+    const dbMemMeasured = 'memory_measured' in row ? Boolean(row.memory_measured) : Number(row.memory_kb || 0) > 0;
+    const dbMemKb = dbMemMeasured && Number(row.memory_kb || 0) > 0 ? Number(row.memory_kb) : null;
+
     if (mem && !dbTerminal) {
+        const memMeasured = mem.memoryMeasured !== undefined ? Boolean(mem.memoryMeasured) : dbMemMeasured;
         return {
             submissionId: row.id,
             slug: row.slug,
@@ -978,10 +1291,12 @@ export async function getSubmissionStatusForUser(submissionId, userId, dbQuery =
             totalCount: mem.totalCount ?? row.total_count,
             progressPct: mem.progressPct ?? row.progress_pct,
             runtimeMs: mem.runtimeMs ?? row.runtime_ms,
-            memoryKb: mem.memoryKb ?? row.memory_kb,
+            memoryKb: memMeasured ? (mem.memoryKb ?? dbMemKb) : null,
+            memoryMeasured: memMeasured,
             runtimeVersion: mem.runtimeVersion ?? row.runtime_version,
             error: mem.error ?? row.error,
             pointsEarned: mem.pointsEarned ?? row.points_earned,
+            retryOf: row.retry_of || null,
             createdAt: row.created_at
         };
     }
@@ -999,10 +1314,12 @@ export async function getSubmissionStatusForUser(submissionId, userId, dbQuery =
         totalCount: row.total_count,
         progressPct: row.progress_pct ?? (dbTerminal ? 100 : 0),
         runtimeMs: row.runtime_ms,
-        memoryKb: row.memory_kb,
+        memoryKb: dbMemKb,
+        memoryMeasured: dbMemMeasured,
         runtimeVersion: row.runtime_version,
         error: row.error,
         pointsEarned: row.points_earned,
+        retryOf: row.retry_of || null,
         createdAt: row.created_at
     };
 }
@@ -1173,6 +1490,19 @@ export async function listPublicSubmissions({ slug = null, language = null } = {
     const res = await dbQuery(
         `SELECT cs.id, cp.slug, cp.title, cs.language, cs.runtime_version,
                 cs.status, cs.verdict, cs.passed_count, cs.total_count,
+                cs.runtime_ms, cs.memory_kb, COALESCE(cs.memory_measured, cs.memory_kb > 0) AS memory_measured,
+                cs.code, cs.created_at,
+                SPLIT_PART(u.name, ' ', 1) AS author_alias
+         FROM coding_submissions cs
+         INNER JOIN coding_problems cp ON cp.id = cs.problem_id
+         INNER JOIN users u ON u.id = cs.user_id
+         WHERE ${where.join(' AND ')}
+         ORDER BY cs.created_at DESC
+         LIMIT 40`,
+        params
+    ).catch(async () => dbQuery(
+        `SELECT cs.id, cp.slug, cp.title, cs.language, cs.runtime_version,
+                cs.status, cs.verdict, cs.passed_count, cs.total_count,
                 cs.runtime_ms, cs.memory_kb, cs.code, cs.created_at,
                 SPLIT_PART(u.name, ' ', 1) AS author_alias
          FROM coding_submissions cs
@@ -1182,8 +1512,15 @@ export async function listPublicSubmissions({ slug = null, language = null } = {
          ORDER BY cs.created_at DESC
          LIMIT 40`,
         params
-    ).catch(() => ({ rows: [] }));
-    return res.rows;
+    )).catch(() => ({ rows: [] }));
+    return res.rows.map((r) => {
+        const measured = 'memory_measured' in r ? Boolean(r.memory_measured) : Number(r.memory_kb || 0) > 0;
+        return {
+            ...r,
+            memory_measured: measured,
+            memory_kb: measured && Number(r.memory_kb || 0) > 0 ? Number(r.memory_kb) : null
+        };
+    });
 }
 
 export async function getCodingLeaderboard(dbQuery = defaultQuery) {
