@@ -1,26 +1,21 @@
-# Coding Judge Architecture & Verification Report (`AGENT-03`)
+# Coding Judge Architecture & Verification Report (V4.0)
 
-## 1. Execution Isolation Architecture
-- Untrusted student code **never executes inside the primary Express API Node.js process**.
-- Requests flow through [`CodingExecutionQueue`](../../apps/api/src/services/coding/executionQueue.js) (`maxConcurrency: 2`, `maxQueueDepth: 64`, backpressure `503`) to spawn isolated OS subprocesses:
-  - **JavaScript / TypeScript:** Spawned `node --max-old-space-size=<limit>` running [`judgeWorker.js`](../../apps/api/src/services/coding/judgeWorker.js) with inner `vm.createContext(..., { codeGeneration: { strings: false, wasm: false } })` and stripped env (`PATH` only — zero `DB_*`, `JWT_SECRET`, or AI keys).
-  - **Python 3:** Spawned `py -3 -I` / `python3 -I` isolated interpreter tracking peak heap via `tracemalloc` and stdout byte caps (`32 KB`).
-  - **SQL:** [`sqlSandbox.js`](../../apps/api/src/services/coding/sqlSandbox.js) spawns an isolated `py -3 -I` subprocess creating an ephemeral `:memory:` SQLite database seeded per test case. Strict query guard allows only single `SELECT`/`WITH` statements and blocks `DROP`, `INSERT`, `ATTACH`, `PRAGMA`, or access to PostgreSQL.
-  - **C / C++ / Java:** [`executeCompiledNativeOrJvm`](../../apps/api/src/services/coding/codeExecutor.js) compiles inside ephemeral `fs.mkdtempSync()` directories cleaned up unconditionally in `finally`.
+## 1. Execution & Asynchronous Progress Architecture
+- Untrusted student code **never executes inside the primary Express API process**.
+- Submissions enter `CodingExecutionQueue` (`maxConcurrency: 2`, `maxQueueDepth: 64`) and spawn stripped-env isolated OS workers (`judgeWorker.js`, `py -3 -I`, `sqlSandbox.js`).
+- **Asynchronous Execution & Progress (`POST /api/coding/submit` with `async: true` -> HTTP `202`):**
+  - Persists an immediate `queued` row (`030_coding_v4_async_suites.sql`), emits SSE frames over `GET /api/coding/submissions/:id/stream`, and exposes polling over `GET /api/coding/submissions/:id/status`.
+  - Workers emit real batch/case progress markers (`__SB_PROGRESS__:{...}` on stderr) parsed live into `executedCount`, `passedCount`, and `progressPct` (`0 -> 100`).
+  - Database writes for stage/progress transitions are serialized (`enqueueDbUpdate`) and guarded (`WHERE ... AND status IN ('queued', 'processing', 'compiling', 'running')`) so intermediate updates can never overwrite terminal verdicts (`ff1f6fc`).
+- **Modular Judge Worker Containers:** Added language-specific Dockerfiles ([`Dockerfile.python`](../../apps/judge/Dockerfile.python), [`Dockerfile.cpp`](../../apps/judge/Dockerfile.cpp), [`Dockerfile.java`](../../apps/judge/Dockerfile.java)) alongside [`apps/judge/Dockerfile`](../../apps/judge/Dockerfile) and hardened profiles in [`docker-compose.yml`](../../docker-compose.yml).
 
-## 2. All 7 Programming Languages — Honest Runtime Matrix
-Probed via `GET /api/coding/languages` (`languageRegistry.js`):
+## 2. Starter-Code-Only Contract & Driver Stitching
+- Student-facing starter templates in `problemSeed.js` contain **only function/class stubs and comments** (`// Write your code here`), never complete reference algorithms. Verified across all 10 canonical problems and `Reset Code` in live browser QA (`function twoSum(nums, target) { // Write your code here; return []; }`).
+- Backend `stitchDriverCode()` combines function-style student submissions cleanly with trusted harness drivers without exposing `driverCode` or `referenceSolution` to students.
 
-| Language | Adapter Status | Host Availability (Observed) | Version Detected | Live Execution Tested |
-|---|---|---|---|---|
-| **Python** | Complete | **Available** | `Python 3` (`-I` isolated) | **YES** (`codingPlatform.test.js`) |
-| **JavaScript** | Complete | **Available** | `Node.js v22.23.2` | **YES** (unit, E2E & live browser) |
-| **TypeScript** | Complete | **Available** | `TypeScript 7.0.2` | **YES** (`p50=391.65ms` subprocess) |
-| **SQL** | Complete | **Available** | `SQLite 3.49.1` (`:memory:`) | **YES** (`15/15` HTTP 201 + browser) |
-| **C** | Complete adapter + starter code | **BLOCKED on Windows host** | `gcc` missing | **BLOCKED** — returns `infrastructure_unavailable` (never simulated) |
-| **C++** | Complete adapter + starter code | **BLOCKED on Windows host** | `g++` missing | **BLOCKED** — returns `infrastructure_unavailable` (never simulated) |
-| **Java** | Complete adapter + starter code | **BLOCKED on Windows host** | `javac`/`java` missing | **BLOCKED** — returns `infrastructure_unavailable` (never simulated) |
+## 3. Live Verification Summary (`swarm/v4-integration` @ `ff1f6fc`)
+- **Acceptance Suite (`codingJudgeAcceptance.test.js`):** **7 / 7 passed** (10 problems stub check, 16-language probes, CE/TLE/OLE/MLE/RE verdicts, concurrent worker isolation, anti-cheat `3/3` Run vs `3/30` Submit, `114`-case SSE & polling progress, oracle pre-publish gate).
+- **Live Async `114`-Case JS Submit:** HTTP `202`, `347.34ms` total wall-clock (`61ms` worker execution), `114/114` passed, `executedCount=114`, `progressPct=100`, `runtimeVersion="Node.js v22.23.2"`.
+- **Live Multi-Language Verdicts:** `Python 3.12.10` (`30/30`), `TypeScript 7.0.2` (`30/30`, `p50=209.9ms`, `p95=222.62ms`), `SQLite 3.49.1` (`15/15`), and honest `infrastructure_unavailable` for missing `gcc`/`g++`/`javac`.
 
-## 3. Verified Judge Verdicts
-Tested deterministically in [`codingJudgeAcceptance.test.js`](../../apps/api/src/tests/codingJudgeAcceptance.test.js):
-- `accepted`, `wrong_answer`, `compilation_error` (TS diagnostics, Python SyntaxError, missing entry function), `time_limit_exceeded`, `memory_limit_exceeded`, `output_limit_exceeded`, `runtime_error`, `infrastructure_unavailable`.
+See [`COMPILER_MATRIX.md`](./COMPILER_MATRIX.md) for the complete 16-language breakdown.

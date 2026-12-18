@@ -1,12 +1,12 @@
-# SkillBridge AI V3.0 — Blockers, Excluded Scope & Known Limitations
+# SkillBridge AI V4.0 — Blockers, Excluded Scope & Known Limitations
 
-## 1. Environment & Compiler Blockers (Marked Honestly)
-- **C (`gcc`), C++ (`g++`), Java (`javac`/`java`) Compilers:** Missing on this Windows host. `languageRegistry.js` dynamically probes PATH and marks `c`, `cpp`, and `java` as `runtimeAvailable: false`; execution returns explicit verdict `infrastructure_unavailable` and the Coding Arena UI displays an explicit compiler warning rather than simulating execution.
-- **Local System Memory & Quotas:** Windows host had ~938 MB free physical RAM (`Total 11,955 MB`); Docker Desktop VM was not started, and only 1 lightweight browser subagent (`flash`) was launched concurrently after earlier Wave 1 `invoke_subagent` calls hit `429 RESOURCE_EXHAUSTED`.
-- **Python `services/ai` Local Deps:** `fastapi` is not installed in the global Windows Python environment (`test_main.py` passes in GitHub Actions CI where `requirements-test.txt` is installed).
-- **Production Cloud & Email & Lighthouse:** Live Render backend, live Netlify frontend, live SMTP email delivery, and numeric Lighthouse/LCP/INP/CLS measurements remain **UNVERIFIED** locally.
+## 1. Host & Infrastructure Blockers (Reported Honestly)
+- **Native Compilers (`gcc`, `g++`, `javac`/`java`) & Extended Toolchains (`dotnet`, `go`, `rustc`, `kotlinc`, `ruby`, `php`, `swiftc`, `Rscript`, `bash`):** Not installed / uncontainerized on this Windows host. `languageRegistry.js` dynamically probes runtimes and returns explicit `Unavailable` / `infrastructure_unavailable` status; never simulated.
+- **Docker Desktop & GHCR Builds:** `com.docker.service` is `Stopped` on a host with `~1,016 MB` free physical RAM (`11,955 MB` total); modular worker images (`apps/judge/Dockerfile.{python,cpp,java}`) could not be built or pushed locally.
+- **Local Python `services/ai` & Wheel Builds:** `fastapi` and `setuptools` are not installed in the global Windows Python 3.12 runtime (`services/ai` unit tests pass inside GitHub Actions CI `requirements-test.txt`).
+- **Cloud Production, SMTP & Lighthouse:** Live Render/Netlify deployment verification, live SMTP email dispatch, npm/PyPI remote publish credentials, and numeric Lighthouse `LCP`/`INP`/`CLS` scores remain **UNVERIFIED / BLOCKED** locally.
 
-## 2. Owner-Managed Strict Exclusions (Preserved `0` Diff Against `main`)
+## 2. Owner-Managed Strict Exclusions (`0` Diff Verified Against `main`)
 - `.github/workflows/ci.yml`
 - `package.json`, `package-lock.json`, `apps/api/package.json`, `apps/api/package-lock.json`, `apps/web/package.json`, `apps/web/package-lock.json`
 - `apps/api/src/middleware/rateLimiter.js`, `apps/api/src/services/sessionSecurity.js`, `apps/api/src/services/sharedSecurityStore.js`

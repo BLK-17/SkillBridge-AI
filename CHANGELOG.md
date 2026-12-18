@@ -2,6 +2,14 @@
 
 All notable changes for the SkillBridge AI Multi-Agent Swarm releases are documented in this file.
 
+## [4.0.0-rc.1] — 2026-12-18 (Branch: `swarm/v4-integration`)
+
+### Added & Upgraded
+- **16-Language Compiler Probes & Modular Worker Images (`swarm/v4-judge`, `1308da2`):** Extended `languageRegistry.js` to probe 7 core + 9 extended runtimes (`CONTAINER_ISOLATED_ONLY` enforcement for extended languages, honest `infrastructure_unavailable` reporting), added C/C++/Java `stitchDriverCode` support, and created modular `apps/judge/Dockerfile.{python,cpp,java}` + `docker-compose.yml` profiles.
+- **Stub-Only Starter Templates & 294-Case Invisible Evaluation Suites (`swarm/v4-judge`, `03e2876`):** Replaced full starter implementations with clean stub templates across all 10 problems, added `Subarray Sum Equals K` & `Shortest Path in Unweighted Graph` plus a `114`-case `sliding-window-rate-limiter` suite and `30`-case suites (`294` total DB-persisted cases), added bulk test-case import (`/admin/problems/:slug/bulk-test-cases`), and stripped all student-facing `"Hidden Test Cases"` labels and private counts.
+- **Async Queue & Real-Time SSE/Polling Progress (`swarm/v4-judge`, `ff1f6fc`):** Added `030_coding_v4_async_suites.sql`, `POST /api/coding/submit` (`async: true` HTTP `202`), `/submissions/:id/status`, `/submissions/:id/stream`, worker `__SB_PROGRESS__` IPC tracking, `GET /workers/health`, serialized DB status updates preventing terminal-verdict clobbering, and matching async methods in `@skillbridge/judge-client`.
+- **Reference-Inspired 3-Pane Coding Arena & Worker Monitor (`swarm/v4-ui`):** Rebuilt `CodingArena.jsx` with resizable split panes, `Description` / locked `Editorial` / auto-opening `Submissions` tab (live progress bar + reload restoration), dark code editor (`CodeEditorPane.jsx`) with `Next Problem` & `Reset Code`, `Testcase` / `Test Result` console, zero hidden-test badges/locks, and `AdminCodingManager` live worker matrix.
+
 ## [3.0.0-rc.1] — 2026-12-18 (Branch: `swarm/v3-integration`)
 
 ### Added & Upgraded

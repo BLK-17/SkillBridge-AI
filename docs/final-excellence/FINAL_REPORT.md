@@ -1,12 +1,16 @@
-# SkillBridge AI V3.0 — Final Delivery Report
+# SkillBridge AI V4.0 — Final Delivery Report
 
-- **Release Candidate Branch:** `swarm/v3-integration` (verified code commit `7f3d240` + `docs/final-excellence/*`, branched cleanly off `main` `e51d34d`)
-- **Automated Verification (`7f3d240`):** **383 / 383 Node tests passing** (`219/219` API across 42 files + `164/164` Web across 38 files, `0` failures, `0` skipped), ESLint `0` warnings, API syntax `135/135` passed, `typecheck:contracts` exit `0`, Vite build exit `0`, `npm audit` exit `0`, `npm ls --all` exit `0` on main checkout.
-- **Live AI Providers:** **4 / 4 HTTP 200** (`Groq`, `NVIDIA`, `OpenRouter` via `openrouter/free`, `Gemini` via `gemini-3.5-flash-lite`).
-- **7-Language Judge & Hidden Tests:** Isolated subprocess judge workers (`node` + `py -3 -I` + `:memory:` SQLite), 8 problems x 15 validated test cases (`120/120` reference-verified), strict hidden confidentiality (`Public 3/3`, `Hidden 12/12`, `Confidential test` cards), Admin CRUD + pre-publish reference check + AI oracle synthesis. Native compilers (`gcc`/`g++`/`javac`) explicitly reported `infrastructure_unavailable` on this Windows host.
-- **Browser & Responsive QA (`http://localhost:5173`):** `0` console errors and `0px` horizontal overflow across `360x800`, `768x1024`, and `1440x900`.
-- **Remaining Unverified / Blocked Scope:** Live Render/Netlify URLs, live SMTP delivery, `C`/`C++`/`Java` host compilation, local Python `fastapi` deps, and numeric Lighthouse `LCP`/`INP`/`CLS` scores are explicitly marked `BLOCKED` / `UNVERIFIED`.
-- **Owner Exclusions:** Strictly zero diff against `main` on `.github/workflows/ci.yml`, all `package*.json` files, `rateLimiter.js`, `sessionSecurity.js`, and `sharedSecurityStore.js`.
-- **Local Cleanup:** Temporary dev servers and PostgreSQL 18 daemon shut down cleanly (`server stopped`).
+- **Release Candidate Branch:** `swarm/v4-integration` (verified code commit `ff1f6fc` + `docs/final-excellence/*`, cleanly branched off `main` `a1cf092`)
+- **Automated Verification (`ff1f6fc`, Ephemeral PostgreSQL 18 via `stabilization-checks.mjs --quality-only`):**
+  - **384 / 384 Node tests passed** (`220/220` API across 42 files + `164/164` Web across 38 files, `0` failed, `0` skipped)
+  - **Packages:** `5 / 5` npm package tests (`@skillbridge/ui`, `@skillbridge/sdk`, `@skillbridge/ai-engine`, `@skillbridge/judge-client`) + `2 / 2` Python SDK pytest = **`391 / 391` total verified automated tests**
+  - **Quality Gates:** ESLint `0` warnings, API syntax `135/135`, `typecheck:contracts` Exit `0`, Vite build Exit `0` (`5.07s`), `npm audit` Exit `0` (`0` vulnerabilities on main checkout)
+- **Database & Problem Library (`001`–`030`):** PostgreSQL 18.4 idempotently migrated (`db:init` x2) and seeded cleanly with **10 canonical problems** and **294 evaluation test cases** (including the **114-case** `sliding-window-rate-limiter` suite, `30`-case core suites, and 2 SQL suites).
+- **Coding Judge & Invisible Evaluation:**
+  - Stub-only starter templates across all 10 problems (`// Write your code here`), isolated subprocess workers (`node`, `py -3 -I`, `sqlite3 :memory:`), live async `114/114` SSE/polling submission (`HTTP 202`, `347.34ms`, serialized DB updates in `ff1f6fc`), zero `"Hidden Test Cases"` labels or hidden lock icons in student API/UI.
+  - Verified runtimes: **JavaScript** (`114/114`), **TypeScript** (`30/30`, `p50=209.9ms`), **Python 3.12** (`30/30`), **SQLite 3.49.1** (`15/15`); missing compilers (**C**, **C++**, **Java**, and 9 extended runtimes) cleanly report `infrastructure_unavailable`.
+- **Live AI Providers:** **4 / 4 HTTP `200`** (`Groq` `731ms`, `Gemini` `1556ms`, `NVIDIA` `1586ms`, `OpenRouter` `openrouter/free` `3073ms`).
+- **Live Browser & Responsive QA (`http://localhost:5173`, post-fix `ff1f6fc`):** 3-pane Coding Arena (`Description` | `Editorial` | `Submissions`, dark editor, `Testcase` | `Test Result`), `Next Problem`, `Reset Code`, `Run`, `Submit` (`Wrong Answer` persisted cleanly after reload), `0` console/network errors, `0px` overflow at `360x800`, `768x1024`, `1440x900`.
+- **Explicit Host Blockers & Exclusions:** Native `gcc`/`g++`/`javac` & Docker Desktop builds (`~1 GB` free RAM), remote npm/PyPI/GHCR publishing, Render/Netlify live URLs, live SMTP, Lighthouse numeric metrics, and local `fastapi` deps remain `BLOCKED`/`UNVERIFIED`; all owner-managed CI/security/manifest files retain `EXCLUDED_DIFF_COUNT=0`. Local PostgreSQL 18 daemon and dev servers stopped cleanly (`server stopped`).
 
-See [`TEST_RESULTS.md`](./TEST_RESULTS.md), [`CODING_JUDGE_REPORT.md`](./CODING_JUDGE_REPORT.md), [`HIDDEN_TEST_CASE_REPORT.md`](./HIDDEN_TEST_CASE_REPORT.md), [`PERFORMANCE_REPORT.md`](./PERFORMANCE_REPORT.md), [`QUALITY_SCORECARD.md`](./QUALITY_SCORECARD.md), and [`BLOCKERS.md`](./BLOCKERS.md) for full evidence.
+See [`COMPILER_MATRIX.md`](./COMPILER_MATRIX.md), [`TEST_RESULTS.md`](./TEST_RESULTS.md), [`CODING_JUDGE_REPORT.md`](./CODING_JUDGE_REPORT.md), [`HIDDEN_TEST_CASE_REPORT.md`](./HIDDEN_TEST_CASE_REPORT.md), [`PERFORMANCE_REPORT.md`](./PERFORMANCE_REPORT.md), [`ECOSYSTEM_RELEASE_REPORT.md`](./ECOSYSTEM_RELEASE_REPORT.md), [`QUALITY_SCORECARD.md`](./QUALITY_SCORECARD.md), and [`BLOCKERS.md`](./BLOCKERS.md).

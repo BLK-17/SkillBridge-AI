@@ -1,34 +1,27 @@
-# SkillBridge AI V3.0 — Independent Verification & Test Results
+# SkillBridge AI V4.0 — Independent Verification & Test Results
 
-**Branch:** `swarm/v3-integration` (Post-Final-Code-Edit Commit `7f3d240`)  
-**Base (`main`):** `e51d34d`
+**Branch:** `swarm/v4-integration` (Post-Final-Code-Edit Commit `ff1f6fc`)  
+**Base (`main`):** `a1cf092`
 
-## 1. Full Ephemeral PostgreSQL Quality Gate (`node scripts/stabilization-checks.mjs --quality-only`)
-- **Disposable Schema Migrations (`schema.sql` + `002`–`029`):** Exit `0` (also verified idempotent via `db:init` x2 locally).
-- **Regression Suite (`npm run test:regression`, 118.1s):** Exit `0` — **383 / 383 passed, 0 failed, 0 skipped**
-  - **API (`42` files):** **219 / 219 passed, 0 failed, 0 skipped**
+## 1. Post-Edit Ephemeral PostgreSQL Quality Gate (`node scripts/stabilization-checks.mjs --quality-only`)
+Executed cleanly after commit `ff1f6fc` (`030_coding_v4_async_suites.sql` + serialized async DB updates):
+- **`fixture-migrations`:** Exit `0` (`schema.sql` + `002`–`030` applied on fresh ephemeral DB; `db:init` also verified idempotent x2 locally).
+- **`regression` (`npm run test:regression`):** Exit `0` — **384 / 384 Node tests passed, 0 failed, 0 skipped**:
+  - **API (`42` files):** **220 / 220 passed, 0 failed, 0 skipped**
   - **Web (`38` files):** **164 / 164 passed, 0 failed, 0 skipped**
-- **Lint (`npm run lint`, 20.9s):** Exit `0` (`eslint . --max-warnings 0`, API syntax **135 / 135 files passed**)
-- **Contract Typecheck (`npm run typecheck:contracts`):** Exit `0`
-- **Production Build (`npm run build`, 16.5s):** Exit `0`
-- **Audits (`npm audit --omit=dev --json` & `npm audit --json`):** Both Exit `0`
-- **Worktree `npm ls --all`:** Exit `1` solely inside worktree due to Windows junction links (`verified exit 0 on main SkillBridge-AI checkout`).
+- **`lint` (`npm run lint`):** Exit `0` (`eslint . --max-warnings 0`, API syntax **135 / 135 files passed**).
+- **`typecheck-contracts`:** Exit `0` (`tsc -p tsconfig.contracts.json`).
+- **`build` (`npm run build`):** Exit `0` (Vite production build + `135/135` API syntax).
+- **`production-audit` & `full-audit`:** Both Exit `0` (also `npm audit --audit-level=high` `0 vulnerabilities` and `npm ls --all --depth=0` Exit `0` on main checkout; worktree `dependencies` exits `1` due to Windows directory junctions).
 
-## 2. Live Browser & Responsive Verification (`http://localhost:5173`, `browser` subagent)
-- **Landing (`/` @ `1440x900`):** HTTP `200`, `horizontalScrollDelta: 0`, `0` console errors.
-- **Coding Arena (`1440x900`):**
-  - Confirmed 8 canonical problems, 7 languages in UI (with GCC/G++/JDK missing-compiler notice for C/C++/Java).
-  - **Run Sample Tests (JavaScript):** `Public: 3/3`, `Final Verdict: accepted`, `7 ms`, `2676 KB`.
-  - **Submit Solution (JavaScript):** `Public: 3/3`, `Hidden: 12/12`, `Total: 15/15`, `Final Verdict: accepted`, `7 ms`, `2685 KB`, confidential hidden test labels only.
-  - **SQL Run (`sql-department-top-earners`):** `Public: 3/3`, `Final Verdict: accepted`, `445 ms`, `8 KB`.
-  - **Explain Code (`POST /api/ai/engine/coding-explain`):** Live AI walkthrough rendered (`Gemini · gemini-3.5-flash-lite`), `0` console errors.
-- **Responsive Viewports (Post-Fix `7f3d240`):**
-  - `360x800` direct load of `/student/coding`: `profileErrorVisible: false`, `horizontalScrollDelta: 0`, `0` console errors (header `354 <= 360`).
-  - `768x1024`: `horizontalScrollDelta: 0`, `0` console errors.
-  - `1440x900`: `horizontalScrollDelta: 0`, `0` console errors.
+## 2. Packages & Python SDK Verification
+- **npm Packages (`packages/*`):** **5 / 5 unit tests passed** (`@skillbridge/ui` `1/1`, `@skillbridge/sdk` `1/1`, `@skillbridge/ai-engine` `1/1`, `@skillbridge/judge-client` `2/2`), `tsc --noEmit` passed on all 4 `.d.ts` declarations, and isolated temp-dir tarball `npm install` verified `TARBALL_VERIFY_OK 7`.
+- **Python SDK (`packages/python-sdk`):** **2 / 2 pytest tests passed** (`test_client.py`).
+- **Combined Verified Automated Tests:** **391 / 391 passed**.
 
-## 3. Live AI Provider Health (`node apps/api/src/scripts/provider-health.js`)
-- Exit `0` (**4 / 4 providers HTTP `200`**): Groq (`867ms`), NVIDIA (`2503ms`), OpenRouter (`openrouter/free`, `3140ms`), Gemini (`gemini-3.5-flash-lite`, `1367ms`).
-
-## 4. Python AI Service (`services/ai`)
-- `py -3 -m compileall services/ai/app` exited `0`; `unittest discover` failed locally with `ModuleNotFoundError: No module named 'fastapi'` (passes in GitHub CI `50275374248`).
+## 3. Live API, Coding Judge & Browser QA Verification
+- **AI Providers (`verify-provider-availability.mjs`):** **4 / 4 HTTP `200`** (`Groq` `731ms`, `Gemini` `1556ms`, `NVIDIA` `1586ms`, `OpenRouter` `3073ms`).
+- **Live Coding Judge:** JS `114/114` async (`347.34ms`, `HTTP 202`), TS `30/30` (`p50=209.9ms`), Python `30/30` (`535.3ms`), SQL `15/15` (`442.8ms`), C/C++/Java honestly `infrastructure_unavailable`.
+- **Live Browser QA (`http://localhost:5173`, post-fix `ff1f6fc`):**
+  - 3-pane Coding Arena (`Description` | `Editorial` | `Submissions`, dark editor, `Testcase` | `Test Result`), starter stub only (`// Write your code here`), `Reset Code`, `Next Problem`, `Run` (`0 / 3` sample output check), `Submit` (auto-switches to `Submissions` tab, shows `Testcases Passed: 0/30` & `30/30 Testcases Executed`), reload persistence verified showing `Wrong Answer` badge after `ff1f6fc` (`0` `"Hidden Test Cases"` labels, `0` hidden lock icons).
+  - Viewports `1440x900`, `768x1024`, `360x800`: `0px` horizontal overflow, `0` console errors, `0` network errors; `/student/resume`, `/student/interview`, `/student/jobs` verified clean.

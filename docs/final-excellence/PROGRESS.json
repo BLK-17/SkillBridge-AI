@@ -1,20 +1,22 @@
 {
-  "version": "3.0.0-rc.1",
-  "updatedAt": "2026-12-18T11:12:00Z",
+  "version": "4.0.0-rc.1",
+  "updatedAt": "2026-12-18T12:42:00Z",
   "completedModules": [
-    "v3-foundation",
-    "v3-ai-reliability",
-    "v3-coding-judge",
-    "v3-hidden-tests",
-    "v3-coding-ui",
-    "v3-browser-qa"
+    "v4-worktree-orchestration",
+    "v4-16-lang-registry-and-modular-dockerfiles",
+    "v4-stub-only-starter-code",
+    "v4-invisible-private-evals-and-294-pg-cases",
+    "v4-async-sse-polling-and-race-fix",
+    "v4-3pane-coding-arena-and-dark-editor",
+    "v4-admin-worker-matrix-and-bulk-import",
+    "v4-judge-client-async-upgrade",
+    "v4-post-edit-regression-and-browser-qa"
   ],
   "blockedOrUnverifiedItems": [
-    "C/C++/Java host compilers (gcc/g++/javac absent locally -> infrastructure_unavailable)",
-    "Live Render/Netlify production deployment URLs",
-    "Live SMTP email delivery",
-    "Numeric Lighthouse CLS/LCP/INP audit scores",
-    "Local Python fastapi test execution (passes in GitHub CI)"
+    "C/C++/Java & 9 extended runtimes unavailable/container-only on Windows host (never simulated)",
+    "Docker image builds/GHCR push blocked locally (com.docker.service Stopped; ~1 GB free RAM)",
+    "Remote npm/PyPI publish & local .whl setuptools build blocked",
+    "Live Render/Netlify URLs, SMTP delivery, Lighthouse CLS/LCP/INP, local fastapi deps unverified"
   ],
-  "strictlyUntouched": "verified empty diff on excluded security & dependency manifests"
+  "strictlyUntouched": "verified EXCLUDED_DIFF_COUNT=0 on ci.yml, package*.json, and security modules"
 }
