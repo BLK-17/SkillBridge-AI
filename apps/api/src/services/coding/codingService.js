@@ -77,7 +77,16 @@ export async function ensureCodingSeeded(dbQuery = defaultQuery) {
                     `INSERT INTO coding_problem_test_cases
                      (problem_id, problem_version, case_index, is_hidden, category, is_mandatory, weight, seed, input_data, expected_output, sql_setup, published)
                      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10::jsonb, $11, TRUE)
-                     ON CONFLICT (problem_id, problem_version, case_index) DO NOTHING`,
+                     ON CONFLICT (problem_id, problem_version, case_index) DO UPDATE SET
+                       is_hidden = EXCLUDED.is_hidden,
+                       category = EXCLUDED.category,
+                       is_mandatory = EXCLUDED.is_mandatory,
+                       weight = EXCLUDED.weight,
+                       seed = EXCLUDED.seed,
+                       input_data = EXCLUDED.input_data,
+                       expected_output = EXCLUDED.expected_output,
+                       sql_setup = EXCLUDED.sql_setup,
+                       published = TRUE`,
                     [
                         probId,
                         probVersion,
