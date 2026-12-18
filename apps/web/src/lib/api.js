@@ -33,6 +33,13 @@ const VALID_ROLES = new Set([
     'industry'
 ]);
 
+const SESSION_ROLES = new Set([
+    'student',
+    'college',
+    'industry',
+    'admin'
+]);
+
 
 /*
  * ============================================================
@@ -160,6 +167,15 @@ export function isValidRole(role) {
 }
 
 
+function isSessionRole(role) {
+
+    return SESSION_ROLES.has(
+        normalizeRole(role)
+    );
+
+}
+
+
 export function getRoleHome(role) {
 
     const normalizedRole =
@@ -167,7 +183,7 @@ export function getRoleHome(role) {
 
 
     if (
-        isValidRole(
+        isSessionRole(
             normalizedRole
         )
     ) {
@@ -257,7 +273,7 @@ export function getCurrentUser() {
         if (
             !user ||
             !user.id ||
-            !isValidRole(
+            !isSessionRole(
                 user.role
             )
         ) {
@@ -298,7 +314,7 @@ export function setCurrentUser(user) {
     if (
         !user ||
         !user.id ||
-        !isValidRole(
+        !isSessionRole(
             user.role
         )
     ) {
@@ -367,7 +383,7 @@ export function saveAuth(data) {
 
 
     if (
-        !isValidRole(
+        !isSessionRole(
             data.user.role
         )
     ) {

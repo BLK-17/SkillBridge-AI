@@ -26,6 +26,10 @@ function getRolePath(role) {
         return '/industry';
     }
 
+    if (normalizedRole === 'admin') {
+        return '/admin';
+    }
+
     return '/login';
 }
 
@@ -139,7 +143,8 @@ export default function Login() {
                 ![
                     'student',
                     'college',
-                    'industry'
+                    'industry',
+                    'admin'
                 ].includes(role)
             ) {
 

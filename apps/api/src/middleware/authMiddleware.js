@@ -5,7 +5,8 @@ import { isTokenRevoked } from '../services/sessionSecurity.js';
 const ALLOWED_ROLES = new Set([
     'student',
     'college',
-    'industry'
+    'industry',
+    'admin'
 ]);
 
 

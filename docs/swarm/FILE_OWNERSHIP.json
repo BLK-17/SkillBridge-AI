@@ -1,0 +1,169 @@
+{
+  "excludedPaths": [
+    ".github/workflows/ci.yml",
+    "package.json",
+    "package-lock.json",
+    "apps/api/package.json",
+    "apps/api/package-lock.json",
+    "apps/web/package.json",
+    "apps/web/package-lock.json",
+    "apps/api/src/middleware/authMiddleware.js",
+    "apps/api/src/middleware/rateLimiter.js",
+    "apps/api/src/services/sessionSecurity.js",
+    "apps/api/src/services/sharedSecurityStore.js"
+  ],
+  "sharedIntegrationOwned": [
+    "apps/api/src/initDb.js",
+    "apps/api/src/server.js",
+    "apps/api/src/routes/auth.js",
+    "apps/web/src/App.jsx",
+    "apps/web/src/components/Layout.jsx",
+    "apps/web/src/pages/Student.jsx",
+    "apps/web/src/pages/College.jsx",
+    "apps/web/src/pages/Industry.jsx",
+    "apps/web/src/pages/Login.jsx",
+    "apps/web/src/pages/Register.jsx",
+    "apps/web/src/lib/api.js"
+  ],
+  "ownership": {
+    "AGENT-01": [
+      "apps/api/src/services/ai/provider.js",
+      "apps/api/src/services/ai/modelRouter.js",
+      "apps/api/src/services/ai/contextManager.js",
+      "apps/api/src/services/ai/qualityEvaluator.js",
+      "apps/api/src/services/ai/telemetry.js",
+      "apps/api/src/services/ai/streamClient.js",
+      "apps/api/src/routes/aiEngine.js",
+      "apps/api/src/sql/020_ai_engine_telemetry.sql",
+      "apps/api/src/tests/aiEngine.test.js"
+    ],
+    "AGENT-02": [
+      "apps/web/src/styles/design-tokens.css",
+      "apps/web/src/components/DesignSystem.jsx",
+      "apps/web/src/components/UI.jsx",
+      "apps/web/src/components/workspace-shell.css",
+      "apps/web/src/index.css",
+      "apps/web/src/pages/Landing.jsx",
+      "apps/web/src/pages/landing.css",
+      "apps/web/src/tests/design-system.test.js"
+    ],
+    "AGENT-11": [
+      "apps/api/src/services/db.js",
+      "apps/api/src/services/txHelper.js",
+      "apps/api/src/services/cacheService.js",
+      "apps/api/src/services/jobQueue.js",
+      "apps/api/src/services/pagination.js",
+      "apps/api/src/middleware/performanceMiddleware.js",
+      "apps/api/src/sql/021_performance_indexes.sql",
+      "apps/web/vite.config.js",
+      "apps/api/src/tests/performance.test.js"
+    ],
+    "AGENT-12": [
+      "apps/api/src/services/reporting/pdfBuilder.js",
+      "apps/api/src/services/reporting/exportBuilders.js",
+      "apps/api/src/services/reporting/reportTemplates.js",
+      "apps/api/src/routes/reports.js",
+      "apps/web/src/i18n/translations.js",
+      "apps/web/src/i18n/I18nProvider.jsx",
+      "apps/web/src/components/LanguageSelector.jsx",
+      "apps/web/src/components/ReportExportCenter.jsx",
+      "apps/web/src/lib/exportClient.js",
+      "apps/api/src/tests/reporting.test.js",
+      "apps/web/src/tests/i18n.test.js"
+    ],
+    "AGENT-03": [
+      "apps/api/src/sql/022_student_goals_recommendations.sql",
+      "apps/api/src/services/careerRecommendationService.js",
+      "apps/api/src/routes/studentCareer.js",
+      "apps/web/src/components/student/LearningGoalsPanel.jsx",
+      "apps/web/src/components/student/RecommendationsPanel.jsx",
+      "apps/web/src/components/student/CareerMentorPanel.jsx",
+      "apps/api/src/tests/studentCareer.test.js",
+      "apps/web/src/tests/student-career-ui.test.js"
+    ],
+    "AGENT-04": [
+      "apps/api/src/sql/023_resume_platform.sql",
+      "apps/api/src/services/resumeService.js",
+      "apps/api/src/routes/resume.js",
+      "apps/web/src/components/student/ResumeBuilderStudio.jsx",
+      "apps/web/src/components/student/ResumeLivePreview.jsx",
+      "apps/web/src/components/student/ResumeVersionHistory.jsx",
+      "apps/web/src/components/student/resumeTemplates.js",
+      "apps/api/src/tests/resumePlatform.test.js",
+      "apps/web/src/tests/resume-builder.test.js"
+    ],
+    "AGENT-05": [
+      "apps/api/src/services/interviewAnalyticsService.js",
+      "apps/api/src/routes/interviewAnalytics.js",
+      "apps/web/src/lib/interviewVideo.js",
+      "apps/web/src/components/student/VideoPracticePanel.jsx",
+      "apps/web/src/components/student/InterviewAnalyticsPanel.jsx",
+      "apps/api/src/tests/interviewAnalytics.test.js",
+      "apps/web/src/tests/interview-video-analytics.test.js"
+    ],
+    "AGENT-06": [
+      "apps/api/src/sql/024_coding_platform.sql",
+      "apps/api/src/services/coding/codeExecutor.js",
+      "apps/api/src/services/coding/problemSeed.js",
+      "apps/api/src/services/coding/codingService.js",
+      "apps/api/src/routes/coding.js",
+      "apps/web/src/components/student/CodingArena.jsx",
+      "apps/web/src/components/student/CodeEditorPane.jsx",
+      "apps/web/src/components/student/CodingContestsPanel.jsx",
+      "apps/web/src/components/student/CodingLeaderboard.jsx",
+      "apps/api/src/tests/codingPlatform.test.js",
+      "apps/web/src/tests/coding-arena.test.js"
+    ],
+    "AGENT-07": [
+      "apps/api/src/sql/025_jobs_github_portfolio.sql",
+      "apps/api/src/services/jobPortalService.js",
+      "apps/api/src/services/githubService.js",
+      "apps/api/src/routes/jobs.js",
+      "apps/api/src/routes/github.js",
+      "apps/web/src/components/student/JobMarketplace.jsx",
+      "apps/web/src/components/student/GitHubPortfolioHub.jsx",
+      "apps/web/src/components/industry/RecruiterPipeline.jsx",
+      "apps/api/src/tests/jobsGithub.test.js",
+      "apps/web/src/tests/jobs-github-ui.test.js"
+    ],
+    "AGENT-08": [
+      "apps/api/src/sql/026_college_drives_industry_analytics.sql",
+      "apps/api/src/services/placementDriveService.js",
+      "apps/api/src/services/workforceAnalyticsService.js",
+      "apps/api/src/routes/collegeDrives.js",
+      "apps/api/src/routes/workforce.js",
+      "apps/web/src/components/college/PlacementDrivesCenter.jsx",
+      "apps/web/src/components/college/CompanyPartnersCenter.jsx",
+      "apps/web/src/components/industry/WorkforceAnalyticsPanel.jsx",
+      "apps/web/src/components/industry/TalentDiscoveryPanel.jsx",
+      "apps/api/src/tests/collegeIndustry.test.js",
+      "apps/web/src/tests/college-industry-ui.test.js"
+    ],
+    "AGENT-09": [
+      "apps/api/src/sql/027_certificates_gamification.sql",
+      "apps/api/src/services/certificateService.js",
+      "apps/api/src/services/gamificationService.js",
+      "apps/api/src/routes/certificates.js",
+      "apps/api/src/routes/gamification.js",
+      "apps/web/src/components/student/CertificatesHub.jsx",
+      "apps/web/src/pages/CertificateVerifyPage.jsx",
+      "apps/web/src/components/student/GamificationCenter.jsx",
+      "apps/api/src/tests/certificatesGamification.test.js",
+      "apps/web/src/tests/certificates-gamification-ui.test.js"
+    ],
+    "AGENT-10": [
+      "apps/api/src/sql/028_admin_notifications_support.sql",
+      "apps/api/src/services/adminService.js",
+      "apps/api/src/services/notificationService.js",
+      "apps/api/src/routes/admin.js",
+      "apps/api/src/routes/notifications.js",
+      "apps/api/src/routes/support.js",
+      "apps/web/src/pages/Admin.jsx",
+      "apps/web/src/components/NotificationBell.jsx",
+      "apps/web/src/components/NotificationsCenter.jsx",
+      "apps/web/src/components/SupportTicketsPanel.jsx",
+      "apps/api/src/tests/adminNotifications.test.js",
+      "apps/web/src/tests/admin-notifications-ui.test.js"
+    ]
+  }
+}

@@ -19,6 +19,9 @@ const College = lazy(() => import('./pages/College'));
 const Industry = lazy(() => import('./pages/Industry'));
 const Login = lazy(() => import('./pages/Login'));
 const Register = lazy(() => import('./pages/Register'));
+const Landing = lazy(() => import('./pages/Landing'));
+const CertificateVerifyPage = lazy(() => import('./pages/CertificateVerifyPage'));
+const Admin = lazy(() => import('./pages/Admin'));
 
 import {
     getCurrentUser,
@@ -538,6 +541,29 @@ function IndustryRoute({ user }) {
     );
 }
 
+function AdminRoute({ user }) {
+
+    const { section } =
+        useParams();
+
+
+    return (
+        <RoleRoute
+            role="admin"
+            user={user}
+        >
+
+            <Admin
+                section={
+                    section ||
+                    'overview'
+                }
+            />
+
+        </RoleRoute>
+    );
+}
+
 
 /*
  * ============================================================
@@ -571,6 +597,27 @@ export default function App() {
                     {/* ==================================================
                         PUBLIC ROUTES
                     ================================================== */}
+
+                    <Route
+                        path="/"
+                        element={
+                            <Landing />
+                        }
+                    />
+
+                    <Route
+                        path="/verify"
+                        element={
+                            <CertificateVerifyPage />
+                        }
+                    />
+
+                    <Route
+                        path="/verify/:code"
+                        element={
+                            <CertificateVerifyPage />
+                        }
+                    />
 
                     <Route
                         path="/login"
@@ -617,7 +664,7 @@ export default function App() {
                         ================================================== */}
 
                         <Route
-                            path="/"
+                            path="/app"
                             element={
                                 <HomeRedirect />
                             }
@@ -687,6 +734,28 @@ export default function App() {
                             path="/industry/:section"
                             element={
                                 <IndustryRoute
+                                    user={user}
+                                />
+                            }
+                        />
+
+                        {/* ==================================================
+                            ADMIN
+                        ================================================== */}
+
+                        <Route
+                            path="/admin"
+                            element={
+                                <AdminRoute
+                                    user={user}
+                                />
+                            }
+                        />
+
+                        <Route
+                            path="/admin/:section"
+                            element={
+                                <AdminRoute
                                     user={user}
                                 />
                             }

@@ -1,5 +1,5 @@
 import { compareRecordedSkills, numericRecord } from '../lib/institutionRecords';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, lazy, Suspense } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, cachedFetch, getCurrentUser } from '../lib/api';
 import WorkspaceWorkflow from '../components/WorkspaceWorkflow';
@@ -13,6 +13,12 @@ import {
 } from '../components/UI';
 
 import MaharashtraSkillHeatmap from '../components/college/MaharashtraSkillHeatmap';
+const ReportExportCenter = lazy(() => import('../components/ReportExportCenter'));
+const RecruiterPipeline = lazy(() => import('../components/industry/RecruiterPipeline'));
+const WorkforceAnalyticsPanel = lazy(() => import('../components/industry/WorkforceAnalyticsPanel'));
+const TalentDiscoveryPanel = lazy(() => import('../components/industry/TalentDiscoveryPanel'));
+const NotificationsCenter = lazy(() => import('../components/NotificationsCenter'));
+const SupportTicketsPanel = lazy(() => import('../components/SupportTicketsPanel'));
 import {
     Search,
     Bookmark,
@@ -2649,6 +2655,31 @@ function IndustryPage({
      * SECTION 10: AI COPILOT (PRESERVED)
      * ============================================================
      */
+
+    if (section === 'pipeline') {
+        return <Suspense fallback={<div role="status" className="p-6">Loading recruiter pipeline…</div>}><RecruiterPipeline /></Suspense>;
+    }
+    if (section === 'workforce') {
+        return <Suspense fallback={<div role="status" className="p-6">Loading workforce analytics…</div>}><WorkforceAnalyticsPanel /></Suspense>;
+    }
+    if (section === 'talent-discovery') {
+        return <Suspense fallback={<div role="status" className="p-6">Loading talent discovery…</div>}><TalentDiscoveryPanel /></Suspense>;
+    }
+    if (section === 'notifications') {
+        return <Suspense fallback={<div role="status" className="p-6">Loading notifications…</div>}><NotificationsCenter /></Suspense>;
+    }
+    if (section === 'support') {
+        return <Suspense fallback={<div role="status" className="p-6">Loading support…</div>}><SupportTicketsPanel /></Suspense>;
+    }
+    if (section === 'reports') {
+        return (
+            <Suspense fallback={<div role="status" className="p-6">Loading reports…</div>}>
+                <div className="p-6 lg:p-10 max-w-6xl">
+                    <ReportExportCenter role="industry" />
+                </div>
+            </Suspense>
+        );
+    }
 
     if (section === 'assist') {
         return (

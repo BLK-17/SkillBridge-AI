@@ -1,8 +1,10 @@
 import {NavLink,Outlet,useNavigate,useLocation,Link} from 'react-router-dom';
-import {UserRound,LayoutDashboard,BrainCircuit,FileText,GraduationCap,Network,ClipboardCheck,Search,MessageCircle,BookOpen,LogOut,Menu,X,Rocket,Target,Trophy,TrendingUp,Lightbulb,Users,BriefcaseBusiness,MessageSquare,AlertTriangle,Layers3,ChevronRight,ArrowUpRight} from 'lucide-react';
+import {UserRound,LayoutDashboard,BrainCircuit,FileText,GraduationCap,Network,ClipboardCheck,Search,MessageCircle,BookOpen,LogOut,Menu,X,Rocket,Target,Trophy,TrendingUp,Lightbulb,Users,BriefcaseBusiness,MessageSquare,AlertTriangle,Layers3,ChevronRight,ArrowUpRight,Download,Code2,Award,Flame,Bell,LifeBuoy,ShieldCheck,Building2,Video,FolderGit2} from 'lucide-react';
 import {getCurrentUser,logout} from '../lib/api';
 import {useState,useEffect,useRef} from 'react';
 import KeyboardShortcuts from './KeyboardShortcuts';
+import LanguageSelector from './LanguageSelector';
+import NotificationBell from './NotificationBell';
 import StudentCopilot from './student/StudentCopilot';
 import './workspace-shell.css';
 
@@ -95,6 +97,23 @@ const groups = {
             'achievements',
             'Achievements',
             Trophy
+        ],
+        ['goals', 'Learning Goals', Target],
+        ['recommendations', 'Course & Project Recs', Lightbulb],
+        ['resume-studio', 'Resume & ATS Studio', FileText],
+        ['interview-analytics', 'Video & Interview Stats', Video],
+        ['coding', 'Coding Arena', Code2],
+        ['jobs', 'Jobs & Internships', BriefcaseBusiness],
+        ['github', 'GitHub Portfolio', FolderGit2],
+        ['certificates', 'Certificates & QR', Award],
+        ['gamification', 'XP, Streaks & Badges', Flame],
+        ['notifications', 'Notifications', Bell],
+        ['support', 'Support Tickets', LifeBuoy],
+
+        [
+            'reports',
+            'Reports & Exports',
+            Download
         ]
 
     ],
@@ -181,6 +200,15 @@ const groups = {
             'heatmap',
             'District Skill Heatmap',
             Network
+        ],
+        ['drives', 'Placement Drives', Building2],
+        ['partners', 'Company Partners', BriefcaseBusiness],
+        ['notifications', 'Notifications', Bell],
+        ['support', 'Support Tickets', LifeBuoy],
+        [
+            'reports',
+            'Reports & Exports',
+            Download
         ]
 
     ],
@@ -250,16 +278,34 @@ const groups = {
             'assist',
             'AI Copilot',
             BrainCircuit
+        ],
+        ['pipeline', 'Recruiter Pipeline', Users],
+        ['workforce', 'Workforce Analytics', TrendingUp],
+        ['talent-discovery', 'Talent Discovery', Search],
+        ['notifications', 'Notifications', Bell],
+        ['support', 'Support Tickets', LifeBuoy],
+
+        [
+            'reports',
+            'Reports & Exports',
+            Download
         ]
 
+    ],
+
+    admin: [
+        ['overview', 'Super Admin Console', ShieldCheck],
+        ['notifications', 'Notifications', Bell],
+        ['support', 'Support Tickets', LifeBuoy]
     ]
 
 };
 
 function category(role,key){
- if(role==='student')return ['dashboard','journey','profile'].includes(key)?'Overview':['skills','learn','graph','assessments'].includes(key)?'Learn & practise':'Build your career';
- if(role==='college')return ['dashboard','curriculum','whatif','demand','emerging','gaps'].includes(key)?'Academic planning':'Students & outcomes';
- return ['dashboard','talent','jobs','demand'].includes(key)?'Workforce planning':'Discover & connect';
+ if(role==='student')return ['dashboard','journey','profile','goals'].includes(key)?'Overview':['skills','learn','graph','assessments','recommendations','coding'].includes(key)?'Learn & practise':['notifications','support','reports'].includes(key)?'Workspace & exports':'Build your career';
+ if(role==='college')return ['dashboard','curriculum','whatif','demand','emerging','gaps'].includes(key)?'Academic planning':['notifications','support','reports'].includes(key)?'Workspace & exports':'Students & outcomes';
+ if(role==='admin')return ['notifications','support'].includes(key)?'Communications':'Platform governance';
+ return ['dashboard','talent','jobs','demand','workforce'].includes(key)?'Workforce planning':['notifications','support','reports'].includes(key)?'Workspace & exports':'Discover & connect';
 }
 export default function Layout({onLogout}){
  const navigate=useNavigate(),location=useLocation();
@@ -267,10 +313,10 @@ export default function Layout({onLogout}){
  const panel=useRef(null),menu=useRef(null),searchInput=useRef(null);
  const user=getCurrentUser(),role=user?.role||'student',items=groups[role]||[];
  const roleLabel=role.charAt(0).toUpperCase()+role.slice(1);
- const active=location.pathname.split('/')[2]||(role==='student'?'journey':role==='college'?'curriculum':'talent');
+ const active=location.pathname.split('/')[2]||(role==='student'?'journey':role==='college'?'curriculum':role==='admin'?'overview':'talent');
  const pageLabel=items.find(([key])=>key===active)?.[1]||'Workspace';
  const demo=['studentdemo@skillbridge.com','collegedemo@skillbridge.com','industrydemo@skillbridge.com'].includes(user?.email);
- const home=role==='student'?'/student/journey':role==='college'?'/college/dashboard':'/industry/talent';
+ const home=role==='student'?'/student/journey':role==='college'?'/college/dashboard':role==='admin'?'/admin/overview':'/industry/talent';
  const closeMenu=()=>{setMobileOpen(false);menu.current?.focus();};
  useEffect(()=>{
   if(!mobileOpen)return;
@@ -303,7 +349,7 @@ export default function Layout({onLogout}){
    <nav className="workspace-navigation" aria-label="Primary">{sections.map(section=><div className="workspace-nav-group" key={section}><h2>{section}</h2>{filtered.filter(([key])=>category(role,key)===section).map(([key,label,Icon])=><NavLink key={key} to={'/'+role+'/'+key} className={()=>'workspace-nav-link'+(active===key?' is-active':'')} onClick={()=>{setMobileOpen(false);setSearch('');}}><Icon size={17}/><span>{label}</span>{active===key&&<span className="workspace-active-dot"/>}</NavLink>)}</div>)}{!filtered.length&&<p className="workspace-no-pages">No matching pages. Try “skills” or clear your search.</p>}</nav>
    <div className="workspace-account"><span className="workspace-avatar">{String(user?.name||roleLabel).split(' ').map(n=>n[0]).join('').slice(0,2).toUpperCase()}</span><div><strong>{user?.name||roleLabel}</strong><span>{demo?'Demonstration account':roleLabel+' account'}</span></div><button onClick={signOut} aria-label="Sign out" title="Sign out"><LogOut size={17}/></button></div>
   </aside>
-  <div className="workspace-body"><header className="workspace-topbar"><div><button ref={menu} className="workspace-menu" aria-label="Open navigation menu" aria-expanded={mobileOpen} aria-controls="workspace-navigation" onClick={()=>setMobileOpen(true)}><Menu size={20}/></button><span>{roleLabel} workspace</span><ChevronRight size={13}/><strong>{pageLabel}</strong></div><Link to={role==='student'?'/student/profile':home} className="workspace-top-link">{role==='student'?'My profile':'Workspace home'}<ArrowUpRight size={14}/></Link></header>
+  <div className="workspace-body"><header className="workspace-topbar"><div><button ref={menu} className="workspace-menu" aria-label="Open navigation menu" aria-expanded={mobileOpen} aria-controls="workspace-navigation" onClick={()=>setMobileOpen(true)}><Menu size={20}/></button><span>{roleLabel} workspace</span><ChevronRight size={13}/><strong>{pageLabel}</strong></div><div className="flex items-center gap-3"><LanguageSelector compact/><NotificationBell onOpenAll={()=>navigate('/'+role+'/notifications')}/><Link to={role==='student'?'/student/profile':home} className="workspace-top-link">{role==='student'?'My profile':'Workspace home'}<ArrowUpRight size={14}/></Link></div></header>
    {demo&&<div className="workspace-demo-bar"><span>DEMO WORKSPACE</span> You’re exploring a sample account. Records here are not real pilot results.<Link to="/register">Create your account <ArrowUpRight size={12}/></Link></div>}
    <main id="workspace-main" tabIndex={-1} className="workspace-content"><KeyboardShortcuts/><Outlet/></main>
    {role==='student'&&<StudentCopilot navigate={navigate}/>}
