@@ -57,6 +57,30 @@ export const TASK_TYPES = {
         defaultMaxTokens: 1600,
         jsonMode: false
     },
+    coding_hint: {
+        id: 'coding_hint',
+        label: 'Coding Hint',
+        description: 'Algorithmic hints and edge-case reminders without revealing full solutions.',
+        defaultTemperature: 0.2,
+        defaultMaxTokens: 420,
+        jsonMode: false
+    },
+    coding_explain: {
+        id: 'coding_explain',
+        label: 'Code Explanation & Complexity Review',
+        description: 'Step-by-step code walkthrough, complexity analysis, and refactoring review.',
+        defaultTemperature: 0.2,
+        defaultMaxTokens: 900,
+        jsonMode: false
+    },
+    test_generation: {
+        id: 'test_generation',
+        label: 'Adversarial Test Case Input Synthesis',
+        description: 'Structured boundary, edge-case, and stress input generation for verified problem suites.',
+        defaultTemperature: 0.1,
+        defaultMaxTokens: 1600,
+        jsonMode: true
+    },
     general: {
         id: 'general',
         label: 'General Copilot',
@@ -117,9 +141,36 @@ export const MODEL_ROUTING_TABLE = {
         preferredOrder: ['gemini', 'groq', 'openrouter', 'nvidia'],
         models: {
             groq: 'llama-3.3-70b-versatile',
-            gemini: 'gemini-2.5-flash',
+            gemini: 'gemini-3.5-flash-lite',
             nvidia: 'meta/llama-3.3-70b-instruct',
-            openrouter: 'meta-llama/llama-3.3-70b-instruct:free'
+            openrouter: 'openrouter/free'
+        }
+    },
+    coding_hint: {
+        preferredOrder: ['groq', 'gemini', 'nvidia', 'openrouter'],
+        models: {
+            groq: 'openai/gpt-oss-20b',
+            gemini: 'gemini-3.5-flash-lite',
+            nvidia: 'nvidia/nemotron-3.5-lightning-30b-a3b',
+            openrouter: 'openrouter/free'
+        }
+    },
+    coding_explain: {
+        preferredOrder: ['nvidia', 'groq', 'gemini', 'openrouter'],
+        models: {
+            groq: 'openai/gpt-oss-20b',
+            gemini: 'gemini-3.5-flash-lite',
+            nvidia: 'nvidia/nemotron-3.5-lightning-30b-a3b',
+            openrouter: 'openrouter/free'
+        }
+    },
+    test_generation: {
+        preferredOrder: ['groq', 'gemini', 'nvidia', 'openrouter'],
+        models: {
+            groq: 'openai/gpt-oss-20b',
+            gemini: 'gemini-3.5-flash-lite',
+            nvidia: 'nvidia/nemotron-3.5-lightning-30b-a3b',
+            openrouter: 'openrouter/free'
         }
     },
     general: {

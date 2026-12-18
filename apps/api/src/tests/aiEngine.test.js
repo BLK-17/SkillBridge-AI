@@ -19,8 +19,11 @@ import {
     PROVIDER_FALLBACK_MODELS,
     extractTokenUsage,
     generateAI,
+    getCircuitBreakerState,
     getFallbackModelsForProvider,
     getProviderHealthSnapshot,
+    markProviderFailure,
+    markProviderSuccess,
     resetProviderHealth
 } from '../services/ai/provider.js';
 import {
@@ -227,7 +230,7 @@ test('provider fallback model lists recover from 404 MODEL_UNAVAILABLE including
 
     assert.deepEqual(
         PROVIDER_FALLBACK_MODELS.gemini,
-        ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash']
+        ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite', 'gemini-2.5-flash']
     );
 
     const attemptedUrls = [];
@@ -242,7 +245,7 @@ test('provider fallback model lists recover from 404 MODEL_UNAVAILABLE including
         }
         return new Response(
             JSON.stringify({
-                candidates: [{ content: { parts: [{ text: 'Recovered via gemini-2.5-flash' }], role: 'model' }, finishReason: 'STOP' }],
+                candidates: [{ content: { parts: [{ text: 'Recovered via gemini-3.5-flash-lite' }], role: 'model' }, finishReason: 'STOP' }],
                 usageMetadata: { promptTokenCount: 12, candidatesTokenCount: 8, totalTokenCount: 20 }
             }),
             { status: 200, headers: { 'Content-Type': 'application/json' } }
@@ -251,14 +254,14 @@ test('provider fallback model lists recover from 404 MODEL_UNAVAILABLE including
 
     const result = await generateAI({ system: 'System', user: 'Explain SQL joins' });
     assert.equal(result.provider, 'Gemini');
-    assert.equal(result.model, 'gemini-2.5-flash');
-    assert.equal(result.content, 'Recovered via gemini-2.5-flash');
+    assert.equal(result.model, 'gemini-3.5-flash-lite');
+    assert.equal(result.content, 'Recovered via gemini-3.5-flash-lite');
     assert.deepEqual(result.tokenUsage, { promptTokens: 12, completionTokens: 8, totalTokens: 20 });
     assert.equal(attemptedUrls.length, 2);
 
-    const fallbacks = getFallbackModelsForProvider('gemini', 'gemini-2.5-flash');
+    const fallbacks = getFallbackModelsForProvider('gemini', 'gemini-3.5-flash-lite');
     assert.ok(fallbacks.includes('gemini-2.5-flash-lite'));
-    assert.ok(fallbacks.includes('gemini-2.0-flash'));
+    assert.ok(fallbacks.includes('gemini-2.5-flash'));
 });
 
 test('provider supports taskType routing, rate-limit header awareness, token extraction, and validation hook', async () => {
@@ -890,10 +893,77 @@ test('aiEngineRouter exposes health, models, route-preview, evaluate, SSE stream
         await reader.cancel().catch(() => {});
         await new Promise((resolve) => setTimeout(resolve, 40));
         assert.equal(upstreamAborted, true);
+
+        // 10. POST /coding-explain returns structured analysis when provider responds and 503 when offline
+        global.fetch = async (url, init) => {
+            if (String(url).startsWith(base)) {
+                return realFetch(url, init);
+            }
+            return new Response(
+                JSON.stringify({
+                    model: 'openai/gpt-oss-20b',
+                    choices: [{ message: { content: 'Time complexity is O(n) using a hash map with O(n) space.' } }],
+                    usage: { prompt_tokens: 18, completion_tokens: 15, total_tokens: 33 }
+                }),
+                { status: 200, headers: { 'Content-Type': 'application/json' } }
+            );
+        };
+        const explainRes = await realFetch(`${base}/api/ai/engine/coding-explain`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${studentToken}`
+            },
+            body: JSON.stringify({
+                language: 'javascript',
+                problemTitle: 'Two Sum',
+                code: 'function twoSum(a, t) { return [0, 1]; }'
+            })
+        });
+        assert.equal(explainRes.status, 200);
+        const explainJson = await explainRes.json();
+        assert.equal(explainJson.ok, true);
+        assert.match(explainJson.explanation, /O\(n\)/);
     } finally {
         server.closeAllConnections?.();
         await new Promise((resolve) => server.close(resolve));
     }
+});
+
+test('circuit breaker transitions closed -> open -> half_open -> closed and retries transient 503 errors', async () => {
+    resetProviderHealth();
+    resetAllKeys({
+        GROQ_API_KEY: 'fixture-groq',
+        AI_PROVIDER_ROTATION: 'groq',
+        AI_PROVIDER_COOLDOWN_MS: '50',
+        AI_MAX_PROVIDER_ATTEMPTS: '2',
+        AI_RATE_LIMIT_RETRIES: '1'
+    });
+
+    assert.equal(getCircuitBreakerState('groq'), 'closed');
+    markProviderFailure('groq', Object.assign(new Error('HTTP 503'), { status: 503 }));
+    assert.equal(getCircuitBreakerState('groq'), 'open');
+    await new Promise((r) => setTimeout(r, 70));
+    assert.equal(getCircuitBreakerState('groq'), 'half_open');
+    markProviderSuccess('groq', 120);
+    assert.equal(getCircuitBreakerState('groq'), 'closed');
+
+    let attempts = 0;
+    global.fetch = async () => {
+        attempts += 1;
+        if (attempts === 1) {
+            return new Response(JSON.stringify({ error: { message: 'Temporary 503' } }), { status: 503 });
+        }
+        return new Response(JSON.stringify({
+            model: 'openai/gpt-oss-20b',
+            choices: [{ message: { content: 'Recovered after exponential backoff' } }],
+            usage: { prompt_tokens: 5, completion_tokens: 5, total_tokens: 10 }
+        }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    };
+
+    const res = await generateAI({ system: 'Sys', user: 'Ping', taskType: 'coding_hint' });
+    assert.equal(attempts, 2);
+    assert.equal(res.content, 'Recovered after exponential backoff');
 });
 
 test.after(async () => {

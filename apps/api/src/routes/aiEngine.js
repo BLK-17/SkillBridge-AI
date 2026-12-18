@@ -5,6 +5,8 @@ import {
     PROVIDER_DEFAULTS,
     PROVIDER_DISPLAY_NAMES,
     PROVIDER_FALLBACK_MODELS,
+    generateAI,
+    getCircuitBreakerState,
     getConfiguredProvider,
     getProviderHealthSnapshot,
     getProviderRotationOrder,
@@ -53,6 +55,7 @@ function buildProviderDiagnostics() {
             rateLimitState: null
         };
         const inCooldown = Boolean(health.cooldownUntil && health.cooldownUntil > now);
+        const circuitState = getCircuitBreakerState(provider, now);
         const avgLatencyMs = health.successCount > 0
             ? Math.round(health.totalLatencyMs / health.successCount)
             : health.lastLatencyMs;
@@ -61,7 +64,7 @@ function buildProviderDiagnostics() {
             displayName: PROVIDER_DISPLAY_NAMES[provider] || provider,
             configured: Boolean(config),
             available: isProviderAvailable(provider, true),
-            circuitState: inCooldown ? 'open' : 'closed',
+            circuitState,
             cooldownRemainingMs: inCooldown ? Math.max(0, health.cooldownUntil - now) : 0,
             activeModel: config?.model || PROVIDER_DEFAULTS[provider].defaultModel,
             fallbackModels: PROVIDER_FALLBACK_MODELS[provider] || [],
@@ -344,6 +347,49 @@ async function handleStreamRequest(req, res, next) {
 
 aiEngineRouter.post('/stream', handleStreamRequest);
 aiEngineRouter.post('/', handleStreamRequest);
+
+aiEngineRouter.post('/coding-explain', async (req, res, next) => {
+    try {
+        const {
+            code = '',
+            language = 'javascript',
+            problemTitle = 'Coding Problem',
+            uiLanguage = 'en'
+        } = req.body || {};
+
+        if (typeof code !== 'string' || !code.trim() || code.length > 32000) {
+            throw new ValidationError('Non-empty source code (<= 32000 chars) is required.');
+        }
+
+        const langHint = { en: 'English', te: 'Telugu', hi: 'Hindi', mr: 'Marathi' }[String(uiLanguage || 'en').toLowerCase()] || 'English';
+        const result = await generateAI({
+            system: `You are a senior algorithms engineer reviewing ${language} code for "${problemTitle}". Explain time complexity, space complexity, readability, and concrete edge-case improvements concisely in ${langHint}. Never invent hidden test inputs or claim execution passed.`,
+            user: `Language: ${language}\nProblem: ${problemTitle}\nCode:\n${code.slice(0, 6000)}`,
+            temperature: 0.2,
+            maxTokens: 700,
+            taskType: 'coding_explain',
+            userId: req.user?.userId || null,
+            requestId: req.requestId || null
+        });
+
+        const evaluation = evaluateAiResponse(result.content, {
+            context: `${problemTitle} ${language}`,
+            taskType: 'coding_explain'
+        });
+
+        return res.json({
+            ok: true,
+            explanation: result.content,
+            provider: result.provider,
+            model: result.model,
+            latencyMs: result.latencyMs,
+            tokenUsage: result.tokenUsage,
+            quality: evaluation
+        });
+    } catch (error) {
+        return next(error);
+    }
+});
 
 aiEngineRouter.get('/usage', async (req, res, next) => {
     try {

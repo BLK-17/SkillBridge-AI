@@ -9,7 +9,7 @@ export const PROVIDER_DEFAULTS = {
     openrouter: {
         key: 'OPENROUTER_API_KEY',
         model: 'OPENROUTER_MODEL',
-        defaultModel: 'nvidia/nemotron-3.5-super-vl:free',
+        defaultModel: 'openrouter/free',
         url: 'https://openrouter.ai/api/v1/chat/completions'
     },
     groq: {
@@ -27,16 +27,16 @@ export const PROVIDER_DEFAULTS = {
     gemini: {
         key: 'GEMINI_API_KEY',
         model: 'GEMINI_MODEL',
-        defaultModel: 'gemini-2.5-flash',
+        defaultModel: 'gemini-3.5-flash-lite',
         url: null
     }
 };
 
 export const PROVIDER_FALLBACK_MODELS = {
-    gemini: ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'],
+    gemini: ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite', 'gemini-2.5-flash'],
     groq: ['openai/gpt-oss-20b', 'llama-3.3-70b-versatile', 'llama-3.1-8b-instant'],
     nvidia: ['nvidia/nemotron-3.5-lightning-30b-a3b', 'meta/llama-3.3-70b-instruct', 'qwen/qwen2.5-coder-32b-instruct'],
-    openrouter: ['nvidia/nemotron-3.5-super-vl:free', 'meta-llama/llama-3.3-70b-instruct:free', 'google/gemini-2.0-flash-exp:free']
+    openrouter: ['openrouter/free', 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free', 'nvidia/nemotron-3.5-super-vl:free']
 };
 
 export const providerTimeoutMs = () => Math.max(500, Math.min(60000, Number(process.env.AI_PROVIDER_TIMEOUT_MS) || 30000));
@@ -75,6 +75,7 @@ function getProviderHealth(provider) {
             successCount: 0,
             failureCount: 0,
             consecutiveFailures: 0,
+            circuitState: 'closed',
             lastFailureTime: null,
             lastFailureType: null,
             cooldownUntil: 0,
@@ -87,6 +88,17 @@ function getProviderHealth(provider) {
         });
     }
     return providerHealth.get(safeProvider);
+}
+
+export function getCircuitBreakerState(provider, now = Date.now()) {
+    const health = getProviderHealth(provider);
+    if (health.cooldownUntil && now < health.cooldownUntil) {
+        return 'open';
+    }
+    if (health.circuitState === 'open' && health.cooldownUntil && now >= health.cooldownUntil) {
+        return 'half_open';
+    }
+    return health.circuitState || 'closed';
 }
 
 export function resetProviderHealth() {
@@ -403,8 +415,9 @@ export function getFallbackModelsForProvider(provider, primaryModel = null) {
 }
 
 export function isProviderAvailable(provider, includeCooldown = true) {
+    const now = Date.now();
     const health = getProviderHealth(provider);
-    if (includeCooldown && health.cooldownUntil && Date.now() < health.cooldownUntil) {
+    if (includeCooldown && health.cooldownUntil && now < health.cooldownUntil) {
         return false;
     }
     const config = getConfiguredProvider(provider);
@@ -430,6 +443,7 @@ export function markProviderFailure(provider, error) {
 
     if (['RATE_LIMIT', 'QUOTA_EXHAUSTED', 'AUTH_ERROR', 'MODEL_UNAVAILABLE', 'SERVER_ERROR', 'TIMEOUT', 'NETWORK_ERROR'].includes(failureType)) {
         health.cooldownUntil = now + Math.max(cooldownMs, retryAfterMs, 0);
+        health.circuitState = 'open';
     }
 }
 
@@ -437,6 +451,7 @@ export function markProviderSuccess(provider, latencyMs = null) {
     const health = getProviderHealth(provider);
     health.successCount += 1;
     health.consecutiveFailures = 0;
+    health.circuitState = 'closed';
     health.lastFailureTime = null;
     health.lastFailureType = null;
     health.cooldownUntil = 0;
@@ -746,9 +761,11 @@ async function generateAIRequest({
                             result = await PROVIDER_CALLERS[provider](payload);
                             break;
                         } catch (error) {
+                            const category = classifyAiError(error);
+                            const retryable = ['RATE_LIMIT', 'SERVER_ERROR', 'TIMEOUT'].includes(category);
                             const wait = Math.max(parseRetryAfterMs(error), Math.min(1000, 250 * 2 ** retry + Math.floor(Math.random() * 250)));
                             const hasFallback = rotation.some(candidate => candidate !== provider && !attempted.has(candidate) && isProviderAvailable(candidate, true));
-                            if (classifyAiError(error) !== 'RATE_LIMIT' || error.quotaExhausted || error.rateLimitUnavailable || retry >= retries || calls >= maxAttempts
+                            if (!retryable || error.quotaExhausted || error.rateLimitUnavailable || retry >= retries || calls >= maxAttempts
                                 || (hasFallback && calls + 1 >= maxAttempts) || wait > 1000) {
                                 throw error;
                             }
