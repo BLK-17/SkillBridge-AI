@@ -1,6 +1,9 @@
 import { Router } from 'express';
 import { query as defaultQuery } from '../services/db.js';
+import { requireRole } from '../middleware/authMiddleware.js';
 import { NotFoundError, ValidationError } from '../middleware/errorHandler.js';
+import { SUPPORTED_LANGUAGES, getLanguageCapabilities } from '../services/coding/languageRegistry.js';
+import { defaultExecutionQueue } from '../services/coding/executionQueue.js';
 import {
     ensureCodingSeeded,
     generateCodingHint,
@@ -9,8 +12,20 @@ import {
     listProblems,
     runOrSubmitCode
 } from '../services/coding/codingService.js';
+import {
+    addAdminTestCase,
+    createOrUpdateAdminProblem,
+    deleteAdminTestCase,
+    generateAiAdversarialTestCases,
+    getAdminCodingAnalytics,
+    getAdminProblemTestCases,
+    listAdminProblems,
+    publishAdminProblem,
+    rejudgeProblemSubmissions,
+    validateReferenceSolution
+} from '../services/coding/codingAdminService.js';
 
-const VALID_LANGUAGES = new Set(['javascript', 'python']);
+const VALID_LANGUAGES = new Set(SUPPORTED_LANGUAGES);
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function createCodingRouter(deps = {}) {
@@ -22,9 +37,21 @@ export function createCodingRouter(deps = {}) {
         return next();
     });
 
+    router.get('/languages', (_req, res) => {
+        res.json({ languages: getLanguageCapabilities() });
+    });
+
+    router.get('/queue/status', (_req, res) => {
+        res.json({ queue: defaultExecutionQueue.getStatus() });
+    });
+
     router.get('/problems', async (req, res, next) => {
         try {
-            const problems = await listProblems(req.user.userId, dbQuery);
+            const problems = await listProblems(req.user.userId, dbQuery, {
+                difficulty: req.query.difficulty,
+                language: req.query.language,
+                search: req.query.search
+            });
             res.json({ problems });
         } catch (error) {
             next(error);
@@ -43,16 +70,18 @@ export function createCodingRouter(deps = {}) {
 
     router.post('/run', async (req, res, next) => {
         try {
-            const { slug, language = 'javascript', code = '' } = req.body || {};
-            if (!slug || !VALID_LANGUAGES.has(String(language).toLowerCase())) {
-                throw new ValidationError('Valid problem slug and supported language (javascript|python) are required.');
+            const { slug, language = 'javascript', code = '', customInput = null } = req.body || {};
+            const normLang = String(language).toLowerCase();
+            if (!slug || !VALID_LANGUAGES.has(normLang)) {
+                throw new ValidationError(`Valid problem slug and supported language (${SUPPORTED_LANGUAGES.join('|')}) are required.`);
             }
             const result = await runOrSubmitCode({
                 userId: req.user.userId,
                 slug: String(slug).trim(),
-                language: String(language).toLowerCase(),
+                language: normLang,
                 code: String(code || ''),
                 submit: false,
+                customInput: typeof customInput === 'string' ? customInput : null,
                 deps: { query: dbQuery, ...(deps.executeCodeInSandbox ? { executeCodeInSandbox: deps.executeCodeInSandbox } : {}) }
             });
             res.json(result);
@@ -67,13 +96,14 @@ export function createCodingRouter(deps = {}) {
                 return res.status(403).json({ error: 'Only students can record coding submissions.' });
             }
             const { slug, language = 'javascript', code = '' } = req.body || {};
-            if (!slug || !VALID_LANGUAGES.has(String(language).toLowerCase())) {
-                throw new ValidationError('Valid problem slug and supported language (javascript|python) are required.');
+            const normLang = String(language).toLowerCase();
+            if (!slug || !VALID_LANGUAGES.has(normLang)) {
+                throw new ValidationError(`Valid problem slug and supported language (${SUPPORTED_LANGUAGES.join('|')}) are required.`);
             }
             const result = await runOrSubmitCode({
                 userId: req.user.userId,
                 slug: String(slug).trim(),
-                language: String(language).toLowerCase(),
+                language: normLang,
                 code: String(code || ''),
                 submit: true,
                 deps: { query: dbQuery, ...(deps.executeCodeInSandbox ? { executeCodeInSandbox: deps.executeCodeInSandbox } : {}) }
@@ -86,11 +116,12 @@ export function createCodingRouter(deps = {}) {
 
     router.post('/problems/:slug/hint', async (req, res, next) => {
         try {
-            const { language = 'javascript', code = '' } = req.body || {};
+            const { language = 'javascript', code = '', uiLanguage = 'en' } = req.body || {};
             const hint = await generateCodingHint({
                 slug: req.params.slug,
                 language: String(language).toLowerCase(),
                 code: String(code || ''),
+                uiLanguage,
                 deps: deps.generateAI ? { generateAI: deps.generateAI } : {}
             });
             res.json(hint);
@@ -102,13 +133,15 @@ export function createCodingRouter(deps = {}) {
     router.get('/submissions', async (req, res, next) => {
         try {
             const rows = await dbQuery(
-                `SELECT cs.id, cp.slug, cp.title, cs.language, cs.status,
-                        cs.passed_count, cs.total_count, cs.runtime_ms, cs.points_earned, cs.created_at
+                `SELECT cs.id, cp.slug, cp.title, cs.language, cs.status, cs.verdict,
+                        cs.passed_count, cs.total_count, cs.public_passed, cs.public_total,
+                        cs.hidden_passed, cs.hidden_total, cs.runtime_ms, cs.memory_kb,
+                        cs.weighted_score, cs.problem_version, cs.points_earned, cs.created_at
                  FROM coding_submissions cs
                  INNER JOIN coding_problems cp ON cp.id = cs.problem_id
                  WHERE cs.user_id = $1
                  ORDER BY cs.created_at DESC
-                 LIMIT 30`,
+                 LIMIT 40`,
                 [req.user.userId]
             );
             res.json({ submissions: rows.rows });
@@ -153,6 +186,127 @@ export function createCodingRouter(deps = {}) {
         try {
             const leaderboard = await getCodingLeaderboard(dbQuery);
             res.json({ leaderboard });
+        } catch (error) {
+            next(error);
+        }
+    });
+
+    // Strict Admin Coding Problem & Hidden Test Suite Management
+    const adminGuard = requireRole('admin');
+
+    router.get('/admin/problems', adminGuard, async (_req, res, next) => {
+        try {
+            await ensureCodingSeeded(dbQuery).catch(() => {});
+            const problems = await listAdminProblems(dbQuery);
+            res.json({ problems });
+        } catch (error) {
+            next(error);
+        }
+    });
+
+    router.post('/admin/problems', adminGuard, async (req, res, next) => {
+        try {
+            const problem = await createOrUpdateAdminProblem(req.body || {}, dbQuery);
+            res.status(201).json({ problem });
+        } catch (error) {
+            next(error);
+        }
+    });
+
+    router.get('/admin/problems/:slug/test-cases', adminGuard, async (req, res, next) => {
+        try {
+            const details = await getAdminProblemTestCases(req.params.slug, dbQuery);
+            res.json(details);
+        } catch (error) {
+            next(error);
+        }
+    });
+
+    router.post('/admin/problems/:slug/test-cases', adminGuard, async (req, res, next) => {
+        try {
+            const testCase = await addAdminTestCase(req.params.slug, req.body || {}, dbQuery);
+            res.status(201).json({ testCase });
+        } catch (error) {
+            next(error);
+        }
+    });
+
+    router.delete('/admin/problems/:slug/test-cases/:id', adminGuard, async (req, res, next) => {
+        try {
+            if (!UUID_RE.test(req.params.id)) throw new ValidationError('Invalid test case ID.');
+            const result = await deleteAdminTestCase(req.params.slug, req.params.id, dbQuery);
+            res.json(result);
+        } catch (error) {
+            next(error);
+        }
+    });
+
+    router.post('/admin/problems/:slug/validate-reference', adminGuard, async (req, res, next) => {
+        try {
+            const { language = null, code = null } = req.body || {};
+            const result = await validateReferenceSolution(req.params.slug, language, code, dbQuery);
+            res.json(result);
+        } catch (error) {
+            next(error);
+        }
+    });
+
+    router.post('/admin/problems/:slug/publish', adminGuard, async (req, res, next) => {
+        try {
+            const { published = true } = req.body || {};
+            const problem = await publishAdminProblem(req.params.slug, published, dbQuery);
+            res.json({ problem });
+        } catch (error) {
+            next(error);
+        }
+    });
+
+    router.post('/admin/problems/:slug/generate-tests', adminGuard, async (req, res, next) => {
+        try {
+            const { count = 4, seed = 909 } = req.body || {};
+            const generated = await generateAiAdversarialTestCases({
+                slug: req.params.slug,
+                count,
+                seed,
+                dbQuery,
+                deps: deps.generateAI ? { generateAI: deps.generateAI } : {}
+            });
+            res.json(generated);
+        } catch (error) {
+            next(error);
+        }
+    });
+
+    router.post('/admin/problems/:slug/rejudge', adminGuard, async (req, res, next) => {
+        try {
+            const result = await rejudgeProblemSubmissions(req.params.slug, dbQuery);
+            res.json(result);
+        } catch (error) {
+            next(error);
+        }
+    });
+
+    router.post('/admin/contests', adminGuard, async (req, res, next) => {
+        try {
+            const { slug, title, description = '', difficulty = 'intermediate', durationMinutes = 60, problemSlugs = [] } = req.body || {};
+            if (!slug || !title) throw new ValidationError('Contest slug and title are required.');
+            const saved = await dbQuery(
+                `INSERT INTO coding_contests (slug, title, description, difficulty, duration_minutes, problem_slugs)
+                 VALUES ($1, $2, $3, $4, $5, $6::jsonb)
+                 ON CONFLICT (slug) DO UPDATE SET title = EXCLUDED.title, description = EXCLUDED.description, problem_slugs = EXCLUDED.problem_slugs
+                 RETURNING *`,
+                [slug, title, description, difficulty, Number(durationMinutes) || 60, JSON.stringify(problemSlugs)]
+            );
+            res.status(201).json({ contest: saved.rows[0] });
+        } catch (error) {
+            next(error);
+        }
+    });
+
+    router.get('/admin/analytics', adminGuard, async (_req, res, next) => {
+        try {
+            const analytics = await getAdminCodingAnalytics(dbQuery);
+            res.json(analytics);
         } catch (error) {
             next(error);
         }
