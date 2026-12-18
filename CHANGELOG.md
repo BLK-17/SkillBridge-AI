@@ -2,6 +2,14 @@
 
 All notable changes for the SkillBridge AI Multi-Agent Swarm releases are documented in this file.
 
+## [5.0.0-rc.1] — 2026-12-18 (Branch: `swarm/v5-integration`)
+
+### Added & Upgraded
+- **Coding Arena Opening Page Hub & 7-Column Table (`swarm/v5-integration`, `e767631`, `1f79e7b`):** Replaced single-problem direct entry with a dedicated **Practice Hub** (`Overview Cards`, `QUESTION | DIFFICULTY | TESTCASES PASSED | SCORE | STATUS | BOOKMARK | OPEN` fitted cleanly without horizontal clipping at `1440px`, search/difficulty/topic/status/company/bookmarked/recommended filters, sorting, pagination, and preserved scroll/filter state).
+- **Independent Best/Latest Tracking, Capped Scoring & Leaderboard Fix (`0c385ab`, `031_coding_v5_hub_bookmarks_drafts.sql`):** Separated Best vs Latest attempt counts and capped scores strictly `<= maxScore` (`computeNormalizedAttemptScore`), fixed multi-submission leaderboard join multiplication in `getCodingLeaderboard`, and added `coding_bookmarks`, duplicate-safe `coding_problem_votes`, `coding_problem_feedback`, `coding_drafts`, and opt-in `is_shared` public submissions.
+- **Side-by-Side 42/58 Workspace, Editor Controls & Submission Actions:** Fixed desktop `lg:w-auto` split panes, added draggable horizontal/vertical splitters, light-blue examples, math superscript constraints, `Your Task`, `Helpful` + `Give Feedback`, `Save`/`Format`/word-wrap editor controls with dirty-reset confirmation, `Your Submissions` vs `Public Submissions`, and functional Eye Details modal, Restore, Download, and Share actions.
+- **OpenAPI Spec & SDK Helper Parity (`9262b94`):** Added [`docs/openapi.coding-v5.yaml`](docs/openapi.coding-v5.yaml) and V5 `listProblems`, `toggleBookmark`, `getDraft`, `saveDraft`, `shareSubmission`, `listPublicSubmissions` methods to `@skillbridge/judge-client`.
+
 ## [4.0.0-rc.1] — 2026-12-18 (Branch: `swarm/v4-integration`)
 
 ### Added & Upgraded
