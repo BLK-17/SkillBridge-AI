@@ -1,14 +1,28 @@
-# Hidden Test Case System & Confidentiality Report (`AGENT-04`)
+# Invisible Private Evaluation System & Confidentiality Report (V4.0)
 
-## 1. Private Storage & Confidentiality Boundaries
-- **Database Separation (`029_coding_judge_and_test_suites.sql`):** All hidden test inputs, expected outputs, seeds, weights, and categories are stored exclusively in private PostgreSQL table `coding_problem_test_cases` (`is_hidden = TRUE`), while `coding_problems.test_cases` holds **only public sample cases**.
-- **Public Problem Fetch (`GET /api/coding/problems/:slug`):** Strips `reference_solution` and hidden rows completely, returning only public `sampleTests` plus non-sensitive counts `{ publicCount, hiddenCount, totalCount }`.
-- **Run Sample Workflow (`POST /api/coding/run`):** Executes **only** public sample tests (and optional student `customInput`). Never evaluates hidden cases and never persists submission points or alters leaderboards.
-- **Submit Workflow (`POST /api/coding/submit`):** Evaluates all mandatory public + hidden test cases via `CodingExecutionQueue`, sanitizes output via `sanitizeResultForStudent()`, and returns ONLY opaque hidden test verdicts (`{ index, testCaseId, hidden: true, category, passed, verdict, weight }`) — zero hidden inputs, expected outputs, actual outputs, or SQL fixture rows. Supports `aggregateOnlyResults` flag to suppress per-case hidden items entirely.
-- **Admin Role Guard (`requireRole('admin')`):** Every `/api/coding/admin/*` route rejects student/college/industry users with HTTP `403`.
+## 1. Zero-Disclosure Confidentiality Guarantees
+- **Internal Storage Separation:** Public samples (`is_hidden = FALSE`) and private evaluation suites (`is_hidden = TRUE`) live in PostgreSQL `coding_problem_test_cases`. `coding_problems.test_cases` stores public samples only.
+- **Zero Private Labels in Student API & UI:** V4 removed `"Hidden Test Cases"`, lock icons identifying private cases, separate public vs hidden breakdowns, private case inputs, expected outputs, actual outputs, and reference solutions from all student responses (`sanitizeResultForStudent()`, `GET /api/coding/problems/:slug`, `GET /api/coding/submissions*`) and UI components (`CodingArena.jsx`).
+- **Aggregate Student Display:** During `Submit` and in submission history, students see only overall progress & aggregate metrics: `Testcases Passed: X/N` and `Y/N Testcases Executed` (e.g., `0/30` or `114/114`).
+- **Run vs Submit Isolation:** `POST /api/coding/run` executes **only** public sample tests (or custom input) and never evaluates private cases or alters leaderboards.
 
-## 2. Canonical Problem & Test Suite Inventory
-- **8 Canonical Problems** across Arrays/Hashing, Stacks/Strings, Sorting/Intervals, System Design/Queues, Dynamic Programming, Binary Search, and 2 SQL relational challenges.
-- **15 Test Cases per Problem (`3` public sample + `12` deterministic/seeded hidden = `120` total)** covering edge, empty, duplicate, negative, boundary, reverse-sorted, and stress inputs.
-- **100% Oracle Verified:** Every problem's reference solution passes `15/15` test cases (`120/120` verified in `codingJudgeAcceptance.test.js`).
-- **Pre-Publish & AI Synthesis Safety:** `publishAdminProblem()` blocks publishing unless `validateReferenceSolution()` passes 100% of mandatory cases. `generateAiAdversarialTestCases()` sends only inputs/constraints to AI and derives expected outputs strictly by executing the verified reference oracle in the isolated sandbox, staging results with `published = false` for admin review.
+## 2. Canonical Problem & Evaluation Suite Inventory (`294` PG Cases)
+Verified directly against PostgreSQL 18.4 (`coding_problems` & `coding_problem_test_cases`):
+
+| # | Problem Slug | Languages | Public Samples | Total Evaluation Cases |
+|---|---|---:|---:|---:|
+| 1 | `two-sum-indices` | 6 | 3 | **30** |
+| 2 | `valid-parentheses-stack` | 6 | 3 | **30** |
+| 3 | `merge-overlapping-intervals` | 6 | 3 | **30** |
+| 4 | `sliding-window-rate-limiter` | 6 | 3 | **114** |
+| 5 | `coin-change-min-ways` | 6 | 3 | **15** |
+| 6 | `binary-search-rotated` | 6 | 3 | **15** |
+| 7 | `subarray-sum-equals-k` | 6 | 3 | **15** |
+| 8 | `graph-shortest-path-bfs` | 6 | 3 | **15** |
+| 9 | `sql-department-top-earners` | 1 (`sql`) | 3 | **15** |
+| 10 | `sql-student-placement-funnel` | 1 (`sql`) | 3 | **15** |
+| **Total** | **10 Problems** | **Up to 6 + SQL** | **30 Public** | **294 Total (`264` Private)** |
+
+## 3. Admin Management & Bulk Suite Authoring
+- `POST /api/coding/admin/problems/:slug/bulk-test-cases` supports importing up to 250 cases per request for authorized administrators.
+- Student accounts receive HTTP `403` on all `/api/coding/admin/*` and `/api/coding/workers/health` endpoints (verified live and in automated tests).

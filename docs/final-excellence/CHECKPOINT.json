@@ -1,18 +1,31 @@
 {
-  "version": "3.0.0-rc.1",
-  "updatedAt": "2026-12-18T11:20:00Z",
-  "phase": "SECTION-36-ECOSYSTEM-PACKAGED",
-  "baseCommit": "e51d34d",
-  "pr2MergedMainCommit": "pending_check",
-  "ecosystemBranch": "swarm/v3-ecosystem",
-  "npmPackagesVerified": [
-    "@skillbridge/sdk@3.0.0-rc.1",
-    "@skillbridge/ai-engine@3.0.0-rc.1",
-    "@skillbridge/judge-client@3.0.0-rc.1",
-    "@skillbridge/ui@3.0.0-rc.1"
-  ],
-  "pythonPackagePytest": "2 passed in 0.08s",
-  "pythonWheelBuild": "blocked_no_setuptools_locally",
-  "dockerService": "stopped_blocked_locally",
-  "npmPublish": "blocked_not_authenticated"
+  "version": "5.0.0-rc.1",
+  "updatedAt": "2026-12-18T13:20:00Z",
+  "phase": "V5-FINAL-VERIFIED-DELIVERY",
+  "baseCommit": "a1cf092",
+  "v4ParentCommit": "68bed3c",
+  "integrationBranch": "swarm/v5-integration",
+  "verifiedCodeCommit": "1f79e7b",
+  "databaseMigrations": "001_schema_to_031_coding_v5_hub_bookmarks_drafts",
+  "seededProblems": 10,
+  "seededTestCases": 294,
+  "automatedTests": {
+    "api": "221/221",
+    "web": "164/164",
+    "npmPackages": "5/5",
+    "pythonSdk": "2/2",
+    "totalPassed": 392,
+    "failed": 0,
+    "skipped": 0
+  },
+  "liveAiProviders": "4/4 HTTP 200 (groq, gemini, nvidia, openrouter)",
+  "browserQa": "PASS (1440x900 side-by-side workspace + unclipped Hub table; 360x800 0px overflow; 0 console/network errors)",
+  "openApiSpec": "docs/openapi.coding-v5.yaml",
+  "blockedOrUnverified": [
+    "c_cpp_java_and_extended_compilers_on_windows_host",
+    "docker_service_stopped_low_ram_host",
+    "remote_npm_pypi_ghcr_publish_credentials",
+    "live_render_netlify_smtp_and_lighthouse_metrics",
+    "local_services_ai_fastapi_dependencies"
+  ]
 }

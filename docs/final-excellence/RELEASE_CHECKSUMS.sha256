@@ -1,8 +1,7 @@
-# SkillBridge AI v3.0.0-rc.1 Verified Package Checksums (SHA-256)
-# Artifacts generated in scratch release-artifacts directory via `npm pack` and `tar -czf`
+# SkillBridge AI v5.0.0-rc.1 Verified npm Tarball Checksums (SHA-256)
+# Re-packed and clean-install verified on swarm/v5-integration
 
-77c050e0bd715049273cf5b597e7b0820d28fd4699d928da92f5262d0103bcde  skillbridge-ai-client-3.0.0rc1.tar.gz
-8244d5326f00eed876d3b7f172ae031b6c19bef9e5d9f4becafb607cc0208b94  skillbridge-ai-engine-3.0.0-rc.1.tgz
-38c153f9a012b245abcf4c7aef4d904c19d051c624e68f0c34fbe0746b196164  skillbridge-judge-client-3.0.0-rc.1.tgz
-776421f72e939f5172f9122bb74a33a8e225fe1721feca23535d1d17af7347c0  skillbridge-sdk-3.0.0-rc.1.tgz
-a2f5e31590072e35b36ef2a98d0dde5c51da0356fb3fad086f7176f7367e661a  skillbridge-ui-3.0.0-rc.1.tgz
+4418fbfa2fb080b494e841a0940af85d22a5f3ac1d9c670fec6d7a180a56de4a  skillbridge-ai-engine-3.0.0-rc.1.tgz
+24fa9aaad6591670a23188d1610ad5d3a8915b650e8a864f73ffc7e94a8282a9  skillbridge-judge-client-3.0.0-rc.1.tgz
+86d9d06bb27601f4d038f2434f7b72561c13b66ecb7a293713b20fee9fc2f399  skillbridge-sdk-3.0.0-rc.1.tgz
+bf1fa0e5bcc316f27e56d5c7d048610e6fe37d97ab02f58dace5fc1236d17e20  skillbridge-ui-3.0.0-rc.1.tgz

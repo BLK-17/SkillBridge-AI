@@ -14,10 +14,16 @@ export interface JudgeTestCaseResult {
 }
 
 export interface JudgeSubmissionResult {
+  id?: string;
+  submissionId?: string;
   status: string;
   verdict?: string;
   passedCount: number;
   totalCount: number;
+  executedCount?: number;
+  progressPct?: number;
+  totalEvaluationCases?: number;
+  runtimeVersion?: string;
   publicPassed?: number;
   publicTotal?: number;
   hiddenPassed?: number;
@@ -34,6 +40,14 @@ export function formatVerdictSummary(result: JudgeSubmissionResult): string;
 export class SkillBridgeJudgeClient {
   constructor(options?: { baseUrl?: string; token?: string | null; fetchImpl?: typeof globalThis.fetch });
   getLanguages(): Promise<{ languages: Array<Record<string, unknown>> }>;
+  listProblems(queryString?: string): Promise<Record<string, unknown>>;
+  toggleBookmark(slug: string): Promise<{ slug: string; bookmarked: boolean }>;
+  getDraft(slug: string, language: string): Promise<{ draft: Record<string, unknown> | null }>;
+  saveDraft(payload: { slug: string; language: string; code: string }): Promise<{ draft: Record<string, unknown> }>;
+  shareSubmission(submissionId: string): Promise<{ id: string; is_shared: boolean }>;
+  listPublicSubmissions(options?: { slug?: string; language?: string }): Promise<{ submissions: Array<Record<string, unknown>> }>;
   runSample(payload: { slug: string; language: string; code: string; customInput?: string }): Promise<JudgeSubmissionResult>;
-  submitSolution(payload: { slug: string; language: string; code: string }): Promise<JudgeSubmissionResult>;
+  submitSolution(payload: { slug: string; language: string; code: string; async?: boolean }): Promise<JudgeSubmissionResult>;
+  getSubmissionStatus(submissionId: string): Promise<JudgeSubmissionResult>;
+  getWorkerHealth(): Promise<Record<string, unknown>>;
 }

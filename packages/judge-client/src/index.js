@@ -67,12 +67,51 @@ export class SkillBridgeJudgeClient {
         return this._call('/languages');
     }
 
+    listProblems(queryString = '') {
+        const suffix = queryString ? `?${String(queryString).replace(/^\?/, '')}` : '';
+        return this._call(`/problems${suffix}`);
+    }
+
+    toggleBookmark(slug) {
+        return this._call(`/problems/${encodeURIComponent(slug)}/bookmark`, 'POST');
+    }
+
+    getDraft(slug, language) {
+        return this._call(`/problems/${encodeURIComponent(slug)}/draft?language=${encodeURIComponent(language)}`);
+    }
+
+    saveDraft({ slug, language, code }) {
+        return this._call(`/problems/${encodeURIComponent(slug)}/draft`, 'PUT', { language, code });
+    }
+
+    shareSubmission(submissionId) {
+        return this._call(`/submissions/${encodeURIComponent(submissionId)}/share`, 'POST');
+    }
+
+    listPublicSubmissions({ slug = '', language = '' } = {}) {
+        const qs = new URLSearchParams();
+        if (slug) qs.set('slug', slug);
+        if (language) qs.set('language', language);
+        const s = qs.toString();
+        return this._call(`/submissions/public${s ? `?${s}` : ''}`);
+    }
+
     runSample({ slug, language, code, customInput }) {
         return this._call('/run', 'POST', { slug, language, code, customInput });
     }
 
-    async submitSolution({ slug, language, code }) {
-        const res = await this._call('/submit', 'POST', { slug, language, code });
+    async submitSolution({ slug, language, code, async = false }) {
+        const res = await this._call('/submit', 'POST', { slug, language, code, async: Boolean(async) });
         return redactHiddenTestCases(res);
+    }
+
+    async getSubmissionStatus(submissionId) {
+        if (!submissionId) throw new Error('submissionId is required');
+        const res = await this._call(`/submissions/${encodeURIComponent(submissionId)}/status`);
+        return redactHiddenTestCases(res);
+    }
+
+    getWorkerHealth() {
+        return this._call('/workers/health');
     }
 }

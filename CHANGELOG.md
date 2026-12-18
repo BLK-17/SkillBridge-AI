@@ -2,6 +2,22 @@
 
 All notable changes for the SkillBridge AI Multi-Agent Swarm releases are documented in this file.
 
+## [5.0.0-rc.1] — 2026-12-18 (Branch: `swarm/v5-integration`)
+
+### Added & Upgraded
+- **Coding Arena Opening Page Hub & 7-Column Table (`swarm/v5-integration`, `e767631`, `1f79e7b`):** Replaced single-problem direct entry with a dedicated **Practice Hub** (`Overview Cards`, `QUESTION | DIFFICULTY | TESTCASES PASSED | SCORE | STATUS | BOOKMARK | OPEN` fitted cleanly without horizontal clipping at `1440px`, search/difficulty/topic/status/company/bookmarked/recommended filters, sorting, pagination, and preserved scroll/filter state).
+- **Independent Best/Latest Tracking, Capped Scoring & Leaderboard Fix (`0c385ab`, `031_coding_v5_hub_bookmarks_drafts.sql`):** Separated Best vs Latest attempt counts and capped scores strictly `<= maxScore` (`computeNormalizedAttemptScore`), fixed multi-submission leaderboard join multiplication in `getCodingLeaderboard`, and added `coding_bookmarks`, duplicate-safe `coding_problem_votes`, `coding_problem_feedback`, `coding_drafts`, and opt-in `is_shared` public submissions.
+- **Side-by-Side 42/58 Workspace, Editor Controls & Submission Actions:** Fixed desktop `lg:w-auto` split panes, added draggable horizontal/vertical splitters, light-blue examples, math superscript constraints, `Your Task`, `Helpful` + `Give Feedback`, `Save`/`Format`/word-wrap editor controls with dirty-reset confirmation, `Your Submissions` vs `Public Submissions`, and functional Eye Details modal, Restore, Download, and Share actions.
+- **OpenAPI Spec & SDK Helper Parity (`9262b94`):** Added [`docs/openapi.coding-v5.yaml`](docs/openapi.coding-v5.yaml) and V5 `listProblems`, `toggleBookmark`, `getDraft`, `saveDraft`, `shareSubmission`, `listPublicSubmissions` methods to `@skillbridge/judge-client`.
+
+## [4.0.0-rc.1] — 2026-12-18 (Branch: `swarm/v4-integration`)
+
+### Added & Upgraded
+- **16-Language Compiler Probes & Modular Worker Images (`swarm/v4-judge`, `1308da2`):** Extended `languageRegistry.js` to probe 7 core + 9 extended runtimes (`CONTAINER_ISOLATED_ONLY` enforcement for extended languages, honest `infrastructure_unavailable` reporting), added C/C++/Java `stitchDriverCode` support, and created modular `apps/judge/Dockerfile.{python,cpp,java}` + `docker-compose.yml` profiles.
+- **Stub-Only Starter Templates & 294-Case Invisible Evaluation Suites (`swarm/v4-judge`, `03e2876`):** Replaced full starter implementations with clean stub templates across all 10 problems, added `Subarray Sum Equals K` & `Shortest Path in Unweighted Graph` plus a `114`-case `sliding-window-rate-limiter` suite and `30`-case suites (`294` total DB-persisted cases), added bulk test-case import (`/admin/problems/:slug/bulk-test-cases`), and stripped all student-facing `"Hidden Test Cases"` labels and private counts.
+- **Async Queue & Real-Time SSE/Polling Progress (`swarm/v4-judge`, `ff1f6fc`):** Added `030_coding_v4_async_suites.sql`, `POST /api/coding/submit` (`async: true` HTTP `202`), `/submissions/:id/status`, `/submissions/:id/stream`, worker `__SB_PROGRESS__` IPC tracking, `GET /workers/health`, serialized DB status updates preventing terminal-verdict clobbering, and matching async methods in `@skillbridge/judge-client`.
+- **Reference-Inspired 3-Pane Coding Arena & Worker Monitor (`swarm/v4-ui`):** Rebuilt `CodingArena.jsx` with resizable split panes, `Description` / locked `Editorial` / auto-opening `Submissions` tab (live progress bar + reload restoration), dark code editor (`CodeEditorPane.jsx`) with `Next Problem` & `Reset Code`, `Testcase` / `Test Result` console, zero hidden-test badges/locks, and `AdminCodingManager` live worker matrix.
+
 ## [3.0.0-rc.1] — 2026-12-18 (Branch: `swarm/v3-integration`)
 
 ### Added & Upgraded

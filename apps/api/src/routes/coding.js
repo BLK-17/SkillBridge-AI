@@ -7,10 +7,20 @@ import { defaultExecutionQueue } from '../services/coding/executionQueue.js';
 import {
     ensureCodingSeeded,
     generateCodingHint,
+    getCodingDraft,
+    getCodingHubCatalog,
     getCodingLeaderboard,
     getProblemDetail,
-    listProblems,
-    runOrSubmitCode
+    getSubmissionStatusForUser,
+    listProblemFeedbackAdmin,
+    listPublicSubmissions,
+    runOrSubmitCode,
+    saveCodingDraft,
+    submissionEvents,
+    submitProblemFeedback,
+    toggleProblemBookmark,
+    toggleProblemHelpful,
+    toggleSubmissionShare
 } from '../services/coding/codingService.js';
 import {
     addAdminTestCase,
@@ -47,12 +57,20 @@ export function createCodingRouter(deps = {}) {
 
     router.get('/problems', async (req, res, next) => {
         try {
-            const problems = await listProblems(req.user.userId, dbQuery, {
+            const catalog = await getCodingHubCatalog(req.user.userId, dbQuery, {
                 difficulty: req.query.difficulty,
                 language: req.query.language,
-                search: req.query.search
+                topic: req.query.topic,
+                status: req.query.status,
+                company: req.query.company,
+                bookmarked: req.query.bookmarked,
+                recommended: req.query.recommended,
+                sort: req.query.sort,
+                search: req.query.search,
+                page: req.query.page,
+                limit: req.query.limit
             });
-            res.json({ problems });
+            res.json(catalog);
         } catch (error) {
             next(error);
         }
@@ -60,9 +78,74 @@ export function createCodingRouter(deps = {}) {
 
     router.get('/problems/:slug', async (req, res, next) => {
         try {
-            const problem = await getProblemDetail(req.params.slug, dbQuery);
+            const problem = await getProblemDetail(req.params.slug, dbQuery, req.user.userId);
             if (!problem) throw new NotFoundError('Coding problem');
             res.json({ problem });
+        } catch (error) {
+            next(error);
+        }
+    });
+
+    router.post('/problems/:slug/bookmark', async (req, res, next) => {
+        try {
+            const result = await toggleProblemBookmark(req.user.userId, req.params.slug, dbQuery);
+            res.json(result);
+        } catch (error) {
+            next(error);
+        }
+    });
+
+    router.post('/problems/:slug/helpful', async (req, res, next) => {
+        try {
+            const result = await toggleProblemHelpful(req.user.userId, req.params.slug, dbQuery);
+            res.json(result);
+        } catch (error) {
+            next(error);
+        }
+    });
+
+    router.post('/problems/:slug/feedback', async (req, res, next) => {
+        try {
+            const { category = 'other', message = '' } = req.body || {};
+            const result = await submitProblemFeedback({
+                userId: req.user.userId,
+                slug: req.params.slug,
+                category,
+                message
+            }, dbQuery);
+            res.status(201).json(result);
+        } catch (error) {
+            next(error);
+        }
+    });
+
+    router.get('/problems/:slug/draft', async (req, res, next) => {
+        try {
+            const normLang = String(req.query.language || 'javascript').toLowerCase();
+            if (!VALID_LANGUAGES.has(normLang)) throw new ValidationError('Invalid draft language.');
+            const draft = await getCodingDraft({
+                userId: req.user.userId,
+                slug: req.params.slug,
+                language: normLang
+            }, dbQuery);
+            res.json({ draft });
+        } catch (error) {
+            next(error);
+        }
+    });
+
+    router.put('/problems/:slug/draft', async (req, res, next) => {
+        try {
+            const { language = 'javascript', code = '' } = req.body || {};
+            const normLang = String(language).toLowerCase();
+            if (!VALID_LANGUAGES.has(normLang)) throw new ValidationError('Invalid draft language.');
+            const draft = await saveCodingDraft({
+                userId: req.user.userId,
+                slug: req.params.slug,
+                language: normLang,
+                code
+            }, dbQuery);
+            res.json({ draft });
         } catch (error) {
             next(error);
         }
@@ -95,20 +178,118 @@ export function createCodingRouter(deps = {}) {
             if (req.user.role !== 'student') {
                 return res.status(403).json({ error: 'Only students can record coding submissions.' });
             }
-            const { slug, language = 'javascript', code = '' } = req.body || {};
+            const { slug, language = 'javascript', code = '', async: asyncFlag = false, mode = null } = req.body || {};
             const normLang = String(language).toLowerCase();
             if (!slug || !VALID_LANGUAGES.has(normLang)) {
                 throw new ValidationError(`Valid problem slug and supported language (${SUPPORTED_LANGUAGES.join('|')}) are required.`);
             }
+            const isAsync = Boolean(asyncFlag || mode === 'async');
             const result = await runOrSubmitCode({
                 userId: req.user.userId,
                 slug: String(slug).trim(),
                 language: normLang,
                 code: String(code || ''),
                 submit: true,
+                asyncMode: isAsync,
                 deps: { query: dbQuery, ...(deps.executeCodeInSandbox ? { executeCodeInSandbox: deps.executeCodeInSandbox } : {}) }
             });
-            res.status(201).json(result);
+            res.status(isAsync ? 202 : 201).json(result);
+        } catch (error) {
+            next(error);
+        }
+    });
+
+    router.get('/submissions', async (req, res, next) => {
+        try {
+            const rows = await dbQuery(
+                `SELECT cs.id, cp.slug, cp.title, cp.points AS max_points, cs.language, cs.status, cs.verdict,
+                        cs.passed_count, cs.executed_count, cs.total_count, cs.progress_pct,
+                        cs.runtime_ms, cs.memory_kb, cs.weighted_score, cs.problem_version,
+                        cs.runtime_version, cs.points_earned, COALESCE(cs.is_shared, FALSE) AS is_shared,
+                        cs.created_at
+                 FROM coding_submissions cs
+                 INNER JOIN coding_problems cp ON cp.id = cs.problem_id
+                 WHERE cs.user_id = $1
+                 ORDER BY cs.created_at DESC
+                 LIMIT 60`,
+                [req.user.userId]
+            );
+            res.json({ submissions: rows.rows });
+        } catch (error) {
+            next(error);
+        }
+    });
+
+    router.get('/submissions/public', async (req, res, next) => {
+        try {
+            const submissions = await listPublicSubmissions({
+                slug: req.query.slug || null,
+                language: req.query.language || null
+            }, dbQuery);
+            res.json({ submissions });
+        } catch (error) {
+            next(error);
+        }
+    });
+
+    router.post('/submissions/:id/share', async (req, res, next) => {
+        try {
+            if (!UUID_RE.test(req.params.id)) throw new ValidationError('Invalid submission identifier.');
+            const result = await toggleSubmissionShare(req.params.id, req.user.userId, dbQuery);
+            res.json(result);
+        } catch (error) {
+            next(error);
+        }
+    });
+
+    router.get('/submissions/:id/status', async (req, res, next) => {
+        try {
+            if (!UUID_RE.test(req.params.id)) throw new ValidationError('Invalid submission identifier.');
+            const snapshot = await getSubmissionStatusForUser(req.params.id, req.user.userId, dbQuery);
+            if (!snapshot) throw new NotFoundError('Coding submission');
+            res.json({ submission: snapshot });
+        } catch (error) {
+            next(error);
+        }
+    });
+
+    router.get('/submissions/:id/stream', async (req, res, next) => {
+        try {
+            if (!UUID_RE.test(req.params.id)) throw new ValidationError('Invalid submission identifier.');
+            const initial = await getSubmissionStatusForUser(req.params.id, req.user.userId, dbQuery);
+            if (!initial) throw new NotFoundError('Coding submission');
+
+            res.setHeader('Content-Type', 'text/event-stream');
+            res.setHeader('Cache-Control', 'no-cache');
+            res.setHeader('Connection', 'keep-alive');
+            res.flushHeaders?.();
+
+            const write = (eventName, data) => {
+                if (!res.writableEnded) res.write(`event: ${eventName}\ndata: ${JSON.stringify(data)}\n\n`);
+            };
+            write('progress', initial);
+
+            const isTerminal = !['queued', 'processing', 'compiling', 'running'].includes(initial.status);
+            if (isTerminal) {
+                write('done', initial);
+                return res.end();
+            }
+
+            const eventKey = `sub:${req.params.id}`;
+            const onUpdate = (payload) => {
+                write(payload.terminal ? 'done' : 'progress', payload);
+                if (payload.terminal) {
+                    cleanup();
+                    if (!res.writableEnded) res.end();
+                }
+            };
+            const cleanup = () => {
+                submissionEvents.off(eventKey, onUpdate);
+                clearTimeout(safetyTimer);
+            };
+            const safetyTimer = setTimeout(() => { cleanup(); if (!res.writableEnded) res.end(); }, 20000);
+            submissionEvents.on(eventKey, onUpdate);
+            req.once('close', cleanup);
         } catch (error) {
             next(error);
         }
@@ -125,26 +306,6 @@ export function createCodingRouter(deps = {}) {
                 deps: deps.generateAI ? { generateAI: deps.generateAI } : {}
             });
             res.json(hint);
-        } catch (error) {
-            next(error);
-        }
-    });
-
-    router.get('/submissions', async (req, res, next) => {
-        try {
-            const rows = await dbQuery(
-                `SELECT cs.id, cp.slug, cp.title, cs.language, cs.status, cs.verdict,
-                        cs.passed_count, cs.total_count, cs.public_passed, cs.public_total,
-                        cs.hidden_passed, cs.hidden_total, cs.runtime_ms, cs.memory_kb,
-                        cs.weighted_score, cs.problem_version, cs.points_earned, cs.created_at
-                 FROM coding_submissions cs
-                 INNER JOIN coding_problems cp ON cp.id = cs.problem_id
-                 WHERE cs.user_id = $1
-                 ORDER BY cs.created_at DESC
-                 LIMIT 40`,
-                [req.user.userId]
-            );
-            res.json({ submissions: rows.rows });
         } catch (error) {
             next(error);
         }
@@ -191,8 +352,16 @@ export function createCodingRouter(deps = {}) {
         }
     });
 
-    // Strict Admin Coding Problem & Hidden Test Suite Management
+    // Strict Admin Coding Problem, Workers & Private Test Suite Management
     const adminGuard = requireRole('admin');
+
+    router.get('/workers/health', adminGuard, (_req, res) => {
+        res.json({
+            queue: defaultExecutionQueue.getStatus(),
+            languages: getLanguageCapabilities(),
+            timestamp: new Date().toISOString()
+        });
+    });
 
     router.get('/admin/problems', adminGuard, async (_req, res, next) => {
         try {
@@ -226,6 +395,22 @@ export function createCodingRouter(deps = {}) {
         try {
             const testCase = await addAdminTestCase(req.params.slug, req.body || {}, dbQuery);
             res.status(201).json({ testCase });
+        } catch (error) {
+            next(error);
+        }
+    });
+
+    router.post('/admin/problems/:slug/bulk-test-cases', adminGuard, async (req, res, next) => {
+        try {
+            const list = Array.isArray(req.body?.cases) ? req.body.cases : [];
+            if (!list.length || list.length > 250) {
+                throw new ValidationError('Provide 1 to 250 test cases in cases[].');
+            }
+            const added = [];
+            for (const item of list) {
+                added.push(await addAdminTestCase(req.params.slug, item, dbQuery));
+            }
+            res.status(201).json({ importedCount: added.length, testCases: added });
         } catch (error) {
             next(error);
         }
@@ -307,6 +492,15 @@ export function createCodingRouter(deps = {}) {
         try {
             const analytics = await getAdminCodingAnalytics(dbQuery);
             res.json(analytics);
+        } catch (error) {
+            next(error);
+        }
+    });
+
+    router.get('/admin/feedback', adminGuard, async (_req, res, next) => {
+        try {
+            const feedback = await listProblemFeedbackAdmin(dbQuery);
+            res.json({ feedback });
         } catch (error) {
             next(error);
         }

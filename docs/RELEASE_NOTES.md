@@ -1,15 +1,13 @@
-# SkillBridge AI v3.0.0-rc.1 — Release Notes
+# SkillBridge AI v5.0.0-rc.1 — Release Notes
 
-**Branch:** `swarm/v3-integration` (Branched cleanly off `main` `e51d34d` / PR #1)  
+**Branch:** `swarm/v5-integration` (Built cleanly atop `swarm/v4-integration` `68bed3c` / `main` `a1cf092`)  
 **Date:** 2026-12-18
 
 ## Highlights
-1. **4 / 4 Live AI Provider Reliability:** Upgraded Gemini & OpenRouter defaults (`gemini-3.5-flash-lite`, `openrouter/free`), added `closed -> open -> half_open` circuit breaker recovery and jittered backoff, added `POST /api/ai/engine/coding-explain`, and verified Groq (`867ms`), NVIDIA (`2503ms`), OpenRouter (`3140ms`), and Gemini (`1367ms`) all returning live `HTTP 200`.
-2. **Process-Isolated 7-Language Coding Judge & Hidden Tests:** Replaced in-process JS evaluation with spawned worker subprocesses, added isolated `:memory:` SQLite SQL assessment execution, added 8 canonical problems x 15 oracle-verified test cases (`120` total: `3` public + `12` hidden), enforced strict hidden test confidentiality (`aggregateOnlyResults` option included), and added `AdminCodingManager` with pre-publish reference checks and AI oracle-verified test synthesis.
-3. **Coding Arena UX & Mobile Responsiveness:** Added synchronized line numbers, Find & Replace, theme/font controls, autosave, fullscreen mode, Custom Input console, AI Code Walkthrough, fixed direct self-contained student routing (`Student.jsx`), and resolved `360px` mobile header overflow (`workspace-shell.css`).
+1. **Coding Arena Opening Hub Dashboard:** Default **Practice Hub** with real persisted student statistics (`Solved Progress`, `Earned Score`, `Difficulty Breakdown`, `Coding Streak`), 7-column problem matrix (`QUESTION | DIFFICULTY | TESTCASES PASSED | SCORE | STATUS | BOOKMARK | OPEN`) tracking Best vs Latest independently (`<= maxScore`), and persistent filters/search/sorting/pagination.
+2. **PostgreSQL Drafts, Bookmarks, Feedback & Opt-in Public Submissions (`031_coding_v5_hub_bookmarks_drafts.sql`):** Cloud draft autosave & manual save (`Save` / `Ctrl+S`), duplicate-safe `Helpful` votes, structured problem feedback reporting, leaderboard scoring fix, and `Public Submissions` (author PII omitted).
+3. **True 42/58 Side-by-Side Workspace & OpenAPI 3.1 Spec:** Verified desktop `1440x900` split workspace + unclipped table + `360x800` responsive mobile layout (`0` console/network errors), plus [`docs/openapi.coding-v5.yaml`](./openapi.coding-v5.yaml) and `@skillbridge/judge-client` V5 helpers.
 
-## Verification Summary & Known Limitations
-- **Automated Tests (`7f3d240`):** `383 / 383` passed (`219/219` API across 42 files + `164/164` Web across 38 files), ESLint `0` warnings, API syntax `135/135`, contract typecheck exit `0`, Vite build exit `0`, `npm audit` exit `0`.
-- **Browser QA:** Verified at `360x800`, `768x1024`, and `1440x900` with `0` console errors and `0px` horizontal overflow.
-- **Explicit Host Limitations:** `C`, `C++`, and `Java` compilation return `infrastructure_unavailable` on hosts without `gcc`/`g++`/`javac`; live Render/Netlify URLs, SMTP delivery, and numeric Lighthouse `LCP`/`INP`/`CLS` scores remain `UNVERIFIED` locally.
-- **Owner-Managed Exclusions:** `.github/workflows/ci.yml`, `package*.json`, `rateLimiter.js`, `sessionSecurity.js`, and `sharedSecurityStore.js` remain strictly untouched.
+## Post-Edit Verification Summary (`1f79e7b`)
+- **Automated Tests:** **`392 / 392`** passed (`221/221` API across 42 files, `164/164` Web across 38 files, `5/5` npm packages, `2/2` Python SDK pytest), ESLint `0` warnings, API syntax `135/135`, contract typecheck Exit `0`, Vite build Exit `0`, `fixture-migrations` Exit `0` (`001`–`031`), `npm audit` Exit `0`.
+- **Host & Infrastructure Limitations:** `C`, `C++`, `Java`, and 9 extended compilers return `infrastructure_unavailable` on this Windows host; Docker builds/GHCR (`com.docker.service` stopped / `~1 GB` free RAM), remote npm/PyPI publish, live Render/Netlify URLs, live SMTP, local `fastapi` deps, and numeric Lighthouse scores remain `BLOCKED`/`UNVERIFIED`. Owner-managed `.github/workflows/ci.yml`, `package*.json`, and security modules retain `EXCLUDED_DIFF_COUNT=0`.
