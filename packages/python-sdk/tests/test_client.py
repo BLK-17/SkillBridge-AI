@@ -43,3 +43,7 @@ def test_client_submit_uses_bearer_token_and_redacts_response():
         req = mocked.call_args.args[0]
         assert req.get_header("Authorization") == "Bearer jwt-demo"
         assert res["hiddenTestsConfidential"] is True
+        cancel_res = client.cancel_submission("sub-99")
+        assert "verdict" in cancel_res
+        retry_res = client.retry_submission("sub-99")
+        assert retry_res["hiddenTestsConfidential"] is True

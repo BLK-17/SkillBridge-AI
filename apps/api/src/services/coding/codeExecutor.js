@@ -796,7 +796,9 @@ function executeProcessRuntimeAdapter({ language, code, testCases = [], customIn
     }
 
     const combinedCode = stitchDriverCode(language, code, driverCode);
-    const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-judge-'));
+    const workRoot = String(process.env.SKILLBRIDGE_JUDGE_WORKDIR || '').trim() || os.tmpdir();
+    fs.mkdirSync(workRoot, { recursive: true });
+    const workDir = fs.mkdtempSync(path.join(workRoot, 'sb-judge-'));
     try {
         if (spec.compileRequired && typeof onStage === 'function') onStage('compiling');
         const prepared = prepareToolchainCommand({ language, workDir, combinedCode, startMs, totalCount, spec });

@@ -31,6 +31,10 @@ export function getVerdictBadgeMeta(verdict = '') {
     return { label: v.replace(/_/g, ' ') || 'Pending', variant: 'coral' };
 }
 
-export function formatRuntimeMemory(runtimeMs = 0, memoryKb = 0) {
-    return `${Math.max(0, Number(runtimeMs) || 0)} ms · ${Math.max(0, Number(memoryKb) || 0)} KB`;
+export function formatRuntimeMemory(runtimeMs = 0, memoryKb = null) {
+    const rt = `${Math.max(0, Number(runtimeMs) || 0)} ms`;
+    const mem = memoryKb !== null && memoryKb !== undefined && Number(memoryKb) > 0
+        ? `${Number(memoryKb)} KB`
+        : 'Unavailable';
+    return `${rt} · ${mem}`;
 }

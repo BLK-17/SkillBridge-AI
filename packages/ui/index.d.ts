@@ -7,4 +7,4 @@ export const DESIGN_TOKENS: {
 export const SUPPORTED_UI_LOCALES: readonly ['en', 'te', 'hi', 'mr'];
 
 export function getVerdictBadgeMeta(verdict?: string): { label: string; variant: 'teal' | 'coral' | 'amber' | 'slate' };
-export function formatRuntimeMemory(runtimeMs?: number, memoryKb?: number): string;
+export function formatRuntimeMemory(runtimeMs?: number, memoryKb?: number | null): string;

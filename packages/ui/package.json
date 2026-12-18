@@ -1,6 +1,6 @@
 {
   "name": "@skillbridge/ui",
-  "version": "3.0.0-rc.1",
+  "version": "6.0.0-rc.1",
   "description": "SkillBridge AI light-theme design tokens, glassmorphism utilities, and accessible UI metadata helpers.",
   "type": "module",
   "main": "./src/index.js",

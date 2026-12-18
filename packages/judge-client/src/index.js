@@ -1,5 +1,9 @@
 export const SUPPORTED_LANGUAGES = ['python', 'c', 'cpp', 'java', 'javascript', 'typescript', 'sql'];
 
+export const EXTENDED_LANGUAGES = ['csharp', 'go', 'rust', 'kotlin', 'ruby', 'php', 'swift', 'r', 'bash'];
+
+export const ALL_LANGUAGES = [...SUPPORTED_LANGUAGES, ...EXTENDED_LANGUAGES];
+
 export const JUDGE_VERDICTS = [
     'accepted',
     'wrong_answer',
@@ -49,12 +53,13 @@ export class SkillBridgeJudgeClient {
         this.fetchImpl = fetchImpl;
     }
 
-    async _call(endpoint, method = 'GET', body = null) {
+    async _call(endpoint, method = 'GET', body = null, extraHeaders = {}) {
         const res = await this.fetchImpl(`${this.baseUrl}${endpoint}`, {
             method,
             headers: {
                 ...(body ? { 'Content-Type': 'application/json' } : {}),
-                ...(this.token ? { Authorization: `Bearer ${this.token}` } : {})
+                ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}),
+                ...extraHeaders
             },
             ...(body ? { body: JSON.stringify(body) } : {})
         });
@@ -100,8 +105,28 @@ export class SkillBridgeJudgeClient {
         return this._call('/run', 'POST', { slug, language, code, customInput });
     }
 
-    async submitSolution({ slug, language, code, async = false }) {
-        const res = await this._call('/submit', 'POST', { slug, language, code, async: Boolean(async) });
+    async submitSolution({ slug, language, code, async = false, idempotencyKey = null }) {
+        const headers = idempotencyKey ? { 'Idempotency-Key': String(idempotencyKey) } : {};
+        const res = await this._call('/submit', 'POST', {
+            slug,
+            language,
+            code,
+            async: Boolean(async),
+            ...(idempotencyKey ? { idempotencyKey: String(idempotencyKey) } : {})
+        }, headers);
+        return redactHiddenTestCases(res);
+    }
+
+    async cancelSubmission(submissionId) {
+        if (!submissionId) throw new Error('submissionId is required');
+        return this._call(`/submissions/${encodeURIComponent(submissionId)}/cancel`, 'POST');
+    }
+
+    async retrySubmission(submissionId, { idempotencyKey = null } = {}) {
+        if (!submissionId) throw new Error('submissionId is required');
+        const headers = idempotencyKey ? { 'Idempotency-Key': String(idempotencyKey) } : {};
+        const body = idempotencyKey ? { idempotencyKey: String(idempotencyKey) } : {};
+        const res = await this._call(`/submissions/${encodeURIComponent(submissionId)}/retry`, 'POST', body, headers);
         return redactHiddenTestCases(res);
     }
 
