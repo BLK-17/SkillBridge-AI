@@ -780,13 +780,13 @@ export default function CodingArena() {
                             <table className="w-full text-left border-collapse text-xs">
                                 <thead className="bg-paper text-[11px] uppercase tracking-wide text-muted border-b border-border">
                                     <tr>
-                                        <th className="py-2.5 px-3 font-semibold">QUESTION</th>
-                                        <th className="py-2.5 px-3 font-semibold">DIFFICULTY</th>
-                                        <th className="py-2.5 px-3 font-semibold">TESTCASES PASSED</th>
-                                        <th className="py-2.5 px-3 font-semibold">SCORE</th>
-                                        <th className="py-2.5 px-3 font-semibold">STATUS</th>
-                                        <th className="py-2.5 px-3 font-semibold text-center">BOOKMARK</th>
-                                        <th className="py-2.5 px-3 font-semibold text-right">OPEN</th>
+                                        <th className="py-2 px-2 font-semibold">QUESTION</th>
+                                        <th className="py-2 px-2 font-semibold">DIFFICULTY</th>
+                                        <th className="py-2 px-2 font-semibold">TESTCASES PASSED</th>
+                                        <th className="py-2 px-2 font-semibold">SCORE</th>
+                                        <th className="py-2 px-2 font-semibold">STATUS</th>
+                                        <th className="py-2 px-2 font-semibold text-center">BOOKMARK</th>
+                                        <th className="py-2 px-2 font-semibold text-right">OPEN</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-border bg-white">
@@ -803,7 +803,7 @@ export default function CodingArena() {
                                             const scPct = row.maxScore ? Math.min(100, Math.round((row.bestScore / row.maxScore) * 100)) : 0;
                                             return (
                                                 <tr key={row.slug} className="hover:bg-paper/60 transition">
-                                                    <td className="py-3 px-3">
+                                                    <td className="py-2.5 px-2">
                                                         <button
                                                             type="button"
                                                             onClick={() => openWorkspaceForProblem(row.slug)}
@@ -812,20 +812,20 @@ export default function CodingArena() {
                                                             {row.title}
                                                         </button>
                                                         <div className="flex flex-wrap items-center gap-1 mt-1">
-                                                            {(row.topicTags || []).slice(0, 3).map((t) => (
+                                                            {(row.topicTags || []).slice(0, 2).map((t) => (
                                                                 <span key={t} className="rounded bg-paper px-1.5 py-0.5 text-[10px] text-muted">#{t}</span>
                                                             ))}
-                                                            {(row.companies || []).slice(0, 2).map((c) => (
+                                                            {(row.companies || []).slice(0, 1).map((c) => (
                                                                 <span key={c} className="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] text-blue-700">{c}</span>
                                                             ))}
                                                         </div>
                                                     </td>
-                                                    <td className="py-3 px-3 whitespace-nowrap">
+                                                    <td className="py-2.5 px-2 whitespace-nowrap">
                                                         <Badge variant={difficultyBadgeVariant(row.difficulty)}>
                                                             {row.difficulty}
                                                         </Badge>
                                                     </td>
-                                                    <td className="py-3 px-3 min-w-[140px]">
+                                                    <td className="py-2.5 px-2 w-[118px]">
                                                         <div className="flex justify-between mono text-[11px] font-semibold text-ink">
                                                             <span>{row.bestPassed ?? 0}/{row.totalTests ?? 0}</span>
                                                             <span className="text-muted">{tcPct}%</span>
@@ -837,7 +837,7 @@ export default function CodingArena() {
                                                             Latest Attempt: {row.latestPassed ?? 0}/{row.latestTotal ?? row.totalTests ?? 0}
                                                         </div>
                                                     </td>
-                                                    <td className="py-3 px-3 min-w-[130px]">
+                                                    <td className="py-2.5 px-2 w-[112px]">
                                                         <div className="flex justify-between mono text-[11px] font-semibold text-ink">
                                                             <span>{Math.min(row.maxScore || 100, row.bestScore ?? 0)}/{row.maxScore || 100}</span>
                                                             <span className="text-muted">{scPct}%</span>
@@ -849,10 +849,10 @@ export default function CodingArena() {
                                                             Latest Score: {Math.min(row.maxScore || 100, row.latestScore ?? 0)}/{row.maxScore || 100}
                                                         </div>
                                                     </td>
-                                                    <td className="py-3 px-3 whitespace-nowrap">
+                                                    <td className="py-2.5 px-2 whitespace-nowrap">
                                                         <Badge variant={st.variant}>{st.label}</Badge>
                                                     </td>
-                                                    <td className="py-3 px-3 text-center">
+                                                    <td className="py-2.5 px-2 text-center">
                                                         <button
                                                             type="button"
                                                             onClick={() => handleToggleBookmark(row.slug)}
@@ -866,7 +866,7 @@ export default function CodingArena() {
                                                             <Bookmark size={13} fill={row.bookmarked ? 'currentColor' : 'none'} aria-hidden="true" />
                                                         </button>
                                                     </td>
-                                                    <td className="py-3 px-3 text-right">
+                                                    <td className="py-2.5 px-2 text-right whitespace-nowrap">
                                                         <ActionButton
                                                             type="button"
                                                             size="sm"
@@ -920,7 +920,7 @@ export default function CodingArena() {
                     {!descriptionCollapsed && (
                         <div
                             style={{ flexBasis: `${splitPct}%` }}
-                            className="w-full lg:shrink-0 lg:grow-0 flex flex-col gap-3 min-w-0 lg:max-h-[calc(100vh-11rem)] lg:overflow-y-auto"
+                            className="w-full lg:w-auto lg:shrink-0 lg:grow-0 flex flex-col gap-3 min-w-0 lg:max-h-[calc(100vh-11rem)] lg:overflow-y-auto"
                         >
                             <Card className="space-y-3 flex-1">
                                 <div className="flex flex-wrap items-center justify-between gap-2">
