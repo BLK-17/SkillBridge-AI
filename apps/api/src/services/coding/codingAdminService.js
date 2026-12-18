@@ -400,14 +400,15 @@ export async function rejudgeProblemSubmissions(slug, dbQuery = defaultQuery, ex
         const hidTotal = activeCases.filter((tc) => tc.hidden).length;
         await dbQuery(
             `UPDATE coding_submissions
-             SET status = $1, verdict = $2, passed_count = $3, total_count = $4,
-                 public_passed = $5, public_total = $6, hidden_passed = $7, hidden_total = $8,
-                 runtime_ms = $9, memory_kb = $10, weighted_score = $11, problem_version = $12
-             WHERE id = $13`,
+             SET status = $1, verdict = $2, passed_count = $3, executed_count = $4, total_count = $5,
+                 progress_pct = 100, public_passed = $6, public_total = $7, hidden_passed = $8, hidden_total = $9,
+                 runtime_ms = $10, memory_kb = $11, weighted_score = $12, problem_version = $13, updated_at = NOW()
+             WHERE id = $14`,
             [
                 exec.status,
                 exec.verdict || exec.status,
                 exec.passedCount,
+                exec.executedCount || exec.totalCount,
                 exec.totalCount,
                 pubPassed,
                 pubTotal,
