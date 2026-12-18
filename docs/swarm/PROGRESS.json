@@ -1,14 +1,26 @@
 {
-  "updatedAt": "2026-12-18T09:26:00Z",
-  "currentWave": 0,
+  "updatedAt": "2026-12-18T10:12:00Z",
+  "currentWave": 5,
   "summary": {
     "totalTasks": 19,
-    "completedTasks": 1,
-    "verifiedTasks": 0,
-    "runningTasks": 1,
-    "pendingTasks": 17,
+    "completedTasks": 19,
+    "verifiedTasks": 19,
+    "runningTasks": 0,
+    "pendingTasks": 0,
     "blockedTasks": 0,
     "failedTasks": 0
   },
-  "agents": {}
+  "releaseCandidateBranch": "swarm/integration",
+  "testSummary": {
+    "apiSuites": 41,
+    "apiPassed": 212,
+    "apiFailed": 0,
+    "webSuites": 38,
+    "webPassed": 164,
+    "webFailed": 0,
+    "totalDistinctPassed": 376,
+    "lintWarnings": 0,
+    "apiSyntaxPassed": "129/129",
+    "browserVerified": true
+  }
 }

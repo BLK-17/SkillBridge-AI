@@ -1,16 +1,46 @@
 {
-  "timestamp": "2026-12-18T09:26:00Z",
-  "wave": 0,
+  "timestamp": "2026-12-18T10:12:00Z",
+  "wave": 5,
   "baseCommit": "f24e4b0",
+  "integrationCommit": "20f5459",
   "postgresRunning": true,
   "postgresPort": 5432,
-  "baselineVerification": {
-    "lint": "passed (0 warnings, 75/75 API files)",
+  "finalVerification": {
+    "lint": "passed (0 ESLint warnings, 129/129 API syntax)",
     "typecheckContracts": "passed",
-    "build": "passed",
-    "webTests": "147/147 passed",
-    "apiUnitTests": "43/43 passed"
+    "build": "passed (1691 modules built in 3.27s)",
+    "apiRegressionTests": "212/212 passed across 41 files (including swarmE2eAcceptance.test.js)",
+    "webTests": "164/164 passed across 38 files",
+    "npmAuditProd": "passed (exit 0)",
+    "npmAuditFull": "passed (exit 0)",
+    "browserVerification": "passed via flash browser subagent at http://localhost:5173 (desktop + 390x844 mobile)"
   },
-  "completedBranches": [],
-  "integratedBranches": []
+  "completedBranches": [
+    "swarm/ai-engine",
+    "swarm/ui-design",
+    "swarm/database-performance",
+    "swarm/reporting-i18n",
+    "swarm/student-career",
+    "swarm/resume-ats",
+    "swarm/interviews",
+    "swarm/coding-platform",
+    "swarm/jobs-github",
+    "swarm/college-industry",
+    "swarm/certificates-gamification",
+    "swarm/admin-notifications"
+  ],
+  "integratedBranches": [
+    "swarm/ai-engine",
+    "swarm/ui-design",
+    "swarm/database-performance",
+    "swarm/reporting-i18n",
+    "swarm/student-career",
+    "swarm/resume-ats",
+    "swarm/interviews",
+    "swarm/coding-platform",
+    "swarm/jobs-github",
+    "swarm/college-industry",
+    "swarm/certificates-gamification",
+    "swarm/admin-notifications"
+  ]
 }

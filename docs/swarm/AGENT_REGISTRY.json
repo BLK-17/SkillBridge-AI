@@ -3,7 +3,7 @@
     "id": "ORCHESTRATOR",
     "role": "Master Orchestrator Agent",
     "branch": "main",
-    "status": "active"
+    "status": "completed"
   },
   "agents": [
     {
@@ -12,9 +12,10 @@
       "role": "AI Engine Specialist",
       "wave": 1,
       "branch": "swarm/ai-engine",
+      "commitHash": "312bdeb",
       "worktree": "../SkillBridge-AI-wt/ai-engine",
       "migration": "020_ai_engine_telemetry.sql",
-      "status": "pending"
+      "status": "verified"
     },
     {
       "id": "AGENT-02",
@@ -22,9 +23,10 @@
       "role": "UI/UX Design System Architect",
       "wave": 1,
       "branch": "swarm/ui-design",
+      "commitHash": "45f9720",
       "worktree": "../SkillBridge-AI-wt/ui-design",
       "migration": null,
-      "status": "pending"
+      "status": "verified"
     },
     {
       "id": "AGENT-11",
@@ -32,9 +34,10 @@
       "role": "Database & Performance Engineer",
       "wave": 1,
       "branch": "swarm/database-performance",
+      "commitHash": "3b9c3bd",
       "worktree": "../SkillBridge-AI-wt/database-performance",
       "migration": "021_performance_indexes.sql",
-      "status": "pending"
+      "status": "verified"
     },
     {
       "id": "AGENT-12",
@@ -42,9 +45,10 @@
       "role": "Reporting & Localization Engineer",
       "wave": 1,
       "branch": "swarm/reporting-i18n",
+      "commitHash": "cb3abe4",
       "worktree": "../SkillBridge-AI-wt/reporting-i18n",
       "migration": null,
-      "status": "pending"
+      "status": "verified"
     },
     {
       "id": "AGENT-03",
@@ -52,9 +56,10 @@
       "role": "Student & Career Platform Engineer",
       "wave": 2,
       "branch": "swarm/student-career",
+      "commitHash": "8630bf7",
       "worktree": "../SkillBridge-AI-wt/student-career",
       "migration": "022_student_goals_recommendations.sql",
-      "status": "pending"
+      "status": "verified"
     },
     {
       "id": "AGENT-04",
@@ -62,9 +67,10 @@
       "role": "Resume & ATS Platform Engineer",
       "wave": 2,
       "branch": "swarm/resume-ats",
+      "commitHash": "c05c6fd",
       "worktree": "../SkillBridge-AI-wt/resume-ats",
       "migration": "023_resume_platform.sql",
-      "status": "pending"
+      "status": "verified"
     },
     {
       "id": "AGENT-05",
@@ -72,9 +78,10 @@
       "role": "AI Interview Platform Engineer",
       "wave": 2,
       "branch": "swarm/interviews",
+      "commitHash": "07a5d53",
       "worktree": "../SkillBridge-AI-wt/interviews",
       "migration": null,
-      "status": "pending"
+      "status": "verified"
     },
     {
       "id": "AGENT-06",
@@ -82,9 +89,10 @@
       "role": "Coding Assessment Engineer",
       "wave": 2,
       "branch": "swarm/coding-platform",
+      "commitHash": "d23d246",
       "worktree": "../SkillBridge-AI-wt/coding-platform",
       "migration": "024_coding_platform.sql",
-      "status": "pending"
+      "status": "verified"
     },
     {
       "id": "AGENT-07",
@@ -92,9 +100,10 @@
       "role": "Job Portal & GitHub Integration Engineer",
       "wave": 2,
       "branch": "swarm/jobs-github",
+      "commitHash": "ed1f340",
       "worktree": "../SkillBridge-AI-wt/jobs-github",
       "migration": "025_jobs_github_portfolio.sql",
-      "status": "pending"
+      "status": "verified"
     },
     {
       "id": "AGENT-08",
@@ -102,9 +111,10 @@
       "role": "College & Industry Platform Engineer",
       "wave": 2,
       "branch": "swarm/college-industry",
+      "commitHash": "fad84e1",
       "worktree": "../SkillBridge-AI-wt/college-industry",
       "migration": "026_college_drives_industry_analytics.sql",
-      "status": "pending"
+      "status": "verified"
     },
     {
       "id": "AGENT-09",
@@ -112,9 +122,10 @@
       "role": "Certificates & Gamification Engineer",
       "wave": 2,
       "branch": "swarm/certificates-gamification",
+      "commitHash": "c23bf0f",
       "worktree": "../SkillBridge-AI-wt/certificates-gamification",
       "migration": "027_certificates_gamification.sql",
-      "status": "pending"
+      "status": "verified"
     },
     {
       "id": "AGENT-10",
@@ -122,9 +133,10 @@
       "role": "Admin & Communications Engineer",
       "wave": 2,
       "branch": "swarm/admin-notifications",
+      "commitHash": "cdecbd4",
       "worktree": "../SkillBridge-AI-wt/admin-notifications",
       "migration": "028_admin_notifications_support.sql",
-      "status": "pending"
+      "status": "verified"
     },
     {
       "id": "AGENT-INT",
@@ -132,9 +144,10 @@
       "role": "Integration & Wiring Specialist",
       "wave": 3,
       "branch": "swarm/integration",
+      "commitHash": "20f5459",
       "worktree": "../SkillBridge-AI-wt/integration",
       "migration": null,
-      "status": "pending"
+      "status": "verified"
     },
     {
       "id": "AGENT-QA",
@@ -144,7 +157,7 @@
       "branch": "swarm/integration",
       "worktree": "../SkillBridge-AI-wt/integration",
       "migration": null,
-      "status": "pending"
+      "status": "verified"
     },
     {
       "id": "AGENT-REL",
@@ -154,7 +167,7 @@
       "branch": "swarm/integration",
       "worktree": "../SkillBridge-AI-wt/integration",
       "migration": null,
-      "status": "pending"
+      "status": "verified"
     }
   ]
 }

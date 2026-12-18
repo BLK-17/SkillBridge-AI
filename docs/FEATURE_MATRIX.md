@@ -1,0 +1,16 @@
+# SkillBridge AI — Feature Matrix
+
+| Domain | Feature | Backend Route / Service | Frontend Module | Migration | Status |
+|---|---|---|---|---|---|
+| **AI Engine** | Multi-provider routing, failover, SSE streaming, context compaction, quality evaluation, telemetry | `/api/ai/engine/*`, `/api/ai/stream`, `services/ai/*` | Integrated across Mentor, Coding Hints, Resume ATS | `020` | Verified |
+| **UI/UX** | Light theme tokens, glassmorphism nav, 13 `DesignSystem` components, `Landing.jsx` | — | `Landing.jsx`, `DesignSystem.jsx`, `UI.jsx`, `workspace-shell.css` | — | Verified |
+| **DB & Perf** | Composite/partial indexes, `txHelper`, `pagination`, `cacheService`, `jobQueue`, HTTP timing | `services/db.js`, `txHelper.js`, `cacheService.js`, `jobQueue.js` | Vite `manualChunks` code splitting | `021` | Verified |
+| **Reporting & i18n** | PDF 1.4, BOM CSV, OOXML XLSX exports; English, Telugu, Hindi, Marathi UI & formatting | `/api/reports/*`, `services/reporting/*` | `I18nProvider.jsx`, `LanguageSelector.jsx`, `ReportExportCenter.jsx` | — | Verified |
+| **Student Career** | Skill passport, readiness, roadmap, learning goals CRUD, course/project recs, AI mentor | `/api/students/me/career/*`, `careerRecommendationService.js` | `LearningGoalsPanel.jsx`, `RecommendationsPanel.jsx`, `CareerMentorPanel.jsx` | `022` | Verified |
+| **Resume & ATS** | Builder, 3 live templates, PDF/text parser, JD match, Estimated ATS score, versions, PDF | `/api/resumes/*`, `resumeService.js` | `ResumeBuilderStudio.jsx`, `ResumeLivePreview.jsx`, `ResumeVersionHistory.jsx` | `023` | Verified |
+| **AI Interviews** | Text & voice interviews, opt-in local video mirror, analytics trends, PDF reports | `/api/ai/mock-interview/*`, `/api/interview-analytics/*` | `MockInterview.jsx`, `VideoPracticePanel.jsx`, `InterviewAnalyticsPanel.jsx` | `019` | Verified |
+| **Coding Arena** | JS (`node:vm`) & Python (`-I`) sandbox, problems, hidden tests, contests, hints, leaderboard | `/api/coding/*`, `services/coding/*` | `CodingArena.jsx`, `CodeEditorPane.jsx`, `CodingContestsPanel.jsx`, `CodingLeaderboard.jsx` | `024` | Verified |
+| **Jobs & GitHub** | Job/internship marketplace, skill match, applications, recruiter workflow, GitHub portfolio | `/api/jobs/*`, `/api/github/*` | `JobMarketplace.jsx`, `GitHubPortfolioHub.jsx`, `RecruiterPipeline.jsx` | `025` | Verified |
+| **College & Industry** | Placement drives, company partners, curriculum gaps, workforce analytics, talent discovery | `/api/college/drives/*`, `/api/workforce/*` | `PlacementDrivesCenter.jsx`, `CompanyPartnersCenter.jsx`, `WorkforceAnalyticsPanel.jsx`, `TalentDiscoveryPanel.jsx` | `026` | Verified |
+| **Certificates & XP** | QR digital certificates, public `/verify/:code`, PDF export, XP, streaks, badges, challenges | `/api/certificates/*`, `/api/gamification/*` | `CertificatesHub.jsx`, `CertificateVerifyPage.jsx`, `GamificationCenter.jsx` | `027` | Verified |
+| **Admin & Comms** | Super Admin console, user/college governance, AI usage, notifications, preferences, support | `/api/admin/*`, `/api/notifications/*`, `/api/support/*` | `Admin.jsx`, `NotificationBell.jsx`, `NotificationsCenter.jsx`, `SupportTicketsPanel.jsx` | `028` | Verified |
