@@ -433,7 +433,8 @@ router.post(
                             name,
                             email,
                             password_hash,
-                            role
+                            role,
+                            COALESCE(is_active, TRUE) AS is_active
                         FROM users
                         WHERE LOWER(email) = $1
                         LIMIT 1
@@ -463,14 +464,18 @@ router.post(
              * ----------------------------------------
              */
 
+            if (user.is_active === false) {
+                return res.status(403).json({
+                    error: 'This account is suspended. Please contact a SkillBridge administrator.'
+                });
+            }
+
             const normalizedRole =
                 normalizeRole(user.role);
 
 
             if (
-                !validateUserRole(
-                    normalizedRole
-                )
+                !['student', 'college', 'industry', 'admin'].includes(normalizedRole)
             ) {
 
                 console.error(

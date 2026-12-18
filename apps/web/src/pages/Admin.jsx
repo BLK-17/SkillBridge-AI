@@ -2,8 +2,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { Activity, Cpu, LifeBuoy, Megaphone, ShieldCheck, Users } from 'lucide-react';
 import { api } from '../lib/api';
 import { ActionButton, Badge, Card, DataTable, FormField, Header, MetricGrid, Tabs, ToastBanner } from '../components/UI';
+import NotificationsCenter from '../components/NotificationsCenter';
+import SupportTicketsPanel from '../components/SupportTicketsPanel';
 
-export default function Admin() {
+export default function Admin({ section = 'overview' }) {
     const [tab, setTab] = useState('overview');
     const [overview, setOverview] = useState(null);
     const [users, setUsers] = useState([]);
@@ -31,8 +33,17 @@ export default function Admin() {
     }, []);
 
     useEffect(() => {
-        loadAll();
-    }, [loadAll]);
+        if (section === 'overview') {
+            loadAll();
+        }
+    }, [loadAll, section]);
+
+    if (section === 'notifications') {
+        return <NotificationsCenter />;
+    }
+    if (section === 'support') {
+        return <SupportTicketsPanel />;
+    }
 
     const toggleUser = async (userId, nextActive) => {
         try {

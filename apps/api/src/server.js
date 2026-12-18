@@ -14,6 +14,19 @@ import { roadmapRouter } from './routes/roadmap.js';
 import { enrollmentRouter } from './routes/enrollment.js';
 import { aiEngineRouter } from './routes/aiEngine.js';
 import { reportsRouter } from './routes/reports.js';
+import { studentCareerRouter } from './routes/studentCareer.js';
+import { resumeRouter } from './routes/resume.js';
+import { interviewAnalyticsRouter } from './routes/interviewAnalytics.js';
+import { codingRouter } from './routes/coding.js';
+import { jobsRouter } from './routes/jobs.js';
+import { githubRouter } from './routes/github.js';
+import { collegeDrivesRouter } from './routes/collegeDrives.js';
+import { workforceRouter } from './routes/workforce.js';
+import { certificatesRouter } from './routes/certificates.js';
+import { gamificationRouter } from './routes/gamification.js';
+import { adminRouter } from './routes/admin.js';
+import { notificationsRouter } from './routes/notifications.js';
+import { supportRouter } from './routes/support.js';
 import { responseTimingMiddleware } from './middleware/performanceMiddleware.js';
 import { cleanupSecurityState } from './services/sharedSecurityStore.js';
 import {
@@ -316,6 +329,13 @@ app.use(
  */
 
 app.use(
+    '/api/students/me/career',
+    authenticateToken,
+    requireRole('student'),
+    studentCareerRouter
+);
+
+app.use(
     '/api/students',
     authenticateToken,
     requireRole('student'),
@@ -442,6 +462,12 @@ app.use(
  */
 
 app.use(
+    '/api/college/drives',
+    authenticateToken,
+    collegeDrivesRouter
+);
+
+app.use(
     '/api/college',
     authenticateToken,
     requireRole('college'),
@@ -549,6 +575,18 @@ app.use(
     authenticateToken,
     reportsRouter
 );
+
+app.use('/api/resumes', authenticateToken, resumeRouter);
+app.use('/api/interview-analytics', authenticateToken, interviewAnalyticsRouter);
+app.use('/api/coding', authenticateToken, codingRouter);
+app.use('/api/jobs', authenticateToken, jobsRouter);
+app.use('/api/github', authenticateToken, githubRouter);
+app.use('/api/workforce', authenticateToken, workforceRouter);
+app.use('/api/certificates', certificatesRouter);
+app.use('/api/gamification', authenticateToken, gamificationRouter);
+app.use('/api/admin', authenticateToken, adminRouter);
+app.use('/api/notifications', authenticateToken, notificationsRouter);
+app.use('/api/support', authenticateToken, supportRouter);
 
 app.post('/api/nlp/analyze-text', authenticateToken, async (req, res) => {
     try {

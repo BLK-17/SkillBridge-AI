@@ -30,7 +30,8 @@ const AUTH_EVENT =
 const VALID_ROLES = new Set([
     'student',
     'college',
-    'industry'
+    'industry',
+    'admin'
 ]);
 
 

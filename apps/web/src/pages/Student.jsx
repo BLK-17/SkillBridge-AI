@@ -82,6 +82,19 @@ const DigitalSkillPassport = lazy(() => import('../components/student/DigitalSki
 const SmartInterviewKit = lazy(() => import('../components/student/SmartInterviewKit'));
 const MockInterview = lazy(() => import('../components/student/MockInterview'));
 const ReportExportCenter = lazy(() => import('../components/ReportExportCenter'));
+const LearningGoalsPanel = lazy(() => import('../components/student/LearningGoalsPanel'));
+const RecommendationsPanel = lazy(() => import('../components/student/RecommendationsPanel'));
+const CareerMentorPanel = lazy(() => import('../components/student/CareerMentorPanel'));
+const ResumeBuilderStudio = lazy(() => import('../components/student/ResumeBuilderStudio'));
+const VideoPracticePanel = lazy(() => import('../components/student/VideoPracticePanel'));
+const InterviewAnalyticsPanel = lazy(() => import('../components/student/InterviewAnalyticsPanel'));
+const CodingArena = lazy(() => import('../components/student/CodingArena'));
+const JobMarketplace = lazy(() => import('../components/student/JobMarketplace'));
+const GitHubPortfolioHub = lazy(() => import('../components/student/GitHubPortfolioHub'));
+const CertificatesHub = lazy(() => import('../components/student/CertificatesHub'));
+const GamificationCenter = lazy(() => import('../components/student/GamificationCenter'));
+const NotificationsCenter = lazy(() => import('../components/NotificationsCenter'));
+const SupportTicketsPanel = lazy(() => import('../components/SupportTicketsPanel'));
 
 export default function Student(props) {
   return <Suspense fallback={<div role="status" className="p-6">Loading workspace...</div>}><StudentPage {...props} /></Suspense>;
@@ -1305,6 +1318,30 @@ function StudentPage({
 
   if (section === 'enrollment') return <EnrollmentCenter role="student" />;
   if (section === 'reports') return <div className="p-6 lg:p-10 max-w-6xl"><ReportExportCenter role="student" /></div>;
+  if (section === 'goals') return <LearningGoalsPanel />;
+  if (section === 'recommendations') return <RecommendationsPanel />;
+  if (section === 'mentor-ai') return <CareerMentorPanel />;
+  if (section === 'resume-studio') return <ResumeBuilderStudio />;
+  if (section === 'interview-analytics') {
+    return (
+      <div className="p-6 lg:p-10 max-w-6xl space-y-6">
+        <Header
+          eyebrow="AI Interview Platform"
+          title="Video Rehearsal & Interview Performance Analytics"
+          description="Practice with an opt-in local video mirror, inspect score progression, and download session PDF reports."
+        />
+        <VideoPracticePanel />
+        <InterviewAnalyticsPanel />
+      </div>
+    );
+  }
+  if (section === 'coding') return <CodingArena />;
+  if (section === 'jobs') return <JobMarketplace />;
+  if (section === 'github') return <GitHubPortfolioHub />;
+  if (section === 'certificates') return <CertificatesHub />;
+  if (section === 'gamification') return <GamificationCenter />;
+  if (section === 'notifications') return <NotificationsCenter />;
+  if (section === 'support') return <SupportTicketsPanel />;
   if (section === 'profile') {
 
     return (

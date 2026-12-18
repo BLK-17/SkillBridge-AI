@@ -12,6 +12,10 @@ import MaharashtraSkillHeatmap from '../components/college/MaharashtraSkillHeatm
 import EarlyWarningSystem from '../components/college/EarlyWarningSystem';
 import CurriculumActionCenter from '../components/college/CurriculumActionCenter';
 const ReportExportCenter = lazy(() => import('../components/ReportExportCenter'));
+const PlacementDrivesCenter = lazy(() => import('../components/college/PlacementDrivesCenter'));
+const CompanyPartnersCenter = lazy(() => import('../components/college/CompanyPartnersCenter'));
+const NotificationsCenter = lazy(() => import('../components/NotificationsCenter'));
+const SupportTicketsPanel = lazy(() => import('../components/SupportTicketsPanel'));
 import {
     Sparkles,
     TrendingUp,
@@ -4268,6 +4272,10 @@ function CollegePage({
 
     if (section === 'enrollment') return <EnrollmentCenter role="college" />;
     if (section === 'project-reviews') return <ProjectReviewCenter />;
+    if (section === 'drives') return <Suspense fallback={<div role="status" className="p-6">Loading placement drives…</div>}><PlacementDrivesCenter /></Suspense>;
+    if (section === 'partners') return <Suspense fallback={<div role="status" className="p-6">Loading company partners…</div>}><CompanyPartnersCenter /></Suspense>;
+    if (section === 'notifications') return <Suspense fallback={<div role="status" className="p-6">Loading notifications…</div>}><NotificationsCenter /></Suspense>;
+    if (section === 'support') return <Suspense fallback={<div role="status" className="p-6">Loading support…</div>}><SupportTicketsPanel /></Suspense>;
     if (section === 'reports') {
         return (
             <Suspense fallback={<div role="status" className="p-6">Loading reports…</div>}>
