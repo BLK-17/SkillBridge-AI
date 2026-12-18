@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SUPPORTED_LANGUAGES, formatVerdictSummary, redactHiddenTestCases } from '../src/index.js';
+import {
+    SUPPORTED_LANGUAGES,
+    SkillBridgeJudgeClient,
+    formatVerdictSummary,
+    redactHiddenTestCases
+} from '../src/index.js';
 
 test('judge-client enforces 7 languages, hidden redaction, and verdict formatting', () => {
     assert.equal(SUPPORTED_LANGUAGES.length, 7);
@@ -20,4 +25,42 @@ test('judge-client enforces 7 languages, hidden redaction, and verdict formattin
     assert.equal('input' in cleaned.testResults[1], false);
     assert.equal('expected' in cleaned.testResults[1], false);
     assert.match(formatVerdictSummary(cleaned), /Public 3\/3 · Hidden 0\/12 · Total 3\/15/);
+});
+
+test('SkillBridgeJudgeClient supports async submit, status polling, and worker health', async () => {
+    const calls = [];
+    const client = new SkillBridgeJudgeClient({
+        baseUrl: 'http://localhost:4000/api/coding/',
+        token: 'tok-123',
+        fetchImpl: async (url, init = {}) => {
+            calls.push({ url, method: init.method || 'GET', body: init.body ? JSON.parse(init.body) : null });
+            if (url.endsWith('/submit')) {
+                return {
+                    ok: true,
+                    json: async () => ({ id: 'sub-42', submissionId: 'sub-42', status: 'queued', passedCount: 0, totalCount: 114 })
+                };
+            }
+            if (url.endsWith('/submissions/sub-42/status')) {
+                return {
+                    ok: true,
+                    json: async () => ({ id: 'sub-42', status: 'accepted', passedCount: 114, executedCount: 114, totalCount: 114, progressPct: 100 })
+                };
+            }
+            return {
+                ok: true,
+                json: async () => ({ activeJobs: 0, supportedLanguages: 7 })
+            };
+        }
+    });
+
+    const queued = await client.submitSolution({ slug: 'sliding-window-rate-limiter', language: 'javascript', code: 'function solution(){}', async: true });
+    assert.equal(queued.status, 'queued');
+    assert.equal(calls[0].body.async, true);
+
+    const status = await client.getSubmissionStatus('sub-42');
+    assert.equal(status.passedCount, 114);
+    assert.equal(status.progressPct, 100);
+
+    const health = await client.getWorkerHealth();
+    assert.equal(health.supportedLanguages, 7);
 });

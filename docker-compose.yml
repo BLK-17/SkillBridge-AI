@@ -135,6 +135,51 @@ services:
     pids_limit: 64
     mem_limit: 256m
 
+  judge-python:
+    image: ${GHCR_PREFIX:-ghcr.io/blk-17}/skillbridge-ai-judge-python:${IMAGE_TAG:-4.0.0-rc.1}
+    build:
+      context: .
+      dockerfile: apps/judge/Dockerfile.python
+    profiles: [judge-python, judge-workers-modular]
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    network_mode: none
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    mem_limit: 256m
+
+  judge-cpp:
+    image: ${GHCR_PREFIX:-ghcr.io/blk-17}/skillbridge-ai-judge-cpp:${IMAGE_TAG:-4.0.0-rc.1}
+    build:
+      context: .
+      dockerfile: apps/judge/Dockerfile.cpp
+    profiles: [judge-cpp, judge-workers-modular]
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    network_mode: none
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    mem_limit: 256m
+
+  judge-java:
+    image: ${GHCR_PREFIX:-ghcr.io/blk-17}/skillbridge-ai-judge-java:${IMAGE_TAG:-4.0.0-rc.1}
+    build:
+      context: .
+      dockerfile: apps/judge/Dockerfile.java
+    profiles: [judge-java, judge-workers-modular]
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    network_mode: none
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    mem_limit: 256m
+
   mongo:
     image: mongo:7
     profiles: [optional-tools]

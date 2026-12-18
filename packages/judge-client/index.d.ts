@@ -14,10 +14,16 @@ export interface JudgeTestCaseResult {
 }
 
 export interface JudgeSubmissionResult {
+  id?: string;
+  submissionId?: string;
   status: string;
   verdict?: string;
   passedCount: number;
   totalCount: number;
+  executedCount?: number;
+  progressPct?: number;
+  totalEvaluationCases?: number;
+  runtimeVersion?: string;
   publicPassed?: number;
   publicTotal?: number;
   hiddenPassed?: number;
@@ -35,5 +41,7 @@ export class SkillBridgeJudgeClient {
   constructor(options?: { baseUrl?: string; token?: string | null; fetchImpl?: typeof globalThis.fetch });
   getLanguages(): Promise<{ languages: Array<Record<string, unknown>> }>;
   runSample(payload: { slug: string; language: string; code: string; customInput?: string }): Promise<JudgeSubmissionResult>;
-  submitSolution(payload: { slug: string; language: string; code: string }): Promise<JudgeSubmissionResult>;
+  submitSolution(payload: { slug: string; language: string; code: string; async?: boolean }): Promise<JudgeSubmissionResult>;
+  getSubmissionStatus(submissionId: string): Promise<JudgeSubmissionResult>;
+  getWorkerHealth(): Promise<Record<string, unknown>>;
 }

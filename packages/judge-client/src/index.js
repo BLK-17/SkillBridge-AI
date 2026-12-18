@@ -71,8 +71,18 @@ export class SkillBridgeJudgeClient {
         return this._call('/run', 'POST', { slug, language, code, customInput });
     }
 
-    async submitSolution({ slug, language, code }) {
-        const res = await this._call('/submit', 'POST', { slug, language, code });
+    async submitSolution({ slug, language, code, async = false }) {
+        const res = await this._call('/submit', 'POST', { slug, language, code, async: Boolean(async) });
         return redactHiddenTestCases(res);
+    }
+
+    async getSubmissionStatus(submissionId) {
+        if (!submissionId) throw new Error('submissionId is required');
+        const res = await this._call(`/submissions/${encodeURIComponent(submissionId)}/status`);
+        return redactHiddenTestCases(res);
+    }
+
+    getWorkerHealth() {
+        return this._call('/workers/health');
     }
 }
