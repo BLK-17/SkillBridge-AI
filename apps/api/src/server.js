@@ -69,18 +69,18 @@ const requestMetrics = {
 
 
 /*
- * ============================================================
- * APPLICATION CONFIGURATION
- * ============================================================
+- ============================================================
+- APPLICATION CONFIGURATION
+- ============================================================
  */
 
 const port = Number(process.env.PORT) || 4000;
 
 
 /*
- * ============================================================
- * GLOBAL MIDDLEWARE
- * ============================================================
+- ============================================================
+- GLOBAL MIDDLEWARE
+- ============================================================
  */
 
 app.use(
@@ -89,23 +89,34 @@ app.use(
     })
 );
 
+const envOrigins = [
+    process.env.CLIENT_ORIGIN,
+    ...(process.env.CLIENT_ORIGINS || '').split(',')
+]
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+
 const allowedOrigins = [
     'http://localhost:5173',
     'http://localhost:4000',
     'http://localhost:3000',
     'http://127.0.0.1:5173',
     'http://127.0.0.1:4000',
-    process.env.CLIENT_ORIGIN
-].filter(Boolean);
+    'https://skillbridgeai-web.onrender.com',
+    ...envOrigins
+];
+
+const allowedOriginSet = new Set(allowedOrigins);
 
 app.use(
     cors({
         origin: (origin, callback) => {
+            const normalizedOrigin = origin ? origin.replace(/\/+$/, '') : '';
             // Allow non-browser clients and explicitly configured browser origins.
             if (
                 !origin ||
-                allowedOrigins.includes(origin) ||
-                (process.env.ALLOW_NETLIFY_ORIGINS === 'true' && origin.endsWith('.netlify.app'))
+                allowedOriginSet.has(normalizedOrigin) ||
+                (process.env.ALLOW_NETLIFY_ORIGINS === 'true' && normalizedOrigin.endsWith('.netlify.app'))
             ) {
                 return callback(null, true);
             }
@@ -142,23 +153,23 @@ app.use(
 
 
 /*
- * ============================================================
- * HEALTH CHECK
- * ============================================================
+- ============================================================
+- HEALTH CHECK
+- ============================================================
  *
- * Public endpoint.
+- Public endpoint.
  *
- * Used by:
- * - Docker
- * - deployment systems
- * - monitoring
- * - load balancers
- * - frontend diagnostics
+- Used by:
+- - Docker
+- - deployment systems
+- - monitoring
+- - load balancers
+- - frontend diagnostics
  *
- * No authentication required.
+- No authentication required.
  *
- * GET /api/health
- * ============================================================
+- GET /api/health
+- ============================================================
  */
 
 app.get(
@@ -200,21 +211,21 @@ app.get('/api/health/metrics', (_req, res) => {
 
 
 /*
- * ============================================================
- * AUTHENTICATION
- * ============================================================
+- ============================================================
+- AUTHENTICATION
+- ============================================================
  *
- * Authentication routes remain public because users must be
- * able to register and log in before receiving a JWT.
+- Authentication routes remain public because users must be
+- able to register and log in before receiving a JWT.
  *
- * Available endpoints:
+- Available endpoints:
  *
- * POST /api/auth/register
- * POST /api/auth/login
- * GET  /api/auth/me
+- POST /api/auth/register
+- POST /api/auth/login
+- GET  /api/auth/me
  *
- * The /me endpoint performs authentication internally.
- * ============================================================
+- The /me endpoint performs authentication internally.
+- ============================================================
  */
 
 app.use(
@@ -235,66 +246,66 @@ app.use('/api/enrollment', enrollmentRouter);
 
 
 /*
- * ============================================================
- * SHARED INTELLIGENCE
- * ============================================================
+- ============================================================
+- SHARED INTELLIGENCE
+- ============================================================
  *
- * SkillBridge intentionally does NOT completely isolate the
- * three major platform roles.
+- SkillBridge intentionally does NOT completely isolate the
+- three major platform roles.
  *
- * Students, colleges and industry users need controlled
- * access to shared intelligence.
+- Students, colleges and industry users need controlled
+- access to shared intelligence.
  *
- * Examples:
+- Examples:
  *
- * STUDENT
- * -------
- * - college information
- * - program information
- * - curriculum intelligence
- * - workshops
- * - placement intelligence
- * - industry skill demand
- * - jobs
- * - internships
+- STUDENT
+- -------
+- - college information
+- - program information
+- - curriculum intelligence
+- - workshops
+- - placement intelligence
+- - industry skill demand
+- - jobs
+- - internships
  *
- * COLLEGE
- * -------
- * - industry demand
- * - skill trends
- * - aggregated student intelligence
- * - talent intelligence
+- COLLEGE
+- -------
+- - industry demand
+- - skill trends
+- - aggregated student intelligence
+- - talent intelligence
  *
- * INDUSTRY
- * --------
- * - college programs
- * - curriculum information
- * - aggregated talent intelligence
- * - skill demand
+- INDUSTRY
+- --------
+- - college programs
+- - curriculum information
+- - aggregated talent intelligence
+- - skill demand
  *
- * IMPORTANT:
+- IMPORTANT:
  *
- * Authentication alone does NOT mean that all platform data
- * is visible.
+- Authentication alone does NOT mean that all platform data
+- is visible.
  *
- * The intelligence router is responsible for exposing only
- * safe, authorized, shared information.
+- The intelligence router is responsible for exposing only
+- safe, authorized, shared information.
  *
- * Authentication:
+- Authentication:
  *
- * JWT
- *  ↓
- * authenticateToken
- *  ↓
- * intelligenceRouter
- *  ↓
- * visibility rules
+- JWT
+-  ↓
+- authenticateToken
+-  ↓
+- intelligenceRouter
+-  ↓
+- visibility rules
  *
- * GET /api/intelligence/skills
- * GET /api/intelligence/colleges
- * GET /api/intelligence/industry
- * GET /api/intelligence/summary
- * ============================================================
+- GET /api/intelligence/skills
+- GET /api/intelligence/colleges
+- GET /api/intelligence/industry
+- GET /api/intelligence/summary
+- ============================================================
  */
 
 app.use(
@@ -305,29 +316,29 @@ app.use(
 
 
 /*
- * ============================================================
- * STUDENT ROUTES
- * ============================================================
+- ============================================================
+- STUDENT ROUTES
+- ============================================================
  *
- * Student-specific private operations.
+- Student-specific private operations.
  *
- * Only authenticated users with:
+- Only authenticated users with:
  *
- * role = student
+- role = student
  *
- * can access these endpoints.
+- can access these endpoints.
  *
- * Examples:
+- Examples:
  *
- * GET    /api/students/me
- * PUT    /api/students/me/profile
- * POST   /api/students/me/skills
- * DELETE /api/students/me/skills/:skillId
- * POST   /api/students/me/assessments
+- GET    /api/students/me
+- PUT    /api/students/me/profile
+- POST   /api/students/me/skills
+- DELETE /api/students/me/skills/:skillId
+- POST   /api/students/me/assessments
  *
- * College and industry users receive 403 when attempting to
- * access student-private operations.
- * ============================================================
+- College and industry users receive 403 when attempting to
+- access student-private operations.
+- ============================================================
  */
 
 app.use(
@@ -353,84 +364,84 @@ app.use(
 
 
 /*
- * ============================================================
- * ADAPTIVE ROADMAP
- * ============================================================
+- ============================================================
+- ADAPTIVE ROADMAP
+- ============================================================
  *
- * The roadmap is a student-owned resource.
+- The roadmap is a student-owned resource.
  *
- * Only authenticated students can access the roadmap API.
+- Only authenticated students can access the roadmap API.
  *
- * The roadmap system will eventually combine:
+- The roadmap system will eventually combine:
  *
- * 1. Student career profile
- * 2. Current skills
- * 3. Target skills
- * 4. Assessments
- * 5. Target role
- * 6. Available weekly hours
- * 7. Career deadline
- * 8. Skill prerequisites
- * 9. Industry demand
- * 10. AI recommendations
- *
- *
- * Architecture:
- *
- * Student Profile
- *       │
- *       ├── Skills
- *       ├── Assessments
- *       ├── Target Role
- *       ├── Weekly Hours
- *       └── Deadline
- *               │
- *               ▼
- *       Deterministic Roadmap Engine
- *               │
- *               ▼
- *       AI Recommendation Layer
- *               │
- *               ▼
- *       Versioned Roadmap
- *               │
- *               ▼
- *          React Flow UI
+- 1. Student career profile
+- 2. Current skills
+- 3. Target skills
+- 4. Assessments
+- 5. Target role
+- 6. Available weekly hours
+- 7. Career deadline
+- 8. Skill prerequisites
+- 9. Industry demand
+- 10. AI recommendations
  *
  *
- * IMPORTANT:
+- Architecture:
  *
- * AI does NOT control authorization.
+- Student Profile
+-       │
+-       ├── Skills
+-       ├── Assessments
+-       ├── Target Role
+-       ├── Weekly Hours
+-       └── Deadline
+-               │
+-               ▼
+-       Deterministic Roadmap Engine
+-               │
+-               ▼
+-       AI Recommendation Layer
+-               │
+-               ▼
+-       Versioned Roadmap
+-               │
+-               ▼
+-          React Flow UI
  *
- * AI may:
  *
- * - recommend
- * - explain
- * - personalize
- * - optimize
+- IMPORTANT:
  *
- * But the API remains responsible for:
+- AI does NOT control authorization.
  *
- * - authentication
- * - authorization
- * - ownership
- * - validation
- * - persistence
+- AI may:
+ *
+- - recommend
+- - explain
+- - personalize
+- - optimize
+ *
+- But the API remains responsible for:
+ *
+- - authentication
+- - authorization
+- - ownership
+- - validation
+- - persistence
  *
  *
- * Available roadmap endpoints will include:
+- Available roadmap endpoints will include:
  *
- * GET /api/roadmap/me
- * GET /api/roadmap/me/versions
+- GET /api/roadmap/me
+- GET /api/roadmap/me/versions
  *
- * Future endpoints:
+- Future endpoints:
  *
- * POST /api/roadmap/generate
- * POST /api/roadmap/optimize
- * POST /api/roadmap/:id/activate
- * PATCH /api/roadmap/nodes/:id/progress
+- POST /api/roadmap/generate
+- POST /api/roadmap/optimize
+- POST /api/roadmap/:id/activate
+- PATCH /api/roadmap/nodes/:id/progress
  *
- * ============================================================
+- ============================================================
  */
 
 app.use(
@@ -442,25 +453,25 @@ app.use(
 
 
 /*
- * ============================================================
- * COLLEGE ROUTES
- * ============================================================
+- ============================================================
+- COLLEGE ROUTES
+- ============================================================
  *
- * College-specific private/administrative operations.
+- College-specific private/administrative operations.
  *
- * Only authenticated users with:
+- Only authenticated users with:
  *
- * role = college
+- role = college
  *
- * can access these routes.
+- can access these routes.
  *
- * College users can manage their authorized institutional
- * information through this router.
+- College users can manage their authorized institutional
+- information through this router.
  *
- * Cross-role READ access should be implemented through
- * /api/intelligence rather than bypassing authorization.
+- Cross-role READ access should be implemented through
+- /api/intelligence rather than bypassing authorization.
  *
- * ============================================================
+- ============================================================
  */
 
 app.use(
@@ -478,27 +489,27 @@ app.use(
 
 
 /*
- * ============================================================
- * INDUSTRY ROUTES
- * ============================================================
+- ============================================================
+- INDUSTRY ROUTES
+- ============================================================
  *
- * Industry-specific private/administrative operations.
+- Industry-specific private/administrative operations.
  *
- * Only authenticated users with:
+- Only authenticated users with:
  *
- * role = industry
+- role = industry
  *
- * can access these routes.
+- can access these routes.
  *
- * Private industry information remains protected.
+- Private industry information remains protected.
  *
- * Shared market intelligence should be exposed through:
+- Shared market intelligence should be exposed through:
  *
- * /api/intelligence
+- /api/intelligence
  *
- * rather than directly exposing private industry records.
+- rather than directly exposing private industry records.
  *
- * ============================================================
+- ============================================================
  */
 
 app.use(
@@ -510,42 +521,42 @@ app.use(
 
 
 /*
- * ============================================================
- * AI ROUTES
- * ============================================================
+- ============================================================
+- AI ROUTES
+- ============================================================
  *
- * AI services are available to authenticated users.
+- AI services are available to authenticated users.
  *
- * IMPORTANT ARCHITECTURAL RULE:
+- IMPORTANT ARCHITECTURAL RULE:
  *
- * The AI layer can:
+- The AI layer can:
  *
- * - explain
- * - recommend
- * - personalize
- * - summarize
- * - generate
- * - optimize
+- - explain
+- - recommend
+- - personalize
+- - summarize
+- - generate
+- - optimize
  *
- * The AI layer MUST NOT determine authorization.
+- The AI layer MUST NOT determine authorization.
  *
- * Authorization is always performed by the API layer.
+- Authorization is always performed by the API layer.
  *
- * Architecture:
+- Architecture:
  *
- * Request
- *   ↓
- * JWT Authentication
- *   ↓
- * API Authorization
- *   ↓
- * Data Validation
- *   ↓
- * AI Service
- *   ↓
- * Result
+- Request
+-   ↓
+- JWT Authentication
+-   ↓
+- API Authorization
+-   ↓
+- Data Validation
+-   ↓
+- AI Service
+-   ↓
+- Result
  *
- * ============================================================
+- ============================================================
  */
 
 app.use(
@@ -676,14 +687,14 @@ app.post('/api/nlp/analyze-skill-gap', authenticateToken, async (req, res) => {
 });
 
 /*
- * ============================================================
- * UNKNOWN API ROUTE
- * ============================================================
+- ============================================================
+- UNKNOWN API ROUTE
+- ============================================================
  *
- * If an API request reaches this point, no route matched it.
+- If an API request reaches this point, no route matched it.
  *
- * Return JSON instead of Express's default HTML response.
- * ============================================================
+- Return JSON instead of Express's default HTML response.
+- ============================================================
  */
 
 app.use(
@@ -700,34 +711,34 @@ app.use(
 
 
 /*
- * ============================================================
- * GLOBAL ERROR HANDLER (Structured — QuizHub pattern transfer)
- * ============================================================
+- ============================================================
+- GLOBAL ERROR HANDLER (Structured — QuizHub pattern transfer)
+- ============================================================
  *
- * This must remain AFTER all routes and middleware.
+- This must remain AFTER all routes and middleware.
  *
- * Returns consistent JSON error envelope:
- * {
- *     "success": false,
- *     "error": { "code": "...", "message": "...", "details": [...] },
- *     "requestId": "abc123"
- * }
+- Returns consistent JSON error envelope:
+- {
+-     "success": false,
+-     "error": { "code": "...", "message": "...", "details": [...] },
+-     "requestId": "abc123"
+- }
  *
- * Operational errors (ValidationError, NotFoundError, etc.)
- * return appropriate HTTP status codes.
+- Operational errors (ValidationError, NotFoundError, etc.)
+- return appropriate HTTP status codes.
  *
- * Unexpected errors return 500 with a unique errorId for
- * log correlation.
- * ============================================================
+- Unexpected errors return 500 with a unique errorId for
+- log correlation.
+- ============================================================
  */
 
 app.use(errorHandler);
 
 
 /*
- * ============================================================
- * SERVER STARTUP
- * ============================================================
+- ============================================================
+- SERVER STARTUP
+- ============================================================
  */
 
 if (process.env.AUTO_INIT_DB === 'true' || (process.env.NODE_ENV !== 'production' && process.env.AUTO_INIT_DB !== 'false')) {
