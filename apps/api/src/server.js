@@ -93,8 +93,8 @@ const envOrigins = [
     process.env.CLIENT_ORIGIN,
     ...(process.env.CLIENT_ORIGINS || '').split(',')
 ]
-    .map((origin) => origin.trim().replace(/\/+$/, ''))
-    .filter(Boolean);
+    .filter((origin) => typeof origin === 'string' && origin.trim().length > 0)
+    .map((origin) => origin.trim().replace(/\/+$/, ''));
 
 const allowedOrigins = [
     'http://localhost:5173',
@@ -112,7 +112,6 @@ app.use(
     cors({
         origin: (origin, callback) => {
             const normalizedOrigin = origin ? origin.replace(/\/+$/, '') : '';
-            // Allow non-browser clients and explicitly configured browser origins.
             if (
                 !origin ||
                 allowedOriginSet.has(normalizedOrigin) ||
