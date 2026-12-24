@@ -37,7 +37,23 @@ const SQL_FILES = [
     '029_coding_judge_and_test_suites.sql',
     '030_coding_v4_async_suites.sql',
     '031_coding_v5_hub_bookmarks_drafts.sql',
-    '032_coding_v6_durable_queue_private_eval.sql'
+    '032_coding_v6_durable_queue_private_eval.sql',
+    '033_roles_and_academic_profiles.sql',
+    '034_audit_and_background_jobs_foundation.sql',
+    '035_remediation_tasks.sql',
+    '036_placement_drives_stages_and_offers.sql',
+    '037_mock_interview_rubric_extensions.sql',
+    '038_evidence_packets_and_github_telemetry.sql',
+    '039_faculty_annotations_and_office_hours.sql',
+    '040_cohort_drift_and_webhooks.sql',
+    '041_placement_drive_offer_tracker.sql',
+    '042_mock_interview_rubric_and_remediation.sql',
+    '043_evidence_packets_shortlists_and_consent.sql',
+    '044_faculty_reviews_annotations_and_office_hours.sql',
+    '045_cohort_readiness_and_drift_intelligence.sql',
+    '046_webhooks_exports_and_ical_connectors.sql',
+    '047_audit_compliance_and_retention.sql',
+    '048_async_jobs_dlq_and_worker_ops.sql'
 ];
 
 export async function initDatabase(database = pool, environment = process.env.NODE_ENV) {

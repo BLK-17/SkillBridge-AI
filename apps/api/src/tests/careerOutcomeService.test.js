@@ -1,20 +1,48 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { closeDatabase, query } from '../services/db.js';
+import { closeDatabase } from '../services/db.js';
 import { getCareerOutcomeSummary } from '../services/careerOutcomeService.js';
+import { createTestFixtureContext } from './fixtures/dbTestFixtures.js';
 
+const fixtures = createTestFixtureContext();
 let studentId;
+let otherStudentId;
 
 test.before(async () => {
-    const result = await query(`
-        SELECT u.id
-        FROM users u
-        INNER JOIN student_profiles sp ON sp.user_id = u.id
-        ORDER BY u.email
-        LIMIT 1
-    `);
-    studentId = result.rows[0]?.id;
-    assert.ok(studentId, 'seeded student is required');
+    const market = await fixtures.ensureMarketRole({
+        roleName: 'Backend Developer',
+        skillNames: ['Node.js', 'PostgreSQL']
+    });
+    const primarySkill = market.skills[0];
+    const secondarySkill = market.skills[1] || market.skills[0];
+    const student = await fixtures.createStudentFixture({
+        label: 'career-outcome',
+        targetRole: market.roleName,
+        skills: [
+            { skillId: primarySkill.id, currentLevel: 50, targetLevel: 80, source: 'self_reported' },
+            ...(secondarySkill.id !== primarySkill.id
+                ? [{ skillId: secondarySkill.id, currentLevel: 40, targetLevel: 80, source: 'self_reported' }]
+                : [])
+        ],
+        assessments: [
+            {
+                name: 'Backend Practice Quiz',
+                score: 76,
+                maxScore: 100,
+                skillId: primarySkill.id,
+                metadata: { skill: primarySkill.name, source: 'server_practice_v1' }
+            }
+        ],
+        roadmapNodes: [
+            { skillId: secondarySkill.id, title: `Strengthen ${secondarySkill.name}`, status: 'in-progress', progress: 40 }
+        ]
+    });
+    const otherStudent = await fixtures.createStudentFixture({
+        label: 'career-outcome-other',
+        targetRole: market.roleName
+    });
+    studentId = student.id;
+    otherStudentId = otherStudent.id;
 });
 
 test('career passport is factual, scoped, and categorized by evidence', async () => {
@@ -45,13 +73,12 @@ test('passport reload returns the same persisted facts', async () => {
 });
 
 test('passport does not expose another student record', async () => {
-    const other = await query(`SELECT id FROM users WHERE role = 'student' AND id <> $1 LIMIT 1`, [studentId]);
-    if (other.rows[0]) {
-        const passport = await getCareerOutcomeSummary(studentId);
-        assert.notEqual(passport.student.id, other.rows[0].id);
-    }
+    const passport = await getCareerOutcomeSummary(studentId);
+    assert.equal(passport.student.id, studentId);
+    assert.notEqual(passport.student.id, otherStudentId);
 });
 
 test.after(async () => {
+    await fixtures.cleanup();
     await closeDatabase();
 });

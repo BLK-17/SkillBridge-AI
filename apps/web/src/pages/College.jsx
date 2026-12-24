@@ -13,6 +13,7 @@ import EarlyWarningSystem from '../components/college/EarlyWarningSystem';
 import CurriculumActionCenter from '../components/college/CurriculumActionCenter';
 const ReportExportCenter = lazy(() => import('../components/ReportExportCenter'));
 const PlacementDrivesCenter = lazy(() => import('../components/college/PlacementDrivesCenter'));
+const WebhooksIntegrationsPanel = lazy(() => import('../components/college/WebhooksIntegrationsPanel'));
 const CompanyPartnersCenter = lazy(() => import('../components/college/CompanyPartnersCenter'));
 const NotificationsCenter = lazy(() => import('../components/NotificationsCenter'));
 const SupportTicketsPanel = lazy(() => import('../components/SupportTicketsPanel'));
@@ -4460,6 +4461,14 @@ function CollegePage({
         section === 'warnings'
     ) {
         return <EarlyWarningSystem />;
+    }
+
+    if (section === 'integrations' || section === 'webhooks') {
+        return (
+            <Suspense fallback={<div role="status" className="p-6">Loading integrations...</div>}>
+                <WebhooksIntegrationsPanel />
+            </Suspense>
+        );
     }
 
     /* ==================================================

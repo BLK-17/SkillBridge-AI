@@ -30,7 +30,7 @@ aiEngineRouter.use((req, res, next) => {
     return authenticateToken(req, res, next);
 });
 
-aiEngineRouter.use(requireRole('student', 'college', 'industry', 'admin'));
+aiEngineRouter.use(requireRole('student', 'college', 'industry', 'admin', 'faculty'));
 
 function buildProviderDiagnostics() {
     const snapshot = getProviderHealthSnapshot();

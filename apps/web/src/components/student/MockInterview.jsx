@@ -38,6 +38,7 @@ import InterviewTranscript from './InterviewTranscript';
 import InterviewReportActions from './InterviewReportActions';
 import InterviewPracticePlan from './InterviewPracticePlan';
 import InterviewLiveStatus from './InterviewLiveStatus';
+import StructuredInterviewStudio from './StructuredInterviewStudio';
 import { canBeginInterviewCapture, interviewRemainingSeconds, interviewNeedsReconciliation } from '../../lib/interviewFlow';
 import { Card, Header } from '../UI';
 import './practice-workspace.css';
@@ -93,6 +94,7 @@ export default function MockInterview({ targetRole = 'Software Engineer' }) {
   const restoreRequestRef = useRef(null);
   const startAttemptRef = useRef(readInterviewAttempt(interviewStorage.session, interviewStartAttemptKey));
   const [step, setStep] = useState('setup');
+  const [studioMode, setStudioMode] = useState('classic'); // classic | rubric
   const [loading, setLoading] = useState(false);
   const { runRequest, cancelRequests, isRequestPending } = useInterviewRequests(setLoading);
   const [progress, dispatchProgress] = useInterviewProgress();
@@ -787,7 +789,14 @@ export default function MockInterview({ targetRole = 'Software Engineer' }) {
   if (step === 'setup') {
     return (
       <div className="space-y-6">
-        <header className="practice-hero"><div><span className="practice-eyebrow">PREPARE FOR THE CONVERSATION</span><h1>The Interview Room</h1><p>Explain your decisions, work through trade-offs, and practise answering follow-up questions with confidence.</p></div><div className="practice-sync">5 questions · Your chosen timebox<small>Practice session · AI or guided fallback</small></div></header>
+        <header className="practice-hero"><div><span className="practice-eyebrow">PREPARE FOR THE CONVERSATION</span><h1>The Interview Room</h1><p>Explain your decisions, work through trade-offs, and practise answering follow-up questions with confidence.</p></div><div className="practice-sync">{studioMode === 'rubric' ? 'DSA · System Design · Behavioral' : '5 questions · Your chosen timebox'}<small>Practice session · AI-assisted (not proctored)</small></div></header>
+        <div role="tablist" aria-label="Interview workspace mode" className="inline-flex flex-wrap gap-1.5 rounded-xl border border-border bg-white p-1.5">
+          <button type="button" role="tab" aria-selected={studioMode === 'rubric'} onClick={() => setStudioMode('rubric')} className={`rounded-lg px-4 py-2 text-xs font-semibold transition-all ${studioMode === 'rubric' ? 'bg-teal text-white shadow-sm' : 'text-ink-soft hover:bg-tealLight'}`}>Rubric Studio (DSA · System Design · Behavioral)</button>
+          <button type="button" role="tab" aria-selected={studioMode === 'classic'} onClick={() => setStudioMode('classic')} className={`rounded-lg px-4 py-2 text-xs font-semibold transition-all ${studioMode === 'classic' ? 'bg-teal text-white shadow-sm' : 'text-ink-soft hover:bg-tealLight'}`}>Classic Voice / Video Room</button>
+        </div>
+        {studioMode === 'rubric' ? (
+          <StructuredInterviewStudio defaultRole={targetRole} />
+        ) : (<>
         {recentSessions.some(item => ['in_progress', 'completed', 'terminated'].includes(item.status)) && <Card>
           <h2 className="text-lg font-bold">Saved interviews</h2>
           <p className="mt-1 text-sm text-slate-500">Resume a saved session or reopen its feedback.</p>
@@ -833,6 +842,7 @@ export default function MockInterview({ targetRole = 'Software Engineer' }) {
         </Card>
         <aside className="interview-agenda"><h3>A conversation with structure</h3><ol><li>Introduce yourself and recent work</li><li>Explain your contribution and decisions</li><li>Work through a role-specific challenge</li><li>Discuss trade-offs and alternatives</li><li>Reflect and review your feedback</li></ol><p>Questions adapt to your answers when AI is available. Guided fallback questions keep practice available if generation fails. Your answers are saved to your account; the camera preview stays local.</p><h3 className="mt-6">Before you begin</h3><p>Have one project in mind. Explain the problem, your own work, the result and what you would improve. Text mode works without camera or microphone permissions.</p></aside>
         </div>
+        </>)}
       </div>
     );
   }

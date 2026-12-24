@@ -18,6 +18,8 @@ import {
 } from 'lucide-react';
 
 import { api } from '../../lib/api';
+import { Tabs } from '../DesignSystem';
+import CohortReadinessPanel from './CohortReadinessPanel';
 
 
 /* =========================================================
@@ -62,9 +64,22 @@ const severityConfig = {
 
 
 function formatNumber(value) {
-    return new Intl.NumberFormat('en-IN').format(
-        Number(value || 0)
-    );
+    if (value === null || value === undefined || value === '' || !Number.isFinite(Number(value))) {
+        return 'Not available';
+    }
+    return new Intl.NumberFormat('en-IN').format(Number(value));
+}
+
+
+function formatPercent(value, { signed = false, fallback = 'Not available' } = {}) {
+    if (value === null || value === undefined || value === '' || !Number.isFinite(Number(value))) {
+        return fallback;
+    }
+    const num = Number(value);
+    if (signed && num > 0) {
+        return `+${num}%`;
+    }
+    return `${num}%`;
 }
 
 
@@ -166,11 +181,15 @@ function WarningCard({
                 <div className="ew-score-number">
 
                     <strong>
-                        {warning.warningScore}
+                        {warning.warningScore != null && Number.isFinite(Number(warning.warningScore))
+                            ? Number(warning.warningScore)
+                            : 'N/A'}
                     </strong>
 
                     <span>
-                        /100
+                        {warning.warningScore != null && Number.isFinite(Number(warning.warningScore))
+                            ? '/100'
+                            : ''}
                     </span>
 
                 </div>
@@ -189,7 +208,7 @@ function WarningCard({
                     </span>
 
                     <span>
-                        {warning.warningScore}%
+                        {formatPercent(warning.warningScore)}
                     </span>
 
                 </div>
@@ -199,16 +218,9 @@ function WarningCard({
                     <div
                         className="ew-score-fill"
                         style={{
-                            width: `${Math.min(
-                                100,
-                                Math.max(
-                                    0,
-                                    Number(
-                                        warning.warningScore ||
-                                        0
-                                    )
-                                )
-                            )}%`,
+                            width: `${warning.warningScore != null && Number.isFinite(Number(warning.warningScore))
+                                ? Math.min(100, Math.max(0, Number(warning.warningScore)))
+                                : 0}%`,
                             background:
                                 config.color
                         }}
@@ -225,13 +237,11 @@ function WarningCard({
 
                 <Metric
                     label="Demand growth"
-                    value={
-                        warning.demandGrowth > 0
-                            ? `+${warning.demandGrowth}%`
-                            : `${warning.demandGrowth}%`
-                    }
+                    value={formatPercent(warning.demandGrowth, { signed: true })}
                     positive={
-                        warning.demandGrowth > 0
+                        warning.demandGrowth != null &&
+                        Number.isFinite(Number(warning.demandGrowth)) &&
+                        Number(warning.demandGrowth) > 0
                     }
                 />
 
@@ -250,8 +260,12 @@ function WarningCard({
                 />
 
                 <Metric
-                    label="Shortage"
-                    value={`${warning.shortageLevel}%`}
+                    label={
+                        warning.shortageSampleCount > 0
+                            ? `Shortage (${warning.shortageSampleCount} surveys)`
+                            : 'Shortage'
+                    }
+                    value={formatPercent(warning.shortageLevel, { fallback: 'No survey data' })}
                 />
 
             </div>
@@ -323,6 +337,8 @@ export default function EarlyWarningSystem() {
 
     const [filter, setFilter] =
         useState('All');
+
+    const [workspaceMode, setWorkspaceMode] = useState('cohort');
 
 
     /* =====================================================
@@ -427,6 +443,23 @@ export default function EarlyWarningSystem() {
        LOADING
        ===================================================== */
 
+    if (workspaceMode === 'cohort') {
+        return (
+            <div className="space-y-5 p-4 lg:p-6 max-w-7xl mx-auto">
+                <Tabs
+                    items={[
+                        { key: 'cohort', label: 'Cohort Readiness & Drift' },
+                        { key: 'market', label: 'Market Warning Signals' }
+                    ]}
+                    activeKey={workspaceMode}
+                    onChange={setWorkspaceMode}
+                    ariaLabel="Early warning intelligence mode"
+                />
+                <CohortReadinessPanel />
+            </div>
+        );
+    }
+
     if (loading) {
 
         return (
@@ -502,6 +535,17 @@ export default function EarlyWarningSystem() {
             <style>{styles}</style>
 
             <div className="early-warning">
+                <div className="mb-4">
+                    <Tabs
+                        items={[
+                            { key: 'cohort', label: 'Cohort Readiness & Drift' },
+                            { key: 'market', label: 'Market Warning Signals' }
+                        ]}
+                        activeKey={workspaceMode}
+                        onChange={setWorkspaceMode}
+                        ariaLabel="Early warning intelligence mode"
+                    />
+                </div>
 
                 {/* =========================================
                     PAGE HEADER
@@ -738,9 +782,9 @@ export default function EarlyWarningSystem() {
                             </h2>
 
                             <p>
-                                Skills are prioritised using
-                                demand growth, shortage,
-                                future relevance and hiring intensity.
+                                Skills are prioritised using recorded demand
+                                growth, openings and hiring intensity. Shortage
+                                reflects employer surveys when available.
                             </p>
 
                         </div>

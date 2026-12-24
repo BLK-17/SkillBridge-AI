@@ -17,7 +17,7 @@ export async function getAdminPlatformOverview(dbQuery = defaultQuery) {
         dbQuery('SELECT * FROM platform_announcements ORDER BY created_at DESC LIMIT 10').catch(() => ({ rows: [] }))
     ]);
 
-    const roleCounts = { student: 0, college: 0, industry: 0, admin: 0 };
+    const roleCounts = { student: 0, college: 0, industry: 0, admin: 0, faculty: 0 };
     for (const r of usersRes.rows) {
         if (r.role in roleCounts) roleCounts[r.role] = Number(r.count || 0);
     }
@@ -42,7 +42,7 @@ export async function listPlatformUsers(queryParams = {}, dbQuery = defaultQuery
 
     const params = [];
     const clauses = [];
-    if (['student', 'college', 'industry', 'admin'].includes(roleFilter)) {
+    if (['student', 'college', 'industry', 'admin', 'faculty'].includes(roleFilter)) {
         params.push(roleFilter);
         clauses.push(`u.role = $${params.length}`);
     }

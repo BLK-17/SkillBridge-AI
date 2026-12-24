@@ -15,20 +15,26 @@ function signStudent() {
     return jwt.sign({ userId: randomUUID(), role: 'student', jti: randomUUID() }, jwtSecret, { expiresIn: '1h' });
 }
 
-test('getInterviewAnalyticsSummary computes trend, average, and mode breakdown', async () => {
+test('getInterviewAnalyticsSummary computes trend, average, and type breakdown using schema columns', async () => {
     const summary = await getInterviewAnalyticsSummary(randomUUID(), async (sql) => {
+        assert.doesNotMatch(sql, /\b(role|mode|strengths|weaknesses|topic|question_order|answer_text)\b/);
         if (sql.includes('FROM interview_sessions')) {
+            assert.match(sql, /target_role/);
+            assert.match(sql, /interview_type/);
             return {
                 rows: [
-                    { id: 's2', target_role: 'Backend Developer', mode: 'voice', status: 'completed', overall_score: 86, created_at: '2026-12-18' },
-                    { id: 's1', target_role: 'Backend Developer', mode: 'text', status: 'completed', overall_score: 74, created_at: '2026-12-17' }
+                    { id: 's2', target_role: 'Backend Developer', interview_type: 'Technical', difficulty: 'Medium', status: 'completed', overall_score: 86, created_at: '2026-12-18' },
+                    { id: 's1', target_role: 'Backend Developer', interview_type: 'Behavioral', difficulty: 'Easy', status: 'completed', overall_score: 74, created_at: '2026-12-17' }
                 ]
             };
         }
+        assert.match(sql, /ir\.evaluation/);
+        assert.match(sql, /ir\.weak_skills/);
+        assert.match(sql, /iq\.category/);
         return {
             rows: [
-                { strengths: ['Clear structure'], weaknesses: ['Edge cases'], score: 86 },
-                { strengths: ['Clear structure'], weaknesses: ['SQL depth'], score: 74 }
+                { evaluation: { strengths: ['Clear structure'], missingConcepts: ['Edge cases'] }, weak_skills: ['SQL'], score: 86 },
+                { evaluation: { strengths: ['Clear structure'], missingConcepts: ['SQL depth'] }, weak_skills: [], score: 74 }
             ]
         };
     });
@@ -36,32 +42,45 @@ test('getInterviewAnalyticsSummary computes trend, average, and mode breakdown',
     assert.equal(summary.completedSessions, 2);
     assert.equal(summary.averageScore, 80);
     assert.equal(summary.trendDelta, 12);
-    assert.equal(summary.modeBreakdown.voice, 1);
+    assert.equal(summary.typeBreakdown.Technical, 1);
+    assert.equal(summary.typeBreakdown.Behavioral, 1);
     assert.equal(summary.topStrengths[0].label, 'Clear structure');
+    assert.ok(summary.topWeaknesses.some((item) => item.label === 'SQL'));
 });
 
-test('buildInterviewSessionPdfReport generates a valid %PDF-1.4 transcript & rubric report', async () => {
+test('buildInterviewSessionPdfReport generates a valid %PDF-1.4 report using schema columns', async () => {
     const pdf = await buildInterviewSessionPdfReport(randomUUID(), randomUUID(), async (sql) => {
+        assert.doesNotMatch(sql, /\b(question_order|topic|answer_text|ir\.strengths|ir\.weaknesses|session\.mode)\b/);
         if (sql.includes('FROM interview_sessions')) {
+            assert.match(sql, /s\.target_role/);
+            assert.match(sql, /s\.interview_type/);
+            assert.match(sql, /s\.feedback_summary/);
             return {
                 rows: [{
                     id: randomUUID(),
                     student_name: 'Aarav',
                     target_role: 'Backend Developer',
-                    mode: 'voice',
+                    interview_type: 'Technical',
+                    difficulty: 'Medium',
                     status: 'completed',
                     overall_score: 85,
-                    summary: 'Strong architectural reasoning.'
+                    feedback_summary: 'Strong architectural reasoning.'
                 }]
             };
         }
+        assert.match(sql, /iq\.order_index/);
+        assert.match(sql, /iq\.category/);
+        assert.match(sql, /ir\.response_text/);
         return {
             rows: [{
-                question_order: 1,
+                order_index: 0,
+                category: 'Database · SQL · Medium',
                 question_text: 'Explain connection pooling.',
-                answer_text: 'Connection pooling reuses open PostgreSQL sockets.',
+                response_text: 'Connection pooling reuses open PostgreSQL sockets.',
                 score: 85,
-                feedback: 'Clear and concise.'
+                feedback: 'Clear and concise.',
+                weak_skills: [],
+                evaluation: { strengths: ['Concise'], missingConcepts: ['Max pool sizing'] }
             }]
         };
     });

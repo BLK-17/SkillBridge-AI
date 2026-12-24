@@ -220,3 +220,38 @@ export async function getJobStatus(jobId, options = {}) {
 }
 
 export { withDatabaseClient };
+
+/**
+ * Clean queue-backend selector for new general-purpose async workloads.
+ * Defaults to BullMQ when `QUEUE_BACKEND=bullmq`; falls back to `postgres`
+ * for isolated tests or legacy callers. Never replaces Coding Arena's
+ * PostgreSQL `coding_judge_jobs` dispatcher.
+ */
+export function getQueueBackend(env = process.env) {
+    const configured = String(env.QUEUE_BACKEND || '').trim().toLowerCase();
+    if (configured === 'bullmq' || configured === 'postgres' || configured === 'memory') {
+        return configured;
+    }
+    return env.NODE_ENV === 'test' ? 'memory' : 'postgres';
+}
+
+export async function enqueueManagedJob(options = {}) {
+    if (getQueueBackend() === 'bullmq' && !options.memoryOnly) {
+        const { getBullMqManager } = await import('./queue/bullmqAdapter.js');
+        return getBullMqManager().enqueue(options);
+    }
+    return enqueueJob(options.jobType, options.payload ?? {}, options);
+}
+
+export async function getManagedQueueHealth() {
+    if (getQueueBackend() === 'bullmq') {
+        const { getBullMqManager } = await import('./queue/bullmqAdapter.js');
+        return getBullMqManager().getQueueHealth();
+    }
+    return {
+        ok: true,
+        backend: getQueueBackend(),
+        memoryJobs: memoryJobs.size,
+        registeredHandlers: [...handlers.keys()]
+    };
+}

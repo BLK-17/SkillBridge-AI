@@ -235,7 +235,12 @@ test('classifier-only text and malformed JSON fall through to a usable provider'
 
 test('identical concurrent generations share one request and retain no completed cache', async () => {
   resetProviderHealth();
-  setEnv({ GROQ_API_KEY: 'fixture-key', AI_PROVIDER_ROTATION: 'groq', AI_MAX_PROVIDER_ATTEMPTS: '1' });
+  setEnv({
+    GROQ_API_KEY: 'fixture-key',
+    AI_PROVIDER_ROTATION: 'groq',
+    AI_MAX_PROVIDER_ATTEMPTS: '1',
+    SHARED_COORDINATION_BACKEND: 'memory'
+  });
   let calls = 0;
   global.fetch = async () => {
     calls++;

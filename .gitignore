@@ -53,6 +53,8 @@ backup_*/
 *.bak
 *.ui-backup
 *.zip
+*.dump
+backups/
 
 # ──────────────────────────────────────────────
 # OS Files
@@ -69,9 +71,4 @@ Thumbs.db
 
 # Local development database and runtime
 .local-runtime/
-<<<<<<< HEAD
-
-.env
-.local-runtime/
-=======
->>>>>>> origin/main
+.local-runtime/demo-credentials.txt

@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { ArrowRight, Check, Eye, EyeOff, Layers3 } from 'lucide-react';
 import { register } from '../lib/api';
+import './login-product.css';
 
 export default function Register() {
     const navigate = useNavigate();
@@ -12,6 +14,7 @@ export default function Register() {
         role: 'college'
     });
 
+    const [showPassword, setShowPassword] = useState(false);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
 
@@ -37,8 +40,8 @@ export default function Register() {
             return;
         }
 
-        if (!email) {
-            setError('Email is required.');
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            setError('Enter a valid email address.');
             return;
         }
 
@@ -62,10 +65,6 @@ export default function Register() {
                 role: form.role
             });
 
-            /*
-             * Registration should return an authenticated user.
-             * api.js saves the token/user through saveAuth().
-             */
             if (!result?.user) {
                 throw new Error(
                     result?.error ||
@@ -78,9 +77,6 @@ export default function Register() {
                 result.user.role || form.role
             ).trim().toLowerCase();
 
-            /*
-             * Redirect according to the account created.
-             */
             if (role === 'college') {
                 navigate('/college', {
                     replace: true
@@ -115,162 +111,143 @@ export default function Register() {
         }
     };
 
+    const errorId = error ? 'register-error' : undefined;
+
     return (
-        <main className="min-h-screen bg-paper auth-page-bg flex items-center justify-center px-4 py-10">
-
-            <div className="w-full max-w-md">
-
-                {/* Header */}
-                <div className="text-center mb-8">
-
-                    <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-ink text-white font-bold text-xl mb-4 shadow-sm">
-                        SB
+        <main className="product-login">
+            <section className="login-story" aria-label="About SkillBridge">
+                <Link to="/" className="product-wordmark">
+                    <span><Layers3 size={21} aria-hidden="true" /></span>
+                    SkillBridge<span className="wordmark-dot">.</span>
+                </Link>
+                <div className="login-story-content">
+                    <span className="login-kicker">LEARN WITH DIRECTION. GROW WITH PROOF.</span>
+                    <h1>Your potential.<br />A clearer path<br /><em>forward.</em></h1>
+                    <p>Create your workspace to align skills, practice, projects, and verified career readiness in one place.</p>
+                    <div className="login-path" aria-label="How SkillBridge works">
+                        {[
+                            ['01', 'Understand your skills', 'Start with an assessment and a target role.'],
+                            ['02', 'Build something meaningful', 'Practise through guided learning and projects.'],
+                            ['03', 'Show what you can do', 'Collect feedback and reviewed skill evidence.']
+                        ].map(([step, title, detail]) => (
+                            <div key={step}>
+                                <span>{step === '03' ? <Check size={15} aria-hidden="true" /> : step}</span>
+                                <div>
+                                    <strong>{title}</strong>
+                                    <p>{detail}</p>
+                                </div>
+                            </div>
+                        ))}
                     </div>
+                </div>
+                <footer>One shared space for students, colleges and industry.</footer>
+                <div className="login-orbit" aria-hidden="true" />
+            </section>
 
-                    <h1 className="display text-3xl font-semibold text-ink tracking-tight">
-                        Create your account
-                    </h1>
-
-                    <p className="text-sm text-muted mt-1.5 leading-relaxed">
-                        Join SkillBridge AI
-                    </p>
-
+            <section className="login-form-side">
+                <div className="login-topline">
+                    Already have an account? <Link to="/login">Sign in <ArrowRight size={13} aria-hidden="true" /></Link>
                 </div>
 
-                {/* Form */}
-                <form
-                    onSubmit={handleSubmit}
-                    className="card shadow-sm p-6 sm:p-8 space-y-5"
-                >
+                <div className="login-form-wrap">
+                    <span className="login-kicker">CREATE YOUR WORKSPACE</span>
+                    <h2>Get started.</h2>
+                    <p className="login-intro">Join SkillBridge AI as a student, college, or industry partner.</p>
 
-                    {/* Error */}
                     {error && (
-                        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 leading-normal">
+                        <div id="register-error" className="login-error" role="alert">
                             {error}
                         </div>
                     )}
 
-                    {/* Name */}
-                    <div>
-
-                        <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-                            Name
-                        </label>
-
+                    <form onSubmit={handleSubmit} noValidate={false}>
+                        <label htmlFor="register-name">Full name</label>
                         <input
+                            id="register-name"
                             type="text"
                             name="name"
                             value={form.name}
                             onChange={handleChange}
                             placeholder="Enter your name"
                             autoComplete="name"
+                            required
+                            maxLength={200}
+                            aria-invalid={Boolean(error && !form.name.trim())}
+                            aria-describedby={errorId}
                             disabled={loading}
-                            className="w-full rounded-xl border border-border px-3.5 py-2.5 text-sm outline-none focus:border-teal focus:ring-2 focus:ring-teal/20 disabled:bg-slate-100 transition-colors"
                         />
 
-                    </div>
-
-                    {/* Email */}
-                    <div>
-
-                        <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-                            Email
-                        </label>
-
+                        <label htmlFor="register-email">Email address</label>
                         <input
+                            id="register-email"
                             type="email"
                             name="email"
                             value={form.email}
                             onChange={handleChange}
                             placeholder="you@example.com"
                             autoComplete="email"
+                            required
+                            maxLength={254}
+                            aria-invalid={Boolean(error && !form.email.trim())}
+                            aria-describedby={errorId}
                             disabled={loading}
-                            className="w-full rounded-xl border border-border px-3.5 py-2.5 text-sm outline-none focus:border-teal focus:ring-2 focus:ring-teal/20 disabled:bg-slate-100 transition-colors"
                         />
 
-                    </div>
+                        <label htmlFor="register-password">Password</label>
+                        <div className="login-password">
+                            <input
+                                id="register-password"
+                                type={showPassword ? 'text' : 'password'}
+                                name="password"
+                                value={form.password}
+                                onChange={handleChange}
+                                placeholder="At least 8 characters"
+                                minLength={8}
+                                maxLength={72}
+                                autoComplete="new-password"
+                                required
+                                aria-invalid={Boolean(error && form.password.length < 8)}
+                                aria-describedby={errorId}
+                                disabled={loading}
+                            />
+                            <button
+                                type="button"
+                                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                                aria-pressed={showPassword}
+                                onClick={() => setShowPassword((prev) => !prev)}
+                                disabled={loading}
+                            >
+                                {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+                            </button>
+                        </div>
 
-                    {/* Password */}
-                    <div>
-
-                        <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-                            Password
-                        </label>
-
-                        <input
-                            type="password"
-                            name="password"
-                            value={form.password}
-                            onChange={handleChange}
-                            placeholder="At least 8 characters"
-                            minLength={8}
-                            autoComplete="new-password"
-                            disabled={loading}
-                            className="w-full rounded-xl border border-border px-3.5 py-2.5 text-sm outline-none focus:border-teal focus:ring-2 focus:ring-teal/20 disabled:bg-slate-100 transition-colors"
-                        />
-
-                    </div>
-
-                    {/* Role */}
-                    <div>
-
-                        <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-                            Account type
-                        </label>
-
+                        <label htmlFor="register-role">Account type</label>
                         <select
+                            id="register-role"
                             name="role"
                             value={form.role}
                             onChange={handleChange}
+                            required
                             disabled={loading}
-                            className="w-full rounded-xl border border-border px-3.5 py-2.5 text-sm bg-white outline-none focus:border-teal focus:ring-2 focus:ring-teal/20 disabled:bg-slate-100 transition-colors"
                         >
-
-                            <option value="college">
-                                College
-                            </option>
-
-                            <option value="student">
-                                Student
-                            </option>
-
-                            <option value="industry">
-                                Industry
-                            </option>
-
+                            <option value="college">College</option>
+                            <option value="student">Student</option>
+                            <option value="industry">Industry</option>
                         </select>
 
-                    </div>
+                        <button className="login-submit" type="submit" disabled={loading}>
+                            {loading ? 'Creating account…' : 'Create account'}
+                            <ArrowRight size={18} aria-hidden="true" />
+                        </button>
+                    </form>
 
-                    {/* Submit */}
-                    <button
-                        type="submit"
-                        disabled={loading}
-                        className="w-full btn btn-primary min-h-[40px] disabled:opacity-60 disabled:cursor-not-allowed"
-                    >
-                        {loading
-                            ? 'Creating account...'
-                            : 'Create account'}
-                    </button>
+                    <p className="login-footer-note">Your account opens the workspace for your selected role.</p>
+                </div>
 
-                    {/* Login */}
-                    <div className="text-center text-sm text-muted">
-
-                        Already have an account?{' '}
-
-                        <Link
-                            to="/login"
-                            className="font-semibold text-teal hover:underline"
-                        >
-                            Login
-                        </Link>
-
-                    </div>
-
-                </form>
-
-            </div>
-
+                <footer className="login-bottom">
+                    SkillBridge AI <span>Skills. Practice. Evidence.</span>
+                </footer>
+            </section>
         </main>
     );
 }

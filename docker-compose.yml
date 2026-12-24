@@ -22,6 +22,11 @@ x-api-environment: &api-environment
   DB_USER: skillbridge
   DB_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
   DB_POOL_MAX: ${DB_POOL_MAX:-5}
+  REDIS_HOST: redis
+  REDIS_PORT: 6379
+  REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD must be set}
+  REDIS_TLS: "false"
+  QUEUE_BACKEND: ${QUEUE_BACKEND:-bullmq}
   OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
   OPENROUTER_MODEL: ${OPENROUTER_MODEL:-openrouter/free}
   GROQ_API_KEY: ${GROQ_API_KEY:-}
@@ -37,7 +42,7 @@ x-api-environment: &api-environment
 
 services:
   postgres:
-    image: postgres:18.6-alpine
+    image: pgvector/pgvector:pg18@sha256:63e9cea029fb69c2afb405eadc3e39e40d0619028d7745d203c04fd3352d3f2d
     restart: unless-stopped
     environment:
       POSTGRES_DB: skillbridge
@@ -46,15 +51,37 @@ services:
     ports:
       - "127.0.0.1:${DOCKER_POSTGRES_PORT:-15432}:5432"
     volumes:
-      # PostgreSQL 18 uses a major-specific PGDATA inside this directory.
-      # A new volume leaves any older PostgreSQL 17 volume untouched.
-      - "postgres18_data:/var/lib/postgresql"
+      # Dedicated glibc volume for Debian-based pgvector/pgvector:pg18 (PG 18.7 + vector 1.0.0).
+      # Keeps the earlier Alpine musl volume (postgres18_data) preserved untouched for rollback.
+      - "postgres18_pgvector_data:/var/lib/postgresql"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U skillbridge -d skillbridge"]
       interval: 5s
       timeout: 5s
       start_period: 15s
       retries: 12
+
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --requirepass
+      - ${REDIS_PASSWORD:?REDIS_PASSWORD must be set}
+    ports:
+      - "127.0.0.1:${DOCKER_REDIS_PORT:-16379}:6379"
+    volumes:
+      - "redis7_data:/data"
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 5s
+      start_period: 5s
+      retries: 10
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD must be set}
 
   migrate:
     <<: *api-image
@@ -82,6 +109,8 @@ services:
       retries: 6
     depends_on:
       postgres:
+        condition: service_healthy
+      redis:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
@@ -374,5 +403,7 @@ services:
 
 volumes:
   postgres18_data:
+  postgres18_pgvector_data:
+  redis7_data:
   mongo_data:
   qdrant_data:

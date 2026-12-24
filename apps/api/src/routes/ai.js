@@ -25,6 +25,8 @@ import { endInterview } from '../services/interviewSessionService.js';
 import { evaluateInterviewAnswer, fallbackPracticePlan } from '../services/interviewEvaluation.js';
 import { finalizeInterviewReport, optionalInterviewEnrichment } from '../services/interviewFinalizationService.js';
 import { buildInterviewLiveState } from '../services/interviewLiveState.js';
+import { aggregateSessionRubric, loadRubricTemplate } from '../services/interviewRubricService.js';
+import { generateRemediationTasksFromInterview } from '../services/interviewRemediationService.js';
 import { parseInterviewSetup, parseInterviewAnswer, parseInterviewSessionId } from '../../../../shared/interviewContract.mjs';
 
 const r = Router();
@@ -4356,11 +4358,36 @@ Only put a technical skill in technicalSkillsToImprove when the private assessme
                     ...await refreshAdaptiveRoadmapForStudent(req.user.id, 'system', client) }),
                 { refreshed: false, reason: 'Roadmap refresh unavailable.' })
                 : { refreshed: false, reason: 'No supported skill weakness was identified.' };
+            const remediationResult = await optionalInterviewEnrichment(client, 'interview_remediation', async () => {
+                const txQuery = (sql, params) => client.query(sql, params);
+                const tpl = await loadRubricTemplate(sessionResult.rows[0].interview_type, sessionResult.rows[0].target_role, txQuery);
+                const scorecard = aggregateSessionRubric({
+                    interviewType: sessionResult.rows[0].interview_type,
+                    rubricTemplate: tpl,
+                    responseRows: responses
+                });
+                await client.query(
+                    `UPDATE interview_sessions
+                     SET rubric_version = $1, rubric_breakdown = $2::jsonb,
+                         assessment_verification_level = 'ai_assisted', is_proctored = FALSE
+                     WHERE id = $3 AND user_id = $4`,
+                    [scorecard.rubricVersion, JSON.stringify(scorecard), sessionId, req.user.id]
+                );
+                return generateRemediationTasksFromInterview({
+                    studentId: req.user.id,
+                    sessionId,
+                    interviewType: sessionResult.rows[0].interview_type,
+                    targetRole: sessionResult.rows[0].target_role,
+                    rubricScorecard: scorecard,
+                    dbQuery: txQuery
+                });
+            }, { createdTasks: [], skippedDuplicates: [] });
             const copilotContext = await optionalInterviewEnrichment(client, 'interview_copilot',
                 () => getStudentCopilotContext(req.user.id, selectedJob?.id || null), null);
             return { ...report, skillImpact: affectedSkills,
                 jobImpact: { job: selectedJob, before: before?.match || null, after: after?.match || null },
                 impactAvailable: Boolean(before && after), roadmapImpact,
+                remediationTasksCreated: remediationResult?.createdTasks?.length || 0,
                 copilotContextUpdated: Boolean(copilotContext), copilotContext };
         });
         return res.json(completedReport);

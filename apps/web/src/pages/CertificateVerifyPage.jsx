@@ -69,6 +69,10 @@ export default function CertificateVerifyPage() {
                             <FormField id="verify-code" label="Verification Code">
                                 <input
                                     id="verify-code"
+                                    name="code"
+                                    type="text"
+                                    required
+                                    autoComplete="off"
                                     value={codeInput}
                                     onChange={(e) => setCodeInput(e.target.value)}
                                     placeholder="SB-CERT-..."

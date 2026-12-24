@@ -12,10 +12,18 @@ import { randomUUID } from 'node:crypto';
 const router = express.Router();
 
 
-const ALLOWED_ROLES = new Set([
+const REGISTER_ROLES = new Set([
     'student',
     'college',
     'industry'
+]);
+
+const ACCOUNT_ROLES = new Set([
+    'student',
+    'college',
+    'industry',
+    'admin',
+    'faculty'
 ]);
 
 const DEFAULT_TARGET_ROLE = 'Backend Developer';
@@ -83,7 +91,18 @@ function validateUserRole(role) {
     const normalizedRole =
         normalizeRole(role);
 
-    return ALLOWED_ROLES.has(
+    return REGISTER_ROLES.has(
+        normalizedRole
+    );
+}
+
+
+function validateAccountRole(role) {
+
+    const normalizedRole =
+        normalizeRole(role);
+
+    return ACCOUNT_ROLES.has(
         normalizedRole
     );
 }
@@ -452,6 +471,17 @@ router.post(
             }
 
             if (!user) {
+                logAudit({
+                    action: 'LOGIN_FAILED',
+                    entityType: 'session',
+                    sourceModule: 'auth',
+                    status: 'failure',
+                    severity: 'warning',
+                    requestId: req.requestId || req.headers?.['x-request-id'] || null,
+                    ipAddress: req.ip || req.socket?.remoteAddress,
+                    userAgent: req.headers?.['user-agent'] || null,
+                    details: { reason: 'invalid_credentials' }
+                });
                 return res.status(401).json({
                     error: 'Invalid email or password'
                 });
@@ -465,6 +495,20 @@ router.post(
              */
 
             if (user.is_active === false) {
+                logAudit({
+                    userId: user.id,
+                    userEmail: user.email,
+                    userRole: normalizeRole(user.role),
+                    action: 'LOGIN_SUSPENDED',
+                    entityType: 'session',
+                    sourceModule: 'auth',
+                    status: 'denied',
+                    severity: 'warning',
+                    requestId: req.requestId || req.headers?.['x-request-id'] || null,
+                    ipAddress: req.ip || req.socket?.remoteAddress,
+                    userAgent: req.headers?.['user-agent'] || null,
+                    details: { reason: 'account_suspended' }
+                });
                 return res.status(403).json({
                     error: 'This account is suspended. Please contact a SkillBridge administrator.'
                 });
@@ -475,7 +519,7 @@ router.post(
 
 
             if (
-                !['student', 'college', 'industry', 'admin'].includes(normalizedRole)
+                !validateAccountRole(normalizedRole)
             ) {
 
                 console.error(
@@ -506,7 +550,20 @@ router.post(
 
 
             if (!passwordValid) {
-
+                logAudit({
+                    userId: user.id,
+                    userEmail: user.email,
+                    userRole: normalizedRole,
+                    action: 'LOGIN_FAILED',
+                    entityType: 'session',
+                    sourceModule: 'auth',
+                    status: 'failure',
+                    severity: 'warning',
+                    requestId: req.requestId || req.headers?.['x-request-id'] || null,
+                    ipAddress: req.ip || req.socket?.remoteAddress,
+                    userAgent: req.headers?.['user-agent'] || null,
+                    details: { reason: 'invalid_credentials' }
+                });
                 return res.status(401).json({
                     error:
                         'Invalid email or password'
@@ -539,7 +596,12 @@ router.post(
                 userRole: normalizedRole,
                 action: 'LOGIN',
                 entityType: 'session',
+                sourceModule: 'auth',
+                status: 'success',
+                severity: 'info',
+                requestId: req.requestId || req.headers?.['x-request-id'] || null,
                 ipAddress: req.ip || req.socket?.remoteAddress,
+                userAgent: req.headers?.['user-agent'] || null
             });
 
             return res.json({
@@ -596,7 +658,8 @@ router.get(
                             id,
                             name,
                             email,
-                            role
+                            role,
+                            COALESCE(is_active, TRUE) AS is_active
                         FROM users
                         WHERE id = $1
                         LIMIT 1
@@ -624,8 +687,14 @@ router.get(
 
 
 
+            if (user.is_active === false) {
+                return res.status(403).json({
+                    error: 'This account is suspended. Please contact a SkillBridge administrator.'
+                });
+            }
+
             if (
-                !validateUserRole(
+                !validateAccountRole(
                     user.role
                 )
             ) {

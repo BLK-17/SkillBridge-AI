@@ -1,4 +1,9 @@
 import { getStudentJourney } from '../services/studentJourneyService.js';
+import {
+    ASSESSMENT_VERIFICATION_LEVELS,
+    stripClientVerificationMetadata,
+    resolveEffectiveVerificationLevel
+} from '../services/assessmentVerification.js';
 import express from 'express';
 import { practiceAssessments } from './practiceAssessments.js';
 import { listProjects } from '../services/projectReviewService.js';
@@ -191,6 +196,8 @@ router.get('/me', async (req, res) => {
                 score,
                 max_score,
                 metadata,
+                verification_level,
+                verified_by_service,
                 completed_at
 
             FROM assessments
@@ -442,6 +449,9 @@ router.get('/me', async (req, res) => {
 
                     completedAt:
                         assessment.completed_at,
+
+                    verificationLevel:
+                        resolveEffectiveVerificationLevel(assessment),
 
                     metadata:
                         assessment.metadata
@@ -1481,33 +1491,27 @@ router.post(
                 });
             }
 
-            const safeMetadata =
-                metadata &&
-                typeof metadata ===
-                    'object' &&
-                !Array.isArray(
-                    metadata
-                )
-                    ? {
-                        ...metadata,
-                        source: 'self_reported_assessment',
+            const sanitizedMetadata = stripClientVerificationMetadata(metadata);
 
-                        ...(assessmentType
-                            ? {
-                                type:
-                                    assessmentType
-                            }
-                            : {})
-                    }
-                    : {
-                        source: 'self_reported_assessment',
-                        ...(assessmentType
-                            ? {
-                                type:
-                                    assessmentType
-                            }
-                            : {})
-                    };
+            if (JSON.stringify(sanitizedMetadata).length > 4000) {
+                return res.status(400).json({
+                    error: 'Assessment metadata exceeds maximum allowed size'
+                });
+            }
+
+            const cleanType =
+                typeof assessmentType === 'string' && assessmentType.trim()
+                    ? assessmentType.trim().slice(0, 80)
+                    : null;
+
+            const safeMetadata = {
+                ...sanitizedMetadata,
+                source: 'self_reported_assessment',
+                verified: false,
+                serverGraded: false,
+                verificationLevel: ASSESSMENT_VERIFICATION_LEVELS.SELF_REPORTED,
+                ...(cleanType ? { type: cleanType } : {})
+            };
 
             const result =
                 await query(
@@ -1518,10 +1522,11 @@ router.post(
                         score,
                         max_score,
                         metadata,
+                        verification_level,
                         completed_at
                     )
                     VALUES (
-                        $1,$2,$3,$4,$5,NOW()
+                        $1,$2,$3,$4,$5,$6,NOW()
                     )
 
                     RETURNING *
@@ -1531,7 +1536,8 @@ router.post(
                         name.trim(),
                         numericScore,
                         numericMaxScore,
-                        safeMetadata
+                        safeMetadata,
+                        ASSESSMENT_VERIFICATION_LEVELS.SELF_REPORTED
                     ]
                 );
 
@@ -1563,6 +1569,9 @@ router.post(
                         assessment.metadata
                             ?.type ||
                         null,
+
+                    verificationLevel:
+                        resolveEffectiveVerificationLevel(assessment),
 
                     completedAt:
                         assessment.completed_at,

@@ -21,7 +21,10 @@ const Login = lazy(() => import('./pages/Login'));
 const Register = lazy(() => import('./pages/Register'));
 const Landing = lazy(() => import('./pages/Landing'));
 const CertificateVerifyPage = lazy(() => import('./pages/CertificateVerifyPage'));
+const EvidencePacketView = lazy(() => import('./pages/EvidencePacketView'));
 const Admin = lazy(() => import('./pages/Admin'));
+const Faculty = lazy(() => import('./pages/Faculty'));
+const NotFound = lazy(() => import('./pages/NotFound'));
 
 import {
     getCurrentUser,
@@ -564,6 +567,29 @@ function AdminRoute({ user }) {
     );
 }
 
+function FacultyRoute({ user }) {
+
+    const { section } =
+        useParams();
+
+
+    return (
+        <RoleRoute
+            role="faculty"
+            user={user}
+        >
+
+            <Faculty
+                section={
+                    section ||
+                    'overview'
+                }
+            />
+
+        </RoleRoute>
+    );
+}
+
 
 /*
  * ============================================================
@@ -616,6 +642,13 @@ export default function App() {
                         path="/verify/:code"
                         element={
                             <CertificateVerifyPage />
+                        }
+                    />
+
+                    <Route
+                        path="/evidence/:token"
+                        element={
+                            <EvidencePacketView />
                         }
                     />
 
@@ -761,6 +794,28 @@ export default function App() {
                             }
                         />
 
+                        {/* ==================================================
+                            FACULTY
+                        ================================================== */}
+
+                        <Route
+                            path="/faculty"
+                            element={
+                                <FacultyRoute
+                                    user={user}
+                                />
+                            }
+                        />
+
+                        <Route
+                            path="/faculty/:section"
+                            element={
+                                <FacultyRoute
+                                    user={user}
+                                />
+                            }
+                        />
+
                     </Route>
 
 
@@ -771,7 +826,7 @@ export default function App() {
                     <Route
                         path="*"
                         element={
-                            <HomeRedirect />
+                            <NotFound user={user} />
                         }
                     />
 

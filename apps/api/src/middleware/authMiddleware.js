@@ -6,7 +6,8 @@ const ALLOWED_ROLES = new Set([
     'student',
     'college',
     'industry',
-    'admin'
+    'admin',
+    'faculty'
 ]);
 
 

@@ -2238,6 +2238,16 @@ intelligenceRouter.get('/early-warning', async (req, res) => {
                 GROUP BY jps.skill_id
             ),
 
+            survey_shortage AS (
+                SELECT
+                    es.skill_id,
+                    ROUND(AVG(es.shortage_level))::int AS avg_shortage_level,
+                    COUNT(es.shortage_level)::int AS shortage_sample_count
+                FROM employer_surveys es
+                WHERE es.shortage_level IS NOT NULL
+                GROUP BY es.skill_id
+            ),
+
             skill_data AS (
                 SELECT
                     s.id,
@@ -2256,7 +2266,10 @@ intelligenceRouter.get('/early-warning', async (req, res) => {
                     COALESCE(
                         pp.posting_count,
                         0
-                    ) AS previous_postings
+                    ) AS previous_postings,
+
+                    ss.avg_shortage_level,
+                    COALESCE(ss.shortage_sample_count, 0) AS shortage_sample_count
 
                 FROM skills s
 
@@ -2265,6 +2278,9 @@ intelligenceRouter.get('/early-warning', async (req, res) => {
 
                 LEFT JOIN previous_period pp
                     ON pp.skill_id = s.id
+
+                LEFT JOIN survey_shortage ss
+                    ON ss.skill_id = s.id
             ),
 
             calculated AS (
@@ -2274,6 +2290,8 @@ intelligenceRouter.get('/early-warning', async (req, res) => {
                     posting_count,
                     openings,
                     previous_postings,
+                    avg_shortage_level,
+                    shortage_sample_count,
 
                     CASE
                         WHEN previous_postings = 0
@@ -2305,6 +2323,8 @@ intelligenceRouter.get('/early-warning', async (req, res) => {
                 posting_count,
                 openings,
                 previous_postings,
+                avg_shortage_level,
+                shortage_sample_count,
                 demand_growth,
 
                 /*
@@ -2456,10 +2476,15 @@ intelligenceRouter.get('/early-warning', async (req, res) => {
                     ),
 
                 /*
-                 * No fabricated employer shortage value.
-                 * This signal is unavailable from the verified schema.
+                 * Return recorded employer survey shortage average only when
+                 * real survey samples exist; otherwise return null (never fabricate).
                  */
-                shortageLevel: null,
+                shortageLevel:
+                    Number(row.shortage_sample_count || 0) > 0 && row.avg_shortage_level !== null
+                        ? Number(row.avg_shortage_level)
+                        : null,
+
+                shortageSampleCount: Number(row.shortage_sample_count || 0),
 
                 reason,
 
@@ -2510,7 +2535,8 @@ intelligenceRouter.get('/early-warning', async (req, res) => {
                     tables: [
                         'job_postings',
                         'job_posting_skills',
-                        'skills'
+                        'skills',
+                        'employer_surveys'
                     ],
 
                     dynamic: true

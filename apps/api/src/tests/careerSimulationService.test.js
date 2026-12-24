@@ -9,7 +9,9 @@ import {
     simulateTargetRoleChange,
     simulateStudyTimeChange
 } from '../services/careerSimulationService.js';
+import { createTestFixtureContext } from './fixtures/dbTestFixtures.js';
 
+const fixtures = createTestFixtureContext();
 let studentId;
 let existingSkillId;
 let additionSkillId;
@@ -17,39 +19,27 @@ let alternateRole;
 let beforeCounts;
 
 async function loadFixture() {
-    const student = await query(`
-        SELECT u.id
-        FROM users u
-        INNER JOIN student_profiles sp ON sp.user_id = u.id
-        INNER JOIN user_skills us ON us.user_id = u.id
-        WHERE u.role = 'student'
-        ORDER BY u.email
-        LIMIT 1
-    `);
-    studentId = student.rows[0]?.id;
-    assert.ok(studentId, 'seeded student is required');
+    const market = await fixtures.ensureMarketRole({
+        roleName: 'Backend Developer',
+        skillNames: ['Node.js', 'PostgreSQL']
+    });
+    const student = await fixtures.createStudentFixture({
+        label: 'career-simulation',
+        targetRole: market.roleName,
+        hoursPerWeek: 10,
+        skills: [
+            { skillId: market.skills[0].id, currentLevel: 45, targetLevel: 85, source: 'self_reported' }
+        ],
+        roadmapNodes: [
+            { skillId: market.skills[0].id, title: `Master ${market.skills[0].name}`, status: 'in-progress', progress: 35 }
+        ]
+    });
+    studentId = student.id;
     const graph = await getStudentSkillGraph(studentId);
     existingSkillId = graph.skills.find(skill => Number(skill.currentLevel) < 100)?.skillId || graph.skills[0]?.skillId;
-    assert.ok(existingSkillId, 'seeded student skill is required');
-    const addition = await query(`
-        SELECT jps.skill_id
-        FROM job_posting_skills jps
-        INNER JOIN job_postings jp ON jp.id = jps.job_posting_id
-        LEFT JOIN user_skills us ON us.user_id = $1 AND us.skill_id = jps.skill_id
-        WHERE us.skill_id IS NULL
-        ORDER BY jp.posted_at DESC NULLS LAST
-        LIMIT 1
-    `, [studentId]);
-    additionSkillId = addition.rows[0]?.skill_id || existingSkillId;
-    const role = await query(`
-        SELECT jr.name
-        FROM job_postings jp
-        INNER JOIN job_roles jr ON jr.id = jp.job_role_id
-        WHERE LOWER(jr.name) <> LOWER($1)
-        ORDER BY jp.posted_at DESC NULLS LAST
-        LIMIT 1
-    `, [graph.targetRole?.name || '']);
-    alternateRole = role.rows[0]?.name;
+    assert.ok(existingSkillId, 'fixture student skill is required');
+    additionSkillId = await fixtures.ensureUnassignedPostingSkill(student.skills.map(skill => skill.skillId));
+    alternateRole = await fixtures.ensureAlternateMarketRole(graph.targetRole?.name || market.roleName);
     beforeCounts = (await query(`
         SELECT
             (SELECT COUNT(*) FROM user_skills WHERE user_id = $1) AS skills,
@@ -104,5 +94,6 @@ test('career simulations reject unsupported inputs', async () => {
 });
 
 test.after(async () => {
+    await fixtures.cleanup();
     await closeDatabase();
 });

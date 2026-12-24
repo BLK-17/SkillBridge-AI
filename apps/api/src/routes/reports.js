@@ -10,6 +10,14 @@ import {
     getTemplatesForRole,
     normalizeLocale
 } from '../services/reporting/reportTemplates.js';
+import {
+    buildCollegeNaacNbaReportData,
+    buildCollegePlacementReportData,
+    renderNaacNbaPdf,
+    renderPlacementCsv,
+    renderPlacementPdf
+} from '../services/reporting/placementAndNaacReports.js';
+import { logAudit } from '../services/audit.js';
 
 const SUPPORTED_FORMATS = new Set(['pdf', 'csv', 'xlsx']);
 
@@ -98,6 +106,127 @@ export function createReportsRouter(deps = {}) {
                 deps: deps.query ? { query: deps.query } : undefined
             });
             return sendExport(res, report, format);
+        } catch (error) {
+            return next(error);
+        }
+    });
+
+    const auditExport = (req, entityType, format) => logAudit({
+        userId: req.user.userId,
+        userEmail: req.user.email,
+        userRole: req.user.role,
+        action: 'EXPORT',
+        entityType,
+        details: { format, academicYear: req.query?.academicYear || null, branch: req.query?.branch || null },
+        ipAddress: req.ip || req.socket?.remoteAddress
+    });
+
+    router.get('/college/placements', requireRole('college'), async (req, res, next) => {
+        try {
+            const data = await buildCollegePlacementReportData({
+                collegeId: req.user.userId,
+                academicYear: req.query?.academicYear || null,
+                branch: req.query?.branch || null,
+                fromDate: req.query?.fromDate || null,
+                toDate: req.query?.toDate || null,
+                dbQuery: deps.query
+            });
+            return res.json({ ok: true, ...data });
+        } catch (error) {
+            return next(error);
+        }
+    });
+
+    router.get('/college/placements.csv', requireRole('college'), async (req, res, next) => {
+        try {
+            const data = await buildCollegePlacementReportData({
+                collegeId: req.user.userId,
+                academicYear: req.query?.academicYear || null,
+                branch: req.query?.branch || null,
+                fromDate: req.query?.fromDate || null,
+                toDate: req.query?.toDate || null,
+                dbQuery: deps.query
+            });
+            const buffer = renderPlacementCsv(data);
+            await auditExport(req, 'placement_report', 'csv');
+            res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+            res.setHeader('Content-Disposition', 'attachment; filename="skillbridge-placements.csv"');
+            res.setHeader('Cache-Control', 'no-store');
+            res.setHeader('X-Content-Type-Options', 'nosniff');
+            return res.status(200).send(buffer);
+        } catch (error) {
+            return next(error);
+        }
+    });
+
+    router.get('/college/placements.pdf', requireRole('college'), async (req, res, next) => {
+        try {
+            const data = await buildCollegePlacementReportData({
+                collegeId: req.user.userId,
+                academicYear: req.query?.academicYear || null,
+                branch: req.query?.branch || null,
+                fromDate: req.query?.fromDate || null,
+                toDate: req.query?.toDate || null,
+                dbQuery: deps.query
+            });
+            const buffer = renderPlacementPdf(data);
+            await auditExport(req, 'placement_report', 'pdf');
+            res.setHeader('Content-Type', 'application/pdf');
+            res.setHeader('Content-Disposition', 'attachment; filename="skillbridge-placements.pdf"');
+            res.setHeader('Cache-Control', 'no-store');
+            res.setHeader('X-Content-Type-Options', 'nosniff');
+            return res.status(200).send(buffer);
+        } catch (error) {
+            return next(error);
+        }
+    });
+
+    router.get('/college/naac-nba', requireRole('college'), async (req, res, next) => {
+        try {
+            const data = await buildCollegeNaacNbaReportData({
+                collegeId: req.user.userId,
+                academicYear: req.query?.academicYear || null,
+                dbQuery: deps.query
+            });
+            return res.json({ ok: true, ...data });
+        } catch (error) {
+            return next(error);
+        }
+    });
+
+    router.get('/college/naac-nba.csv', requireRole('college'), async (req, res, next) => {
+        try {
+            const data = await buildCollegeNaacNbaReportData({
+                collegeId: req.user.userId,
+                academicYear: req.query?.academicYear || null,
+                dbQuery: deps.query
+            });
+            const buffer = renderPlacementCsv(data);
+            await auditExport(req, 'naac_nba_report', 'csv');
+            res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+            res.setHeader('Content-Disposition', 'attachment; filename="skillbridge-naac-nba.csv"');
+            res.setHeader('Cache-Control', 'no-store');
+            res.setHeader('X-Content-Type-Options', 'nosniff');
+            return res.status(200).send(buffer);
+        } catch (error) {
+            return next(error);
+        }
+    });
+
+    router.get('/college/naac-nba.pdf', requireRole('college'), async (req, res, next) => {
+        try {
+            const data = await buildCollegeNaacNbaReportData({
+                collegeId: req.user.userId,
+                academicYear: req.query?.academicYear || null,
+                dbQuery: deps.query
+            });
+            const buffer = renderNaacNbaPdf(data);
+            await auditExport(req, 'naac_nba_report', 'pdf');
+            res.setHeader('Content-Type', 'application/pdf');
+            res.setHeader('Content-Disposition', 'attachment; filename="skillbridge-naac-nba.pdf"');
+            res.setHeader('Cache-Control', 'no-store');
+            res.setHeader('X-Content-Type-Options', 'nosniff');
+            return res.status(200).send(buffer);
         } catch (error) {
             return next(error);
         }

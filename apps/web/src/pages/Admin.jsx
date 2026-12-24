@@ -5,6 +5,8 @@ import { ActionButton, Badge, Card, DataTable, FormField, Header, MetricGrid, Ta
 import NotificationsCenter from '../components/NotificationsCenter';
 import SupportTicketsPanel from '../components/SupportTicketsPanel';
 import AdminCodingManager from '../components/admin/AdminCodingManager';
+import AuditComplianceViewer from '../components/admin/AuditComplianceViewer';
+import WorkerQueueDashboard from '../components/admin/WorkerQueueDashboard';
 
 export default function Admin({ section = 'overview' }) {
     const [tab, setTab] = useState('overview');
@@ -41,6 +43,12 @@ export default function Admin({ section = 'overview' }) {
 
     if (section === 'notifications') {
         return <NotificationsCenter />;
+    }
+    if (section === 'audit' || section === 'compliance') {
+        return <AuditComplianceViewer />;
+    }
+    if (section === 'workers' || section === 'queues') {
+        return <WorkerQueueDashboard />;
     }
     if (section === 'support') {
         return <SupportTicketsPanel />;

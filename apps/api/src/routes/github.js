@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { query as defaultQuery } from '../services/db.js';
 import { requireRole } from '../middleware/role.js';
 import { analyzeImportedRepos, syncGitHubAccount } from '../services/githubService.js';
+import { recordGitHubCommitTelemetry } from '../services/githubEvidenceService.js';
 
 export function createGithubRouter(deps = {}) {
     const router = Router();
@@ -31,6 +32,25 @@ export function createGithubRouter(deps = {}) {
                 deps: { query: dbQuery, ...(deps.fetch ? { fetch: deps.fetch } : {}) }
             });
             res.json({ connection });
+        } catch (error) {
+            next(error);
+        }
+    });
+
+    router.post('/commits/telemetry', requireRole('student'), async (req, res, next) => {
+        try {
+            const commits = Array.isArray(req.body?.commits) ? req.body.commits : [];
+            const repoFullName = req.body?.repoFullName ? String(req.body.repoFullName).trim().slice(0, 200) : null;
+            const telemetry = await recordGitHubCommitTelemetry({
+                userId: req.user.userId,
+                commits,
+                repoFullName,
+                source: 'public_github_api',
+                webhookVerified: false,
+                dbQuery
+            });
+            if (!telemetry) return res.status(404).json({ error: 'Connect a GitHub account before recording commit telemetry.' });
+            res.json({ telemetry });
         } catch (error) {
             next(error);
         }

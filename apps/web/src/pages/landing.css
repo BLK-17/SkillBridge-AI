@@ -179,14 +179,20 @@
 }
 
 .landing-mobile-drawer {
-    padding: 1rem 0 1.25rem;
-    border-top: 1px solid var(--sb-border-soft, #edf2f0);
+    padding: 1rem 0.75rem 1.25rem;
+    margin: 0 -0.75rem;
+    background: #ffffff;
+    border-top: 1px solid var(--sb-border, #dce6e2);
+    border-bottom: 1px solid var(--sb-border, #dce6e2);
+    box-shadow: 0 14px 32px rgba(22, 35, 46, 0.14);
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
+    position: relative;
+    z-index: 45;
 }
 
-.landing-mobile-drawer a {
+.landing-mobile-drawer a:not(.landing-btn-primary) {
     padding: 0.65rem 0.75rem;
     border-radius: 10px;
     font-size: 0.925rem;
@@ -195,8 +201,12 @@
     text-decoration: none;
 }
 
-.landing-mobile-drawer a:hover {
+.landing-mobile-drawer a:not(.landing-btn-primary):hover {
     background: var(--sb-teal-light, #e4efec);
+}
+
+.landing-mobile-drawer a.landing-btn-primary {
+    color: #ffffff;
 }
 
 /* Hero Section */
@@ -686,6 +696,12 @@
 }
 
 @media (max-width: 860px) {
+    .landing-nav {
+        background: #ffffff;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
+
     .landing-nav-links,
     .landing-nav-actions {
         display: none;

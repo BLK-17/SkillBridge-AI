@@ -6,8 +6,10 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
+    "worker": "node src/worker.js",
     "build": "npm run check",
     "db:init": "node src/initDb.js",
+    "seed:demo": "node src/seeds/seedDemoData.js",
     "lint": "npm run check",
     "test": "node --test --test-concurrency=1 src/tests/*.test.js",
     "test:unit": "node --test --test-concurrency=1 src/tests/provider.test.js src/tests/evidenceCalculations.test.js src/tests/projectProgress.test.js src/tests/studentJourney.test.js src/tests/securityMiddleware.test.js src/tests/migrations.test.js src/tests/previewServices.test.js",
@@ -30,10 +32,12 @@
   "dependencies": {
     "@google/genai": "^2.21.0",
     "bcryptjs": "^3.0.2",
+    "bullmq": "^6.9.1",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^5.1.0",
     "helmet": "^8.1.0",
+    "ioredis": "^6.2.0",
     "jsonwebtoken": "^9.0.2",
     "mongodb": "^7.10.1",
     "morgan": "^1.10.0",

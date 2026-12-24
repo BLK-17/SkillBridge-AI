@@ -1,4 +1,3 @@
-import {randomUUID} from 'node:crypto';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
@@ -10,34 +9,46 @@ import {
     getVerifiedStudentSkills,
     getUnverifiedOrWeakSkills
 } from '../services/skillEvidenceService.js';
+import { createTestFixtureContext } from './fixtures/dbTestFixtures.js';
 
+const fixtures = createTestFixtureContext();
 let populatedStudent;
 let sparseStudent;
-let createdSparseId;
-
-async function loadStudents() {
-    const result = await query(`
-        SELECT
-            u.id,
-            u.email,
-            COUNT(us.skill_id)::int AS skill_count
-        FROM users u
-        LEFT JOIN user_skills us ON us.user_id = u.id
-        WHERE u.role = 'student'
-        GROUP BY u.id, u.email
-        ORDER BY skill_count DESC, u.email
-    `);
-    populatedStudent = result.rows.find(row => Number(row.skill_count) > 0);
-    sparseStudent = result.rows.find(row => Number(row.skill_count) >= 0 && row.id !== populatedStudent?.id);
-}
 
 test.before(async () => {
-    await loadStudents();
-    if (!sparseStudent) {
-        createdSparseId=randomUUID();
-        await query("INSERT INTO users(id,name,email,password_hash,role) VALUES($1,'Sparse test student',$2,'unused-test-hash','student')",[createdSparseId,createdSparseId+'@example.invalid']);
-        sparseStudent={id:createdSparseId};
-    }
+    const market = await fixtures.ensureMarketRole({
+        roleName: 'Backend Developer',
+        skillNames: ['Node.js', 'PostgreSQL']
+    });
+    const firstSkill = market.skills[0];
+    const secondSkill = market.skills[1] || market.skills[0];
+    populatedStudent = await fixtures.createStudentFixture({
+        label: 'evidence-populated',
+        targetRole: market.roleName,
+        skills: [
+            { skillId: firstSkill.id, currentLevel: 55, targetLevel: 85, source: 'self_reported' },
+            ...(secondSkill.id !== firstSkill.id
+                ? [{ skillId: secondSkill.id, currentLevel: 40, targetLevel: 80, source: 'self_reported' }]
+                : [])
+        ],
+        assessments: [
+            {
+                name: 'Node.js Practice Assessment',
+                score: 82,
+                maxScore: 100,
+                skillId: firstSkill.id,
+                metadata: { skill: firstSkill.name, source: 'server_practice_v1' }
+            }
+        ],
+        roadmapNodes: [
+            { skillId: secondSkill.id, title: `Practice ${secondSkill.name}`, status: 'in-progress', progress: 50 }
+        ]
+    });
+    sparseStudent = await fixtures.createStudentFixture({
+        label: 'evidence-sparse',
+        targetRole: null,
+        includeProfile: false
+    });
 });
 
 test('canonical aliases resolve to existing skills', async () => {
@@ -116,6 +127,6 @@ test('invalid skill evidence identifiers are rejected', async () => {
 });
 
 test.after(async () => {
-    if(createdSparseId) await query('DELETE FROM users WHERE id=$1',[createdSparseId]);
+    await fixtures.cleanup();
     await closeDatabase();
 });

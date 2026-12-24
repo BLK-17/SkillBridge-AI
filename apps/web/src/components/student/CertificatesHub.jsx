@@ -8,19 +8,28 @@ import { ActionButton, Badge, Card, EmptyState, FormField, Header, Modal, ToastB
 
 export default function CertificatesHub() {
     const [certificates, setCertificates] = useState([]);
+    const [eligible, setEligible] = useState([]);
+    const [selectedKey, setSelectedKey] = useState('');
     const [loading, setLoading] = useState(true);
     const [open, setOpen] = useState(false);
-    const [title, setTitle] = useState('Backend Engineering Readiness Credential');
-    const [skillName, setSkillName] = useState('PostgreSQL');
-    const [score, setScore] = useState('88');
     const [saving, setSaving] = useState(false);
     const [toast, setToast] = useState(null);
 
     const load = useCallback(async () => {
         setLoading(true);
         try {
-            const res = await api('/certificates');
-            setCertificates(Array.isArray(res?.certificates) ? res.certificates : []);
+            const [certRes, eligRes] = await Promise.all([
+                api('/certificates'),
+                api('/certificates/eligible').catch(() => ({ eligible: [] }))
+            ]);
+            setCertificates(Array.isArray(certRes?.certificates) ? certRes.certificates : []);
+            const eligibleItems = Array.isArray(eligRes?.eligible) ? eligRes.eligible : [];
+            setEligible(eligibleItems);
+            if (eligibleItems.length) {
+                setSelectedKey((prev) => prev || `${eligibleItems[0].evidenceType}:${eligibleItems[0].evidenceId}`);
+            } else {
+                setSelectedKey('');
+            }
         } catch (err) {
             setToast({ variant: 'error', message: err?.message || 'Unable to load certificates.' });
         } finally {
@@ -34,17 +43,24 @@ export default function CertificatesHub() {
 
     const handleIssue = async (e) => {
         e.preventDefault();
-        if (!title.trim() || saving) return;
+        if (!selectedKey || saving) return;
+        const [evidenceType, evidenceId] = selectedKey.split(':');
+        if (!evidenceType || !evidenceId) return;
         setSaving(true);
         try {
             const res = await api('/certificates/issue', {
                 method: 'POST',
-                body: { title, skillName, score: Number(score) }
+                body: { evidenceType, evidenceId }
             });
             if (res?.certificate) {
                 setCertificates((prev) => [res.certificate, ...prev]);
+                setEligible((prev) => {
+                    const next = prev.filter((item) => `${item.evidenceType}:${item.evidenceId}` !== selectedKey);
+                    setSelectedKey(next.length ? `${next[0].evidenceType}:${next[0].evidenceId}` : '');
+                    return next;
+                });
                 setOpen(false);
-                setToast({ variant: 'success', message: `Issued certificate ${res.certificate.verification_code}.` });
+                setToast({ variant: 'success', message: `Issued verified certificate ${res.certificate.verification_code}.` });
             }
         } catch (err) {
             setToast({ variant: 'error', message: err?.message || 'Failed to issue certificate.' });
@@ -52,6 +68,8 @@ export default function CertificatesHub() {
             setSaving(false);
         }
     };
+
+    const selectedItem = eligible.find((item) => `${item.evidenceType}:${item.evidenceId}` === selectedKey) || null;
 
     const downloadPdf = async (cert) => {
         try {
@@ -130,24 +148,55 @@ export default function CertificatesHub() {
                 </div>
             )}
 
-            <Modal open={open} onClose={() => setOpen(false)} title="Issue Digital Certificate">
-                <form onSubmit={handleIssue} className="space-y-4">
-                    <FormField id="cert-title" label="Certificate Title" required>
-                        <input id="cert-title" required value={title} onChange={(e) => setTitle(e.target.value)} className="w-full rounded-xl border border-border px-3 py-2 text-sm" />
-                    </FormField>
-                    <div className="grid gap-3 sm:grid-cols-2">
-                        <FormField id="cert-skill" label="Verified Skill">
-                            <input id="cert-skill" value={skillName} onChange={(e) => setSkillName(e.target.value)} className="w-full rounded-xl border border-border px-3 py-2 text-sm" />
-                        </FormField>
-                        <FormField id="cert-score" label="Recorded Score (%)">
-                            <input id="cert-score" type="number" min="0" max="100" value={score} onChange={(e) => setScore(e.target.value)} className="w-full rounded-xl border border-border px-3 py-2 text-sm" />
-                        </FormField>
+            <Modal open={open} onClose={() => setOpen(false)} title="Claim Verified Certificate">
+                {!eligible.length ? (
+                    <div className="space-y-4">
+                        <p className="text-sm text-muted leading-relaxed">
+                            Certificates are issued strictly from server-verified milestones. Complete one of the following to unlock a credential:
+                        </p>
+                        <ul className="list-disc pl-5 text-xs text-ink-soft space-y-1.5">
+                            <li>A server-graded practice assessment scoring at least 60%</li>
+                            <li>An accepted coding challenge submission</li>
+                            <li>A faculty-approved project review</li>
+                            <li>A completed mock interview scoring at least 60%</li>
+                        </ul>
+                        <div className="flex justify-end">
+                            <ActionButton type="button" variant="outline" onClick={() => setOpen(false)}>Close</ActionButton>
+                        </div>
                     </div>
-                    <div className="flex justify-end gap-2">
-                        <ActionButton type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</ActionButton>
-                        <ActionButton type="submit" variant="primary" loading={saving}>Issue Certificate</ActionButton>
-                    </div>
-                </form>
+                ) : (
+                    <form onSubmit={handleIssue} className="space-y-4">
+                        <FormField id="cert-evidence" label="Verified Milestone" required>
+                            <select
+                                id="cert-evidence"
+                                required
+                                value={selectedKey}
+                                onChange={(e) => setSelectedKey(e.target.value)}
+                                className="w-full rounded-xl border border-border bg-white px-3 py-2 text-sm"
+                            >
+                                {eligible.map((item) => {
+                                    const key = `${item.evidenceType}:${item.evidenceId}`;
+                                    return (
+                                        <option key={key} value={key}>
+                                            {item.title}{item.score != null ? ` (${item.score}%)` : ''}
+                                        </option>
+                                    );
+                                })}
+                            </select>
+                        </FormField>
+                        {selectedItem && (
+                            <div className="rounded-xl border border-border bg-paper/60 p-3 text-xs text-ink-soft space-y-1">
+                                <p><strong>Source:</strong> {selectedItem.evidenceType.replace(/_/g, ' ')}</p>
+                                {selectedItem.skillName && <p><strong>Skill:</strong> {selectedItem.skillName}</p>}
+                                <p><strong>Recorded Score:</strong> {selectedItem.score != null ? `${selectedItem.score}% (server-verified)` : 'Faculty-approved'}</p>
+                            </div>
+                        )}
+                        <div className="flex justify-end gap-2">
+                            <ActionButton type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</ActionButton>
+                            <ActionButton type="submit" variant="primary" loading={saving}>Claim Certificate</ActionButton>
+                        </div>
+                    </form>
+                )}
             </Modal>
         </div>
     );

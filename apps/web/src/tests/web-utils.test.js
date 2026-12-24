@@ -32,6 +32,7 @@ test('isValidRole validates permitted platform roles', () => {
     assert.equal(isValidRole('college'), true);
     assert.equal(isValidRole('industry'), true);
     assert.equal(isValidRole('admin'), false);
+    assert.equal(isValidRole('faculty'), false);
     assert.equal(isValidRole(''), false);
 });
 
@@ -40,6 +41,7 @@ test('getRoleHome returns appropriate path for valid roles', () => {
     assert.equal(getRoleHome('student'), '/student');
     assert.equal(getRoleHome('college'), '/college');
     assert.equal(getRoleHome('industry'), '/industry');
+    assert.equal(getRoleHome('faculty'), '/faculty');
     assert.equal(getRoleHome('unknown'), '/login');
 });
 

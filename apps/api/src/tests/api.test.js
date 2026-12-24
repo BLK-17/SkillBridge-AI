@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { closeDatabase } from '../services/db.js';
+import { createTestFixtureContext, DEFAULT_FIXTURE_PASSWORD } from './fixtures/dbTestFixtures.js';
 
 const API_BASE = process.env.TEST_API_URL || 'http://localhost:4000/api';
 
@@ -22,6 +24,10 @@ async function runTests() {
 
     let passed = 0;
     let failed = 0;
+    const fixtures = createTestFixtureContext();
+    let collegeUser = null;
+    let studentUser = null;
+    let industryUser = null;
 
     async function test(name, fn) {
         try {
@@ -34,6 +40,46 @@ async function runTests() {
             failed++;
         }
     }
+
+    try {
+        const market = await fixtures.ensureMarketRole({
+            roleName: 'Backend Developer',
+            skillNames: ['Node.js', 'PostgreSQL', 'Git']
+        });
+        const primarySkill = market.skills[0];
+        const secondarySkill = market.skills[1] || market.skills[0];
+        collegeUser = await fixtures.createCollegeFixture({
+            label: 'api-suite',
+            courses: [
+                {
+                    name: 'Backend Engineering Fundamentals',
+                    skills: [{ skillId: primarySkill.id, coverageWeight: 1.0 }]
+                }
+            ]
+        });
+        studentUser = await fixtures.createStudentFixture({
+            label: 'api-suite',
+            targetRole: market.roleName,
+            skills: [
+                { skillId: primarySkill.id, currentLevel: 40, targetLevel: 85, source: 'self_reported' },
+                ...(secondarySkill.id !== primarySkill.id
+                    ? [{ skillId: secondarySkill.id, currentLevel: 35, targetLevel: 80, source: 'self_reported' }]
+                    : [])
+            ],
+            assessments: [
+                {
+                    name: 'Backend Fundamentals Practice',
+                    score: 74,
+                    maxScore: 100,
+                    skillId: primarySkill.id,
+                    metadata: { skill: primarySkill.name, source: 'server_practice_v1' }
+                }
+            ],
+            roadmapNodes: [
+                { skillId: primarySkill.id, title: `Build ${primarySkill.name} APIs`, status: 'in-progress', progress: 35 }
+            ]
+        });
+        industryUser = await fixtures.createIndustryFixture({ label: 'api-suite' });
 
     // 1. Health check
     await test('GET /api/health responds with 200 OK', async () => {
@@ -53,14 +99,14 @@ async function runTests() {
         assert.ok(data?.error);
     });
 
-    // 3. Auth: college demo login returns valid token
+    // 3. Auth: college fixture login returns valid token
     let collegeToken = null;
-    await test('POST /api/auth/login with collegedemo succeeds with token', async () => {
+    await test('POST /api/auth/login with isolated college fixture succeeds with token', async () => {
         const { status, data } = await request('/auth/login', {
             method: 'POST',
             body: JSON.stringify({
-                email: 'collegedemo@skillbridge.com',
-                password: 'College@123'
+                email: collegeUser.email,
+                password: DEFAULT_FIXTURE_PASSWORD
             })
         });
         assert.equal(status, 200);
@@ -78,14 +124,14 @@ async function runTests() {
         assert.equal(status, 403);
     });
 
-    // 5. Auth: student demo login returns valid token
+    // 5. Auth: student fixture login returns valid token
     let studentToken = null;
-    await test('POST /api/auth/login with studentdemo succeeds with token', async () => {
+    await test('POST /api/auth/login with isolated student fixture succeeds with token', async () => {
         const { status, data } = await request('/auth/login', {
             method: 'POST',
             body: JSON.stringify({
-                email: 'studentdemo@skillbridge.com',
-                password: 'Student@123'
+                email: studentUser.email,
+                password: DEFAULT_FIXTURE_PASSWORD
             })
         });
         assert.equal(status, 200);
@@ -95,12 +141,12 @@ async function runTests() {
     });
 
     let industryToken = null;
-    await test('POST /api/auth/login with industrydemo succeeds with token', async () => {
+    await test('POST /api/auth/login with isolated industry fixture succeeds with token', async () => {
         const { status, data } = await request('/auth/login', {
             method: 'POST',
             body: JSON.stringify({
-                email: 'industrydemo@skillbridge.com',
-                password: 'Industry@123'
+                email: industryUser.email,
+                password: DEFAULT_FIXTURE_PASSWORD
             })
         });
         assert.equal(status, 200);
@@ -185,7 +231,7 @@ async function runTests() {
         });
         assert.equal(status, 200);
         assert.equal(data?.user?.role, 'student');
-        assert.equal(data?.user?.email, 'studentdemo@skillbridge.com');
+        assert.equal(data?.user?.email, studentUser.email);
     });
 
     // 8. Intelligence: shared skills endpoint is accessible to authenticated users
@@ -449,7 +495,11 @@ async function runTests() {
 
     console.log(`\nResults: ${passed} passed, ${failed} failed`);
     if (failed > 0) {
-        process.exit(1);
+        process.exitCode = 1;
+    }
+    } finally {
+        await fixtures.cleanup();
+        await closeDatabase();
     }
 }
 

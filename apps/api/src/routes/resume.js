@@ -35,6 +35,24 @@ export function createResumeRouter(deps = {}) {
         }
     });
 
+    router.patch('/:id/sharing', async (req, res, next) => {
+        try {
+            if (!UUID_RE.test(req.params.id)) throw new ValidationError('Invalid resume identifier.');
+            const shareWithRecruiters = Boolean(req.body?.shareWithRecruiters);
+            const updated = await dbQuery(
+                `UPDATE resumes
+                 SET share_with_recruiters = $3, updated_at = NOW()
+                 WHERE id = $1 AND user_id = $2
+                 RETURNING id, title, target_role, share_with_recruiters, updated_at`,
+                [req.params.id, req.user.userId, shareWithRecruiters]
+            );
+            if (!updated.rows.length) throw new NotFoundError('Resume');
+            res.json({ resume: updated.rows[0] });
+        } catch (error) {
+            next(error);
+        }
+    });
+
     router.post('/parse', upload.single('file'), validatePdfUpload, async (req, res, next) => {
         try {
             let text = String(req.body?.text || req.body?.resumeText || '').trim();

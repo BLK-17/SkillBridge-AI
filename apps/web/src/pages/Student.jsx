@@ -90,6 +90,9 @@ const VideoPracticePanel = lazy(() => import('../components/student/VideoPractic
 const InterviewAnalyticsPanel = lazy(() => import('../components/student/InterviewAnalyticsPanel'));
 const CodingArena = lazy(() => import('../components/student/CodingArena'));
 const JobMarketplace = lazy(() => import('../components/student/JobMarketplace'));
+const PlacementDrivesHub = lazy(() => import('../components/student/PlacementDrivesHub'));
+const FacultyMentoringHub = lazy(() => import('../components/student/FacultyMentoringHub'));
+const TodayAction = lazy(() => import('../components/student/TodayAction'));
 const GitHubPortfolioHub = lazy(() => import('../components/student/GitHubPortfolioHub'));
 const CertificatesHub = lazy(() => import('../components/student/CertificatesHub'));
 const GamificationCenter = lazy(() => import('../components/student/GamificationCenter'));
@@ -99,7 +102,7 @@ const SupportTicketsPanel = lazy(() => import('../components/SupportTicketsPanel
 const SELF_CONTAINED_SECTIONS = new Set([
   'enrollment', 'reports', 'goals', 'recommendations', 'mentor-ai',
   'resume-studio', 'interview-analytics', 'coding', 'jobs', 'github',
-  'certificates', 'gamification', 'notifications', 'support'
+  'certificates', 'gamification', 'notifications', 'support', 'drives', 'mentoring'
 ]);
 
 export default function Student(props) {
@@ -843,29 +846,6 @@ function StudentPage({
 
   /*
    * =========================================
-   * MARKET PRIORITY
-   * =========================================
-   */
-
-  const highestDemandSkill = useMemo(() => {
-
-    if (!enrichedSkills.length) {
-
-      return null;
-
-    }
-
-    return [...enrichedSkills].sort(
-      (a, b) =>
-        Number(b.marketDemand || 0) -
-        Number(a.marketDemand || 0)
-    )[0];
-
-  }, [enrichedSkills]);
-
-
-  /*
-   * =========================================
    * BEST NEXT SKILL
    * =========================================
    */
@@ -1293,6 +1273,8 @@ function StudentPage({
   }
   if (section === 'coding') return <CodingArena />;
   if (section === 'jobs') return <JobMarketplace />;
+  if (section === 'drives') return <PlacementDrivesHub />;
+  if (section === 'mentoring') return <FacultyMentoringHub />;
   if (section === 'github') return <GitHubPortfolioHub />;
   if (section === 'certificates') return <CertificatesHub />;
   if (section === 'gamification') return <GamificationCenter />;
@@ -4037,51 +4019,16 @@ function StudentPage({
         </Card>
 
         {/* TODAY'S BEST ACTION CARD */}
-        <Card className="flex flex-col justify-between">
-          <div>
-            <div className="flex items-start justify-between gap-3 mb-3">
-              <div className="w-10 h-10 rounded-xl bg-amberLight text-amber flex items-center justify-center shrink-0">
-                <Sparkles size={20} />
-              </div>
-              <span className="text-[10.5px] font-bold text-amber uppercase tracking-wider bg-amberLight px-2.5 py-1 rounded-full">
-                RECOMMENDED NEXT STEP
-              </span>
-            </div>
-
-            <h3 className="text-base font-bold text-ink">
-              {highestDemandSkill
-                ? `Prioritize ${highestDemandSkill.name}`
-                : 'Follow Your Career Roadmap'}
-            </h3>
-            <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-              {highestDemandSkill
-                ? `${highestDemandSkill.name} has the strongest market demand signal (${highestDemandSkill.marketDemand || 0}%) in the industry right now.`
-                : 'Take the next milestone in your personalized learning sequence to increase role alignment.'}
-            </p>
-
-            {highestDemandSkill && (
-              <div className="grid grid-cols-2 gap-3 mt-4 pt-3 border-t border-slate-100">
-                <div className="bg-slate-50 p-3 rounded-xl">
-                  <span className="block text-[11px] text-slate-400 font-medium">Employer Demand</span>
-                  <strong className="text-lg font-bold text-amber">{highestDemandSkill.marketDemand || 0}%</strong>
-                </div>
-                <div className="bg-slate-50 p-3 rounded-xl">
-                  <span className="block text-[11px] text-slate-400 font-medium">Active Openings</span>
-                  <strong className="text-lg font-bold text-ink">{highestDemandSkill.totalOpenings || 0} jobs</strong>
-                </div>
-              </div>
-            )}
-          </div>
-
-          <button
-            type="button"
-            className="btn btn-primary text-xs mt-5 w-full flex items-center justify-center gap-2"
-            onClick={openRoadmap}
-          >
-            <span>Explore Learning Roadmap</span>
-            <ArrowRight size={14} />
-          </button>
-        </Card>
+        <TodayAction
+          skills={(skills || []).map((s) => ({
+            name: s.name || s.skill_name,
+            have: Number(s.current_level ?? s.currentLevel ?? 0),
+            need: Number(s.target_level ?? s.targetLevel ?? 80)
+          }))}
+          targetRole={targetRole || 'your target role'}
+          onStart={openRoadmap}
+          onOpenMentoring={() => navigate('/student/mentoring')}
+        />
       </div>
 
       {/* FULL PASSPORT EXPANDABLE VIEW */}

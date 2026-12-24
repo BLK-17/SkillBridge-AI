@@ -5,6 +5,7 @@ import { NotFoundError, ValidationError } from '../middleware/errorHandler.js';
 import {
     buildCertificatePdfBuffer,
     issueDigitalCertificate,
+    listEligibleCertificateSources,
     listUserCertificates,
     verifyCertificatePublic
 } from '../services/certificateService.js';
@@ -39,15 +40,23 @@ export function createCertificatesRouter(deps = {}) {
         }
     });
 
+    router.get('/eligible', requireRole('student'), async (req, res, next) => {
+        try {
+            const eligible = await listEligibleCertificateSources(req.user.userId, dbQuery);
+            res.json({ eligible });
+        } catch (error) {
+            next(error);
+        }
+    });
+
     router.post('/issue', requireRole('student'), async (req, res, next) => {
         try {
             const body = req.body || {};
             const certificate = await issueDigitalCertificate({
                 userId: req.user.userId,
-                title: body.title,
-                skillName: body.skillName || null,
-                score: body.score ?? null,
-                metadata: body.metadata || {},
+                evidenceType: body.evidenceType,
+                evidenceId: body.evidenceId,
+                title: body.title || null,
                 dbQuery
             });
             res.status(201).json({ certificate });

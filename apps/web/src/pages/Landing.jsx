@@ -311,7 +311,14 @@ export default function Landing() {
             </a>
 
             {/* Sticky Glassmorphism Top Navigation */}
-            <header className="landing-nav">
+            <header
+                className="landing-nav"
+                onKeyDown={(event) => {
+                    if (event.key === 'Escape' && mobileMenuOpen) {
+                        setMobileMenuOpen(false);
+                    }
+                }}
+            >
                 <div className="landing-container">
                     <div className="landing-nav-inner">
                         <Link to="/" className="landing-brand" aria-label="SkillBridge AI Home">

@@ -193,14 +193,44 @@ test('End-to-End Live PostgreSQL acceptance across all Wave 1 & Wave 2 swarm mod
     });
     assert.equal(wfRes.status, 200);
 
-    // 9. Certificates & Gamification
+    // 9. Certificates & Gamification (verified server-graded evidence required; self_reported always blocked)
+    const tamperedSelfReported = (await query(
+        `INSERT INTO assessments (user_id, name, score, max_score, metadata, verification_level, completed_at)
+         VALUES ($1, 'Tampered Self-Reported SQL', 95, 100, $2::jsonb, 'self_reported', NOW())
+         RETURNING id`,
+        [student.user.id, JSON.stringify({ source: 'server_practice_v1', skill: 'PostgreSQL' })]
+    )).rows[0];
+
+    const tamperedCertRes = await fetch(`${baseUrl}/certificates/issue`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${student.token}` },
+        body: JSON.stringify({ evidenceType: 'assessment', evidenceId: tamperedSelfReported.id, score: 100 })
+    });
+    assert.equal(tamperedCertRes.status, 403);
+
+    const verifiedAssessment = (await query(
+        `INSERT INTO assessments
+            (user_id, name, score, max_score, metadata, verification_level, verified_by_service, verified_at, completed_at)
+         VALUES ($1, 'Swarm Verified SQL Assessment', 90, 100, $2::jsonb, 'server_verified', 'practice_assessments_router', NOW(), NOW())
+         RETURNING id`,
+        [student.user.id, JSON.stringify({ source: 'server_practice_v1', skill: 'PostgreSQL' })]
+    )).rows[0];
+
+    const forgedCertRes = await fetch(`${baseUrl}/certificates/issue`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${student.token}` },
+        body: JSON.stringify({ title: 'Forged Credential', skillName: 'PostgreSQL', score: 100 })
+    });
+    assert.equal(forgedCertRes.status, 400);
+
     const certRes = await fetch(`${baseUrl}/certificates/issue`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${student.token}` },
-        body: JSON.stringify({ title: 'Swarm E2E Verified Credential', skillName: 'PostgreSQL', score: 95 })
+        body: JSON.stringify({ evidenceType: 'assessment', evidenceId: verifiedAssessment.id, score: 100 })
     });
     assert.equal(certRes.status, 201);
     const cert = (await certRes.json()).certificate;
+    assert.equal(Number(cert.score), 90);
 
     const publicVerify = await fetch(`${baseUrl}/certificates/verify/${cert.verification_code}`);
     assert.equal(publicVerify.status, 200);

@@ -7,34 +7,43 @@ import {
     getIndustrySkillSignals,
     getStudentIndustryImpact
 } from '../services/institutionalIntelligenceService.js';
+import { createTestFixtureContext } from './fixtures/dbTestFixtures.js';
 
+const fixtures = createTestFixtureContext();
 let collegeUserId;
 let studentUserId;
 
 async function loadTenants() {
-    const college = await query(`
-        SELECT u.id
-        FROM users u
-        INNER JOIN college_courses cc ON cc.college_user_id = u.id
-        WHERE u.role = 'college'
-        GROUP BY u.id
-        ORDER BY COUNT(cc.id) DESC
-        LIMIT 1
-    `);
-    const student = await query(`
-        SELECT u.id
-        FROM users u
-        INNER JOIN student_profiles sp ON sp.user_id = u.id
-        INNER JOIN user_skills us ON us.user_id = u.id
-        WHERE u.role = 'student'
-        GROUP BY u.id
-        ORDER BY COUNT(us.skill_id) DESC
-        LIMIT 1
-    `);
-    collegeUserId = college.rows[0]?.id;
-    studentUserId = student.rows[0]?.id;
-    assert.ok(collegeUserId, 'seeded college with curriculum is required');
-    assert.ok(studentUserId, 'seeded student with profile and skills is required');
+    const market = await fixtures.ensureMarketRole({
+        roleName: 'Backend Developer',
+        skillNames: ['Node.js', 'PostgreSQL', 'Git']
+    });
+    const coveredSkill = market.skills[0];
+    const studentSkills = market.skills.slice(0, 2).map((skill, idx) => ({
+        skillId: skill.id,
+        currentLevel: 40 + idx * 10,
+        targetLevel: 80,
+        source: 'self_reported'
+    }));
+    const college = await fixtures.createCollegeFixture({
+        label: 'institutional-intel',
+        courses: [
+            {
+                name: 'Backend Engineering Systems',
+                skills: [{ skillId: coveredSkill.id, coverageWeight: 1.0 }]
+            }
+        ]
+    });
+    const student = await fixtures.createStudentFixture({
+        label: 'institutional-intel',
+        targetRole: market.roleName,
+        skills: studentSkills,
+        roadmapNodes: [
+            { skillId: coveredSkill.id, title: `Advance ${coveredSkill.name}`, status: 'in-progress', progress: 30 }
+        ]
+    });
+    collegeUserId = college.id;
+    studentUserId = student.id;
 }
 
 test.before(loadTenants);
@@ -82,5 +91,6 @@ test('student industry impact reuses target-role gaps and roadmap links', async 
 });
 
 test.after(async () => {
+    await fixtures.cleanup();
     await closeDatabase();
 });
