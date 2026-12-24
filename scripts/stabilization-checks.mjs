@@ -48,7 +48,7 @@ const receipt = { startedAtUtc: new Date().toISOString(), database, host: config
   port: config.port, originalDatabaseModified: false, offline: process.argv.includes('--quality-only'), created: false, dropped: false };
 try {
   await admin.query(`CREATE DATABASE "${database}"`); created = true; receipt.created = true;
-  const migrate = "import pg from 'pg'; import {initDatabase} from './apps/api/src/initDb.js'; const p=new pg.Pool({host:process.env.DB_HOST,port:Number(process.env.DB_PORT),database:process.env.DB_NAME,user:process.env.DB_USER,password:process.env.DB_PASSWORD});try{await initDatabase(p,'test')}finally{await p.end()}";
+  const migrate = "import pg from 'pg'; import {initDatabase} from './apps/api/src/initDb.js'; import {ensureCodingSeeded} from './apps/api/src/services/coding/codingService.js'; const p=new pg.Pool({host:process.env.DB_HOST,port:Number(process.env.DB_PORT),database:process.env.DB_NAME,user:process.env.DB_USER,password:process.env.DB_PASSWORD});try{await initDatabase(p,'test'); await ensureCodingSeeded((text,params)=>p.query(text,params));}finally{await p.end()}";
   if (await run('fixture-migrations', process.execPath, ['--input-type=module', '-e', migrate])) throw new Error('Disposable schema initialization failed');
   // Existing regression cases require the documented populated demo profile.
   // Seed only this newly created fixture, never the admin/application database.

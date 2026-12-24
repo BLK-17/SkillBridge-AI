@@ -20,6 +20,15 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 15
+      redis:
+        image: redis:7.4-alpine
+        ports:
+          - 16379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 15
     env:
       NODE_ENV: test
       VERIFY_DB_HOST: 127.0.0.1
@@ -27,6 +36,10 @@ jobs:
       VERIFY_DB_ADMIN_DATABASE: postgres
       VERIFY_DB_USER: postgres
       VERIFY_DB_PASSWORD: ci-disposable-only
+      REDIS_HOST: 127.0.0.1
+      REDIS_PORT: '16379'
+      QUEUE_BACKEND: bullmq
+      WEBHOOK_ENCRYPTION_KEY: ci-disposable-webhook-key-32-bytes-minimum-0001
       JWT_SECRET: ci-disposable-jwt-fixture-not-for-deployment-0001
       GROQ_API_KEY: replace_me_offline_ci
       NVIDIA_API_KEY: replace_me_offline_ci
